@@ -17,6 +17,20 @@ public class EvaluationController {
     private EvaluationService evaluationService;
 
     /**
+     * 创建评价
+     * @param evaluation 评价实体
+     * @return 创建后的评价实体
+     */
+    @PostMapping
+    public Response<Evaluation> createEvaluation(@RequestBody Evaluation evaluation) {
+        boolean result = evaluationService.createEvaluation(evaluation);
+        if (result) {
+            return Response.success(evaluation);
+        }
+        return Response.error("创建评价失败");
+    }
+
+    /**
      * 获取商家的评价列表
      * @param merchantId 商家ID
      * @return 评价列表

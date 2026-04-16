@@ -8,10 +8,13 @@
         <el-tab-pane label="全部" name="all"></el-tab-pane>
         <el-tab-pane label="待支付" name="0"></el-tab-pane>
         <el-tab-pane label="已支付" name="1"></el-tab-pane>
-        <el-tab-pane label="已完成" name="2"></el-tab-pane>
-        <el-tab-pane label="已取消" name="3"></el-tab-pane>
-        <el-tab-pane label="退款中" name="4"></el-tab-pane>
-        <el-tab-pane label="已退款" name="5"></el-tab-pane>
+        <el-tab-pane label="已接单" name="3"></el-tab-pane>
+        <el-tab-pane label="服务中" name="4"></el-tab-pane>
+        <el-tab-pane label="待验收" name="5"></el-tab-pane>
+        <el-tab-pane label="已完成" name="6"></el-tab-pane>
+        <el-tab-pane label="售后中" name="7"></el-tab-pane>
+        <el-tab-pane label="已退款" name="8"></el-tab-pane>
+        <el-tab-pane label="已取消" name="9"></el-tab-pane>
       </el-tabs>
     </div>
     
@@ -38,6 +41,13 @@
             <div class="amount-value">¥{{ order.price.toFixed(2) }}</div>
           </div>
         </div>
+        <div class="status-description">
+          <el-icon><InfoFilled /></el-icon>
+          <span>{{ getStatusDescription(order.status, order.isEvaluated) }}</span>
+          <span v-if="order.status === 5 && order.applyCompleteTime" class="countdown">
+            ({{ getRemainingTime(order.applyCompleteTime) }})
+          </span>
+        </div>
         <div class="order-footer">
           <div class="order-actions">
             <el-button type="primary" size="small" v-if="order.status === 0" @click="handlePay(order.id)">
@@ -46,10 +56,13 @@
             <el-button size="small" v-if="order.status === 0" @click="handleCancel(order.id)">
               取消订单
             </el-button>
-            <el-button type="primary" size="small" v-if="order.status === 2" @click="handleEvaluate(order.id)">
+            <el-button type="success" size="small" v-if="order.status === 5" @click="handleConfirmComplete(order.id)">
+              确认完成
+            </el-button>
+            <el-button type="primary" size="small" v-if="(order.status === 2 || order.status === 6) && !order.isEvaluated" @click="handleEvaluate(order.id)">
               评价
             </el-button>
-            <el-button size="small" v-if="order.status === 1" @click="handleContact(order.id)">
+            <el-button size="small" v-if="order.status === 1 || order.status === 3 || order.status === 4 || order.status === 5" @click="handleContact(order.id)">
               联系商家
             </el-button>
             <el-button size="small" @click="handleView(order.id)">
@@ -69,17 +82,57 @@
         layout="total, sizes, prev, pager, next, jumper"
         :total="total"
         @size-change="handleSizeChange"
-        @current-change="handleCurrentChange"
-      />
+        @current-change="handleCurrentChange"/>
     </div>
+
+    <!-- 评价模态框 -->
+    <el-dialog v-model="evaluateDialogVisible" title="评价服务" width="500px">
+      <div v-if="currentEvaluateOrder" class="evaluate-form">
+        <div class="evaluate-service-info">
+          <el-image :src="currentEvaluateOrder.serviceImage" fit="cover" class="evaluate-service-image" />
+          <div class="evaluate-service-detail">
+            <h3>{{ currentEvaluateOrder.serviceTitle }}</h3>
+            <div class="evaluate-price">¥{{ currentEvaluateOrder.price.toFixed(2) }}</div>
+          </div>
+        </div>
+        
+        <div class="evaluate-rating">
+          <span class="rating-label">评分：</span>
+          <el-rate
+            v-model="evaluateRating"
+            show-score
+            text-color="#F7BA2A"
+          />
+        </div>
+        
+        <div class="evaluate-content">
+          <span class="content-label">评价内容：</span>
+          <el-input
+            v-model="evaluateContent"
+            type="textarea"
+            :rows="4"
+            placeholder="请输入您的评价内容..."
+            maxlength="500"
+            show-word-limit
+          />
+        </div>
+      </div>
+      
+      <template #footer>
+        <el-button @click="evaluateDialogVisible = false">取消</el-button>
+        <el-button type="primary" @click="handleSubmitEvaluate">提交评价</el-button>
+      </template>
+    </el-dialog>
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted, watch } from 'vue'
+import { ref, onMounted, watch, onUnmounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
+import { InfoFilled } from '@element-plus/icons-vue'
 import { orderApi } from '../../api/order'
+import { evaluationApi } from '../../api/evaluation'
 import { useUserStore } from '../../stores/user'
 
 const router = useRouter()
@@ -100,6 +153,14 @@ const currentPage = ref(1)
 const pageSize = ref(10)
 const total = ref(0)
 
+// 评价相关
+const evaluateDialogVisible = ref(false)
+const currentEvaluateOrder = ref<any>(null)
+const evaluateRating = ref(5)
+const evaluateContent = ref('')
+
+let countdownTimer: number | null = null
+
 // 加载订单列表
 const loadOrders = async () => {
   // 从Pinia store获取用户ID
@@ -119,6 +180,8 @@ const loadOrders = async () => {
   loading.value = true
   try {
     const status = activeTab.value === 'all' ? undefined : Number(activeTab.value)
+    console.log('加载订单列表，userId:', userStore.userId, 'status:', status)
+    
     const response = await orderApi.getOrders({
       userId: userStore.userId,
       status,
@@ -126,15 +189,24 @@ const loadOrders = async () => {
       size: pageSize.value
     }) as any
     
-    const orders = response.data.data || response.data || response || []
+    console.log('订单列表API响应:', response)
+    const orders = response.data?.data || response.data || response || []
+    console.log('解析后的订单列表:', orders)
+    orders.forEach((order: any, index: number) => {
+      console.log(`订单${index + 1}: ID=${order.id}, 状态=${order.status}, 状态文本=${getStatusText(order.status)}, isEvaluated=${order.isEvaluated}`)
+      console.log(`订单${index + 1}完整数据:`, order)
+    })
+    
     orderList.value = orders.map((order: any) => ({
       ...order,
       serviceTitle: order.serviceName || order.service?.title || order.serviceTitle || '未知服务',
       serviceImage: order.serviceImage || order.service?.image || '',
       price: order.price || order.amount || 0,
-      createTime: order.createTime || order.createdAt
+      createTime: order.createTime || order.createdAt,
+      isEvaluated: order.isEvaluated || 0
     }))
     
+    console.log('处理后的订单列表:', orderList.value)
     total.value = orders.length
   } catch (err) {
     error.value = '数据加载失败，请稍后重试'
@@ -149,10 +221,14 @@ const getStatusText = (status: number) => {
   const statusMap: Record<number, string> = {
     0: '待支付',
     1: '已支付',
-    2: '已完成',
-    3: '已取消',
-    4: '退款中',
-    5: '已退款'
+    2: '待接单',
+    3: '待服务',
+    4: '服务中',
+    5: '待验收',
+    6: '已完成',
+    7: '售后中',
+    8: '已退款',
+    9: '已取消'
   }
   return statusMap[status] || '未知'
 }
@@ -162,12 +238,63 @@ const getStatusType = (status: number) => {
   const typeMap: Record<number, string> = {
     0: 'danger',  // 待支付
     1: 'success', // 已支付
-    2: 'success', // 已完成
-    3: 'danger',  // 已取消
-    4: 'warning', // 退款中
-    5: 'danger'   // 已退款
+    2: 'warning', // 待接单
+    3: 'warning', // 待服务
+    4: 'success', // 服务中
+    5: 'warning', // 待验收
+    6: 'success', // 已完成
+    7: 'danger',  // 售后中
+    8: 'danger',  // 已退款
+    9: 'danger'   // 已取消
   }
   return typeMap[status] || 'info'
+}
+
+// 获取状态说明
+const getStatusDescription = (status: number, isEvaluated?: number) => {
+  if (status === 6 && isEvaluated === 1) {
+    return '您已评价，感谢您的反馈！'
+  }
+  const descMap: Record<number, string> = {
+    0: '请尽快完成支付，超时订单将自动取消',
+    1: '等待商家接单，请耐心等待',
+    2: '商家已收到订单，即将接单',
+    3: '商家已接单，准备开始服务',
+    4: '商家正在为您提供服务中',
+    5: '商家已申请完成服务，请您验收',
+    6: '订单已完成，感谢您的购买！',
+    7: '售后处理中，请等待平台审核',
+    8: '退款已完成，请注意查收',
+    9: '订单已取消，期待下次合作'
+  }
+  return descMap[status] || ''
+}
+
+// 计算待验收剩余时间
+const getRemainingTime = (applyCompleteTime: string) => {
+  if (!applyCompleteTime) return ''
+  
+  const applyTime = new Date(applyCompleteTime)
+  const now = new Date()
+  const threeDays = 3 * 24 * 60 * 60 * 1000 // 3天的毫秒数
+  const deadline = new Date(applyTime.getTime() + threeDays)
+  const diff = deadline.getTime() - now.getTime()
+  
+  if (diff <= 0) {
+    return '即将自动完成'
+  }
+  
+  const days = Math.floor(diff / (24 * 60 * 60 * 1000))
+  const hours = Math.floor((diff % (24 * 60 * 60 * 1000)) / (60 * 60 * 1000))
+  const minutes = Math.floor((diff % (60 * 60 * 1000)) / (60 * 1000))
+  
+  if (days > 0) {
+    return `剩余 ${days} 天 ${hours} 小时`
+  } else if (hours > 0) {
+    return `剩余 ${hours} 小时 ${minutes} 分钟`
+  } else {
+    return `剩余 ${minutes} 分钟`
+  }
 }
 
 // 格式化时间
@@ -184,21 +311,21 @@ const handleTabClick = (tab: any) => {
 }
 
 // 支付
-const handlePay = (orderId: number) => {
+const handlePay = (orderId: string) => {
   console.log('支付:', orderId)
   // 跳转到支付页面
   router.push(`/user/payment?orderId=${orderId}`)
 }
 
 // 取消订单
-const handleCancel = async (orderId: number) => {
+const handleCancel = async (orderId: string) => {
   ElMessageBox.confirm('确定要取消这个订单吗？', '提示', {
     confirmButtonText: '确定',
     cancelButtonText: '取消',
     type: 'warning'
   }).then(async () => {
     try {
-      await orderApi.cancelOrder(orderId.toString())
+      await orderApi.cancelOrder(orderId)
       ElMessage.success('取消成功')
       loadOrders()
     } catch (err) {
@@ -211,21 +338,93 @@ const handleCancel = async (orderId: number) => {
 }
 
 // 评价
-const handleEvaluate = (orderId: number) => {
+const handleEvaluate = (orderId: string) => {
   console.log('评价:', orderId)
-  // 跳转到评价页面
-  router.push(`/user/order/${orderId}/evaluate`)
+  const order = orderList.value.find(o => o.id === orderId)
+  if (order) {
+    currentEvaluateOrder.value = order
+    evaluateRating.value = 5
+    evaluateContent.value = ''
+    evaluateDialogVisible.value = true
+  }
+}
+
+// 提交评价
+const handleSubmitEvaluate = async () => {
+  if (!evaluateContent.value.trim()) {
+    ElMessage.warning('请输入评价内容')
+    return
+  }
+  
+  if (!currentEvaluateOrder.value) {
+    return
+  }
+  
+  try {
+    if (!userStore.userId) {
+      ElMessage.error('请先登录')
+      return
+    }
+    await evaluationApi.createEvaluation({
+      orderId: currentEvaluateOrder.value.id,
+      userId: userStore.userId.toString(),
+      serviceId: currentEvaluateOrder.value.serviceId,
+      rating: evaluateRating.value,
+      content: evaluateContent.value
+    })
+    
+    ElMessage.success('评价成功！')
+    evaluateDialogVisible.value = false
+    loadOrders()
+  } catch (err) {
+    ElMessage.error('评价失败，请稍后重试')
+    console.error('提交评价失败:', err)
+  }
+}
+
+// 确认完成订单
+const handleConfirmComplete = async (orderId: string) => {
+  try {
+    // 先找到这个订单，显示它的当前状态
+    const order = orderList.value.find(o => o.id === orderId)
+    console.log('要确认完成的订单:', order)
+    console.log('订单当前状态:', order?.status, '状态文本:', order?.status !== undefined ? getStatusText(order.status) : '未知')
+    
+    await ElMessageBox.confirm('确定要确认完成这个订单吗？', '提示', {
+      confirmButtonText: '确定',
+      cancelButtonText: '取消',
+      type: 'success'
+    })
+    
+    console.log('开始确认完成订单，orderId:', orderId, '类型:', typeof orderId)
+    const response = await orderApi.completeOrder(orderId)
+    console.log('完成订单API响应:', response)
+    
+    if (response.data === true) {
+      ElMessage.success('订单已完成！')
+      console.log('重新加载订单列表')
+      await loadOrders()
+    } else {
+      ElMessage.error('订单状态不满足完成条件，请联系商家或管理员')
+      console.warn('后端返回false，订单状态可能不满足条件')
+    }
+  } catch (err: any) {
+    if (err !== 'cancel') {
+      console.error('确认订单完成失败:', err)
+      ElMessage.error(err.message || '操作失败，请稍后重试')
+    }
+  }
 }
 
 // 联系商家
-const handleContact = (orderId: number) => {
+const handleContact = (orderId: string) => {
   console.log('联系商家:', orderId)
   // 跳转到聊天页面
   router.push(`/user/chat?orderId=${orderId}`)
 }
 
 // 查看详情
-const handleView = (orderId: number) => {
+const handleView = (orderId: string) => {
   console.log('查看详情:', orderId)
   // 跳转到订单详情页面
   router.push(`/user/order/${orderId}`)
@@ -249,6 +448,20 @@ onMounted(() => {
   // 加载订单数据
   loadOrders()
   console.log('Orders loaded')
+  
+  // 每30秒刷新一次倒计时
+  countdownTimer = window.setInterval(() => {
+    // 强制触发视图更新
+    orderList.value = [...orderList.value]
+  }, 30000)
+})
+
+onUnmounted(() => {
+  // 清理定时器
+  if (countdownTimer) {
+    clearInterval(countdownTimer)
+    countdownTimer = null
+  }
 })
 
 // 监听用户状态变化
@@ -357,6 +570,29 @@ watch(
   color: #F56C6C;
 }
 
+.status-description {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 16px;
+  background-color: #f4f4f5;
+  border-radius: 4px;
+  margin-bottom: 16px;
+  color: #909399;
+  font-size: 14px;
+}
+
+.status-description .el-icon {
+  color: #e6a23c;
+  font-size: 16px;
+}
+
+.countdown {
+  color: #f56c6c;
+  font-weight: 500;
+  margin-left: 8px;
+}
+
 .order-footer {
   border-top: 1px solid #e8e8e8;
   padding-top: 16px;
@@ -373,6 +609,71 @@ watch(
   display: flex;
   justify-content: flex-end;
   margin-top: 24px;
+}
+
+/* 评价模态框样式 */
+.evaluate-form {
+  padding: 10px 0;
+}
+
+.evaluate-service-info {
+  display: flex;
+  gap: 16px;
+  padding: 16px;
+  background-color: #f5f7fa;
+  border-radius: 8px;
+  margin-bottom: 24px;
+}
+
+.evaluate-service-image {
+  width: 80px;
+  height: 80px;
+  border-radius: 4px;
+  flex-shrink: 0;
+}
+
+.evaluate-service-detail {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.evaluate-service-detail h3 {
+  font-size: 16px;
+  font-weight: 500;
+  color: #303133;
+  margin: 0 0 8px 0;
+}
+
+.evaluate-price {
+  font-size: 18px;
+  font-weight: bold;
+  color: #f56c6c;
+}
+
+.evaluate-rating {
+  display: flex;
+  align-items: center;
+  margin-bottom: 24px;
+}
+
+.rating-label {
+  font-size: 14px;
+  color: #606266;
+  margin-right: 12px;
+  flex-shrink: 0;
+}
+
+.evaluate-content {
+  margin-bottom: 10px;
+}
+
+.content-label {
+  display: block;
+  font-size: 14px;
+  color: #606266;
+  margin-bottom: 8px;
 }
 
 /* 响应式设计 */

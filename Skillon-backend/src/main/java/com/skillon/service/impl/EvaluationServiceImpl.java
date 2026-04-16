@@ -3,8 +3,11 @@ package com.skillon.service.impl;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.skillon.entity.Evaluation;
+import com.skillon.entity.Order;
 import com.skillon.mapper.EvaluationMapper;
 import com.skillon.service.EvaluationService;
+import com.skillon.service.OrderService;
+import jakarta.annotation.Resource;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
@@ -17,6 +20,9 @@ import java.util.stream.Collectors;
 
 @Service
 public class EvaluationServiceImpl extends ServiceImpl<EvaluationMapper, Evaluation> implements EvaluationService {
+
+    @Resource
+    private OrderService orderService;
 
     @Override
     public Evaluation getByOrderId(Long orderId) {
@@ -40,7 +46,19 @@ public class EvaluationServiceImpl extends ServiceImpl<EvaluationMapper, Evaluat
     public boolean createEvaluation(Evaluation evaluation) {
         evaluation.setCreateTime(LocalDateTime.now());
         evaluation.setUpdateTime(LocalDateTime.now());
-        return save(evaluation);
+        boolean result = save(evaluation);
+        
+        // 更新订单的评价状态
+        if (result && evaluation.getOrderId() != null) {
+            Order order = orderService.getById(evaluation.getOrderId());
+            if (order != null) {
+                order.setIsEvaluated(1);
+                order.setUpdateTime(LocalDateTime.now());
+                orderService.updateById(order);
+            }
+        }
+        
+        return result;
     }
 
     @Override

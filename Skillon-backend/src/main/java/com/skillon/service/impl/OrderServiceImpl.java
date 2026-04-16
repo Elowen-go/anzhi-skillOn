@@ -134,6 +134,10 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
         }
         order.setStatus(status);
         order.setUpdateTime(LocalDateTime.now());
+        // 如果是申请完成（状态5），记录申请时间
+        if (status == 5) {
+            order.setApplyCompleteTime(LocalDateTime.now());
+        }
         return updateById(order);
     }
 
@@ -181,10 +185,10 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
     @Override
     public boolean cancelOrder(Long orderId) {
         Order order = getById(orderId);
-        if (order == null || order.getStatus() > 1) {
+        if (order == null || order.getStatus() > 5) {
             return false;
         }
-        order.setStatus(3); // 已取消
+        order.setStatus(9); // 已取消
         order.setUpdateTime(LocalDateTime.now());
         return updateById(order);
     }
@@ -196,13 +200,21 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
      */
     @Override
     public boolean completeOrder(Long orderId) {
+        System.out.println("开始完成订单，orderId: " + orderId);
         Order order = getById(orderId);
-        if (order == null || order.getStatus() != 1) {
+        if (order == null) {
+            System.out.println("订单不存在，orderId: " + orderId);
             return false;
         }
-        order.setStatus(2); // 已完成
+        System.out.println("找到订单，当前状态: " + order.getStatus());
+        if (order.getStatus() != 1 && order.getStatus() != 5) {
+            System.out.println("订单状态不满足条件，当前状态: " + order.getStatus());
+            return false;
+        }
+        order.setStatus(6); // 已完成
         order.setUpdateTime(LocalDateTime.now());
         boolean result = updateById(order);
+        System.out.println("更新订单结果: " + result);
         if (result) {
             // 创建财务记录
             FinanceRecord financeRecord = new FinanceRecord();
@@ -248,7 +260,7 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
     public double getTotalRevenue(Long merchantId) {
         LambdaQueryWrapper<Order> queryWrapper = new LambdaQueryWrapper<Order>()
                 .eq(Order::getMerchantId, merchantId)
-                .in(Order::getStatus, 1, 2); // 已支付和已完成的订单
+                .in(Order::getStatus, 1, 6); // 已支付和已完成的订单
         List<Order> orders = list(queryWrapper);
         return orders.stream().mapToDouble(order -> order.getPrice().doubleValue()).sum();
     }
@@ -262,7 +274,7 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
     public long getPendingOrders(Long merchantId) {
         LambdaQueryWrapper<Order> queryWrapper = new LambdaQueryWrapper<Order>()
                 .eq(Order::getMerchantId, merchantId)
-                .eq(Order::getStatus, 1); // 已支付待完成的订单
+                .in(Order::getStatus, 1, 2); // 已支付和待接单的订单
         return count(queryWrapper);
     }
     
@@ -286,7 +298,7 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
             
             LambdaQueryWrapper<Order> queryWrapper = new LambdaQueryWrapper<Order>()
                     .eq(Order::getMerchantId, merchantId)
-                    .in(Order::getStatus, 1, 2)
+                    .in(Order::getStatus, 1, 6)
                     .ge(Order::getCreateTime, startOfDay)
                     .le(Order::getCreateTime, endOfDay);
             
@@ -317,7 +329,7 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
         
         LambdaQueryWrapper<Order> queryWrapper = new LambdaQueryWrapper<Order>()
                 .eq(Order::getMerchantId, merchantId)
-                .in(Order::getStatus, 1, 2);
+                .in(Order::getStatus, 1, 6);
         List<Order> orders = list(queryWrapper);
         
         for (Order order : orders) {
@@ -344,5 +356,41 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
         }
         
         return topServices;
+    }
+    
+    /**
+     * 自动完成超时订单（申请完成后超过3天自动完成）
+     */
+    @Override
+    public void autoCompleteOverdueOrders() {
+        System.out.println("开始检查超时订单...");
+        
+        // 查找状态为待验收（5）且申请完成时间超过3天的订单
+        LambdaQueryWrapper<Order> queryWrapper = new LambdaQueryWrapper<Order>()
+                .eq(Order::getStatus, 5)
+                .isNotNull(Order::getApplyCompleteTime);
+        
+        List<Order> orders = list(queryWrapper);
+        
+        int autoCompletedCount = 0;
+        LocalDateTime now = LocalDateTime.now();
+        
+        for (Order order : orders) {
+            if (order.getApplyCompleteTime() != null) {
+                // 计算申请完成到现在的天数
+                long days = java.time.Duration.between(order.getApplyCompleteTime(), now).toDays();
+                
+                if (days >= 3) {
+                    // 超过3天，自动完成订单
+                    System.out.println("自动完成订单: " + order.getOrderNo() + "，申请时间: " + order.getApplyCompleteTime());
+                    
+                    // 使用completeOrder方法完成订单，这样会创建财务记录和发送消息
+                    completeOrder(order.getId());
+                    autoCompletedCount++;
+                }
+            }
+        }
+        
+        System.out.println("检查完成，自动完成订单数: " + autoCompletedCount);
     }
 }

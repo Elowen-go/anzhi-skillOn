@@ -45,6 +45,13 @@ backend/target/
 backend/.mvn/
 backend/mvnw
 backend/mvnw.cmd
+Skillon-backend/target/
+Skillon-backend/.mvn/
+Skillon-backend/mvnw
+Skillon-backend/mvnw.cmd
+
+# 文件上传目录
+files/
 
 # 前端构建产物
 frontend/dist/

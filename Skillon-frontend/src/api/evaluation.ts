@@ -1,6 +1,17 @@
 import request from './request'
 
 export const evaluationApi = {
+  // 创建评价
+  createEvaluation: async (data: {
+    orderId: string
+    userId: string
+    serviceId: string
+    rating: number
+    content: string
+  }) => {
+    return request.post('/api/evaluations', data)
+  },
+  
   // 获取商家的评价列表
   getMerchantEvaluations: async (merchantId: string) => {
     return request.get(`/api/evaluations/merchant/${merchantId}`)

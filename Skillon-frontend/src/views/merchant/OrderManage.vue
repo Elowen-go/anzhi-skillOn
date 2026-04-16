@@ -25,7 +25,13 @@
           <el-option label="全部" value="all" />
           <el-option label="待支付" value="pending" />
           <el-option label="已支付" value="paid" />
+          <el-option label="待接单" value="waiting_for_accept" />
+          <el-option label="待服务" value="waiting_for_service" />
+          <el-option label="服务中" value="in_service" />
+          <el-option label="待验收" value="waiting_for_approval" />
           <el-option label="已完成" value="completed" />
+          <el-option label="售后中" value="after_sale" />
+          <el-option label="已退款" value="refunded" />
           <el-option label="已取消" value="cancelled" />
         </el-select>
         <el-date-picker
@@ -63,18 +69,10 @@
         </el-table-column>
         <el-table-column prop="createdAt" label="下单时间" width="180" />
         <el-table-column prop="paidAt" label="支付时间" width="180" />
-        <el-table-column label="操作" width="200">
+        <el-table-column label="操作" width="300">
           <template #default="scope">
             <el-button type="primary" size="small" @click="viewOrderDetail(scope.row.id)">
               查看
-            </el-button>
-            <el-button
-              v-if="scope.row.status === 'paid'"
-              type="success"
-              size="small"
-              @click="completeOrder(scope.row.id)"
-            >
-              完成
             </el-button>
             <el-button
               v-if="scope.row.status === 'pending'"
@@ -84,6 +82,39 @@
             >
               取消
             </el-button>
+            <el-button
+              v-if="scope.row.status === 'paid' || scope.row.status === 'waiting_for_accept'"
+              type="success"
+              size="small"
+              @click="acceptOrder(scope.row.id)"
+            >
+              接单
+            </el-button>
+            <el-button
+              v-if="scope.row.status === 'paid' || scope.row.status === 'waiting_for_accept'"
+              type="danger"
+              size="small"
+              @click="rejectOrder(scope.row.id)"
+            >
+              拒单
+            </el-button>
+            <el-button
+              v-if="scope.row.status === 'waiting_for_service'"
+              type="success"
+              size="small"
+              @click="startService(scope.row.id)"
+            >
+              开始服务
+            </el-button>
+            <el-button
+              v-if="scope.row.status === 'in_service'"
+              type="success"
+              size="small"
+              @click="applyComplete(scope.row.id)"
+            >
+              申请完成
+            </el-button>
+
           </template>
         </el-table-column>
       </el-table>
@@ -179,7 +210,13 @@ const getStatusType = (status: string) => {
   switch (status) {
     case 'pending': return 'warning'
     case 'paid': return 'primary'
+    case 'waiting_for_accept': return 'warning'
+    case 'waiting_for_service': return 'warning'
+    case 'in_service': return 'success'
+    case 'waiting_for_approval': return 'success'
     case 'completed': return 'success'
+    case 'after_sale': return 'danger'
+    case 'refunded': return 'danger'
     case 'cancelled': return 'danger'
     default: return 'info'
   }
@@ -190,7 +227,13 @@ const getStatusText = (status: string) => {
   switch (status) {
     case 'pending': return '待支付'
     case 'paid': return '已支付'
+    case 'waiting_for_accept': return '待接单'
+    case 'waiting_for_service': return '待服务'
+    case 'in_service': return '服务中'
+    case 'waiting_for_approval': return '待验收'
     case 'completed': return '已完成'
+    case 'after_sale': return '售后中'
+    case 'refunded': return '已退款'
     case 'cancelled': return '已取消'
     default: return '未知'
   }
@@ -231,8 +274,14 @@ const loadOrders = async () => {
       const statusMap: Record<string, number> = {
         'pending': 0,
         'paid': 1,
-        'completed': 2,
-        'cancelled': 3
+        'waiting_for_accept': 2,
+        'waiting_for_service': 3,
+        'in_service': 4,
+        'waiting_for_approval': 5,
+        'completed': 6,
+        'after_sale': 7,
+        'refunded': 8,
+        'cancelled': 9
       }
       params.status = statusMap[orderStatus.value] || 0
     }
@@ -243,7 +292,16 @@ const loadOrders = async () => {
     // 转换状态为前端期望的格式
     orders.value = orderList.map((order: any) => ({
       ...order,
-      status: order.status === 0 ? 'pending' : order.status === 1 ? 'paid' : order.status === 2 ? 'completed' : order.status === 3 ? 'cancelled' : 'pending',
+      status: order.status === 0 ? 'pending' : 
+              order.status === 1 ? 'paid' : 
+              order.status === 2 ? 'waiting_for_accept' : 
+              order.status === 3 ? 'waiting_for_service' : 
+              order.status === 4 ? 'in_service' : 
+              order.status === 5 ? 'waiting_for_approval' : 
+              order.status === 6 ? 'completed' : 
+              order.status === 7 ? 'after_sale' : 
+              order.status === 8 ? 'refunded' : 
+              order.status === 9 ? 'cancelled' : 'pending',
       createdAt: order.createTime || order.createdAt,
       paidAt: order.payTime || order.paidAt
     }))
@@ -268,25 +326,7 @@ const viewOrderDetail = (id: string) => {
   ElMessage.success('查看订单详情功能开发中')
 }
 
-// 完成订单
-const completeOrder = async (id: string) => {
-  ElMessageBox.confirm('确定要完成这个订单吗？', '提示', {
-    confirmButtonText: '确定',
-    cancelButtonText: '取消',
-    type: 'success'
-  }).then(async () => {
-    try {
-      await orderApi.completeOrder(id)
-      ElMessage.success('订单已完成')
-      loadOrders()
-    } catch (err) {
-      ElMessage.error('操作失败，请稍后重试')
-      console.error('完成订单失败:', err)
-    }
-  }).catch(() => {
-    // 取消操作
-  })
-}
+
 
 // 取消订单
 const cancelOrder = async (id: string) => {
@@ -306,6 +346,62 @@ const cancelOrder = async (id: string) => {
   }).catch(() => {
     // 取消操作
   })
+}
+
+// 接单
+const acceptOrder = async (id: string) => {
+  try {
+    await orderApi.updateOrderStatus(id, 3) // 待服务
+    ElMessage.success('订单已接单')
+    loadOrders()
+  } catch (err) {
+    ElMessage.error('操作失败，请稍后重试')
+    console.error('接单失败:', err)
+  }
+}
+
+// 拒单
+const rejectOrder = async (id: string) => {
+  ElMessageBox.confirm('确定要拒绝这个订单吗？', '提示', {
+    confirmButtonText: '确定',
+    cancelButtonText: '取消',
+    type: 'warning'
+  }).then(async () => {
+    try {
+      await orderApi.updateOrderStatus(id, 9) // 已取消
+      ElMessage.success('订单已拒绝')
+      loadOrders()
+    } catch (err) {
+      ElMessage.error('操作失败，请稍后重试')
+      console.error('拒单失败:', err)
+    }
+  }).catch(() => {
+    // 取消操作
+  })
+}
+
+// 开始服务
+const startService = async (id: string) => {
+  try {
+    await orderApi.updateOrderStatus(id, 4) // 服务中
+    ElMessage.success('服务已开始')
+    loadOrders()
+  } catch (err) {
+    ElMessage.error('操作失败，请稍后重试')
+    console.error('开始服务失败:', err)
+  }
+}
+
+// 申请完成
+const applyComplete = async (id: string) => {
+  try {
+    await orderApi.updateOrderStatus(id, 5) // 待验收
+    ElMessage.success('已申请完成服务')
+    loadOrders()
+  } catch (err) {
+    ElMessage.error('操作失败，请稍后重试')
+    console.error('申请完成失败:', err)
+  }
 }
 
 // 分页处理

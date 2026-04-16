@@ -57,7 +57,7 @@
           </template>
         </el-table-column>
         <el-table-column prop="category" label="分类" width="120" />
-        <el-table-column prop="stock" label="库存" width="100">
+        <el-table-column prop="stock" label="库存" width="140">
           <template #default="scope">
             <div v-if="!scope.row.isLimited">
               无限

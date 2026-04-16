@@ -56,6 +56,11 @@ export const orderApi = {
     return request.put(`/order/cancel/${id}`)
   },
   
+  // 更新订单状态
+  updateOrderStatus: async (id: string, status: number) => {
+    return request.put(`/order/status/${id}`, {}, { params: { status } })
+  },
+  
   // 获取商家信息
   getMerchantById: async (id: string) => {
     return request.get(`/merchants/${id}`)

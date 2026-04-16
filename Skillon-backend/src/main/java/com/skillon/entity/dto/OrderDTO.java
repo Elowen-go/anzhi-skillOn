@@ -18,6 +18,8 @@ public class OrderDTO {
     private Integer paymentMethod;
     private LocalDateTime paymentTime;
     private LocalDateTime serviceTime;
+    private LocalDateTime applyCompleteTime;
+    private Integer isEvaluated;
     private Integer serviceMethod;
     private String serviceAddress;
     private String contactName;
@@ -41,6 +43,8 @@ public class OrderDTO {
         dto.setPaymentMethod(order.getPaymentMethod());
         dto.setPaymentTime(order.getPaymentTime());
         dto.setServiceTime(order.getServiceTime());
+        dto.setApplyCompleteTime(order.getApplyCompleteTime());
+        dto.setIsEvaluated(order.getIsEvaluated());
         dto.setServiceMethod(order.getServiceMethod());
         dto.setServiceAddress(order.getServiceAddress());
         dto.setContactName(order.getContactName());

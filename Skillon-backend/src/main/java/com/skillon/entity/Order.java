@@ -20,6 +20,8 @@ public class Order {
     private Integer paymentMethod;
     private LocalDateTime paymentTime;
     private LocalDateTime serviceTime;
+    private LocalDateTime applyCompleteTime;
+    private Integer isEvaluated;
     private Integer serviceMethod;
     private String serviceAddress;
     private String contactName;

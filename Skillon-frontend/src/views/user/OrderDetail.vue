@@ -216,10 +216,14 @@ const getStatusText = (status: number) => {
   const statusMap: Record<number, string> = {
     0: '待支付',
     1: '已支付',
-    2: '已完成',
-    3: '已取消',
-    4: '退款中',
-    5: '已退款'
+    2: '待接单',
+    3: '待服务',
+    4: '服务中',
+    5: '待验收',
+    6: '已完成',
+    7: '售后中',
+    8: '已退款',
+    9: '已取消'
   }
   return statusMap[status] || '未知'
 }
@@ -229,10 +233,14 @@ const getStatusType = (status: number) => {
   const typeMap: Record<number, string> = {
     0: 'danger',  // 待支付
     1: 'success', // 已支付
-    2: 'success', // 已完成
-    3: 'danger',  // 已取消
-    4: 'warning', // 退款中
-    5: 'danger'   // 已退款
+    2: 'warning', // 待接单
+    3: 'warning', // 待服务
+    4: 'success', // 服务中
+    5: 'warning', // 待验收
+    6: 'success', // 已完成
+    7: 'danger',  // 售后中
+    8: 'danger',  // 已退款
+    9: 'danger'   // 已取消
   }
   return typeMap[status] || 'info'
 }

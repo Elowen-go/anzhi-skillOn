@@ -21,4 +21,7 @@ public interface OrderService extends IService<Order> {
     long getPendingOrders(Long merchantId);
     List<Object> getSalesTrend(Long merchantId, String period); // period: day, week, month
     List<Object> getTopServices(Long merchantId, int limit);
+    
+    // 自动完成超时订单
+    void autoCompleteOverdueOrders();
 }

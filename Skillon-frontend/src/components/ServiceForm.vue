@@ -65,9 +65,8 @@
           <el-upload
             v-if="!isViewMode"
             class="avatar-uploader"
-            :action="'/api/files/upload'"
+            :http-request="uploadCoverImage"
             :show-file-list="false"
-            :on-success="handleCoverImageUpload"
             :before-upload="beforeUpload"
           >
             <img v-if="serviceForm.coverImage" :src="serviceForm.coverImage" class="avatar" />
@@ -88,9 +87,8 @@
           <el-upload
             v-if="!isViewMode"
             class="detail-uploader"
-            :action="'/api/files/upload'"
+            :http-request="uploadDetailImage"
             multiple
-            :on-success="handleDetailImageUpload"
             :before-upload="beforeUpload"
           >
             <el-button type="primary">
@@ -248,6 +246,9 @@ const loadServiceDetail = async (id: number) => {
   }
 }
 
+// 导入request工具
+import request from '../api/request'
+
 // 处理封面图片上传
 const handleCoverImageUpload = (response: any) => {
   if (response && response.data) {
@@ -260,6 +261,56 @@ const handleDetailImageUpload = (response: any) => {
   if (response && response.data) {
     detailImagesList.value.push(response.data)
     serviceForm.detailImages = detailImagesList.value.join(',')
+  }
+}
+
+// 自定义封面图片上传方法
+const uploadCoverImage = async (options: any) => {
+  const { file } = options
+  const formData = new FormData()
+  formData.append('file', file)
+  
+  try {
+    const response = await request.post('/api/files/upload', formData, {
+      headers: {
+        'Content-Type': 'multipart/form-data'
+      }
+    })
+    
+    if (response.data) {
+      handleCoverImageUpload(response)
+      options.onSuccess(response)
+    } else {
+      options.onError(response)
+    }
+  } catch (error) {
+    console.error('上传封面图片失败:', error)
+    options.onError(error)
+  }
+}
+
+// 自定义详情图片上传方法
+const uploadDetailImage = async (options: any) => {
+  const { file } = options
+  const formData = new FormData()
+  formData.append('file', file)
+  
+  try {
+    const response = await request.post('/api/files/upload', formData, {
+      headers: {
+        'Content-Type': 'multipart/form-data'
+      }
+    })
+    
+    if (response.data) {
+      handleDetailImageUpload(response)
+      options.onSuccess(response)
+    } else {
+      options.onError(response)
+    }
+  } catch (error) {
+    console.error('上传详情图片失败:', error)
+    options.onError(error)
   }
 }
 

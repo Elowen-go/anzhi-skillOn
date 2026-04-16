@@ -57,15 +57,22 @@ public class SecurityConfig {
                 // 公开API
                 .requestMatchers("/auth/**").permitAll()
                 .requestMatchers("/service/**").permitAll()
+                .requestMatchers("/api/service/**").permitAll()
                 .requestMatchers("/skill-exchange").permitAll()
                 .requestMatchers("/skill-exchange/**").permitAll()
+                .requestMatchers("/api/skill-exchange/**").permitAll()
                 .requestMatchers("/merchants/**").permitAll()
+                .requestMatchers("/api/merchants/**").permitAll()
                 .requestMatchers("/categories/**").permitAll()
+                .requestMatchers("/api/categories/**").permitAll()
                 .requestMatchers("/evaluations/**").permitAll()
+                .requestMatchers("/api/evaluations/**").permitAll()
                 .requestMatchers("/api/files/**").permitAll()
                 .requestMatchers("/files/**").permitAll()
                 .requestMatchers(HttpMethod.GET, "/collections/**").permitAll()
+                .requestMatchers(HttpMethod.GET, "/api/collections/**").permitAll()
                 .requestMatchers(HttpMethod.GET, "/user/**").permitAll()
+                .requestMatchers(HttpMethod.GET, "/api/user/**").permitAll()
                 
                 // 需要认证的API
                 .requestMatchers("/order/**").authenticated()

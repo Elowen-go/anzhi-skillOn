@@ -4,6 +4,7 @@ import com.skillon.entity.Response;
 import com.skillon.entity.ServiceEntity;
 import com.skillon.service.ServiceService;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.RequestMethod;
 
 import java.math.BigDecimal;
 import java.util.List;
@@ -13,6 +14,7 @@ import java.util.List;
  */
 @RestController
 @RequestMapping("/service")
+@CrossOrigin(origins = "*", methods = {RequestMethod.GET, RequestMethod.POST, RequestMethod.PUT, RequestMethod.DELETE})
 public class ServiceController {
 
     private final ServiceService serviceService;
@@ -136,7 +138,8 @@ public class ServiceController {
     @PutMapping("/stock/{serviceId}")
     public Response<Boolean> updateServiceStock(
             @PathVariable Long serviceId,
-            @RequestParam Integer stock) {
+            @RequestBody java.util.Map<String, Integer> request) {
+        Integer stock = request.get("stock");
         boolean result = serviceService.updateServiceStock(serviceId, stock);
         return Response.success(result);
     }

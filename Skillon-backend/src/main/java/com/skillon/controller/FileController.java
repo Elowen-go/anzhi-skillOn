@@ -1,0 +1,100 @@
+package com.skillon.controller;
+
+import com.skillon.entity.Response;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.io.FileSystemResource;
+import org.springframework.core.io.Resource;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
+
+import java.io.File;
+import java.io.IOException;
+import java.util.UUID;
+
+
+/**
+ * 文件控制器
+ */
+@RestController
+@RequestMapping("/api/files")
+public class FileController {
+
+    @Value("${file.upload.path}")
+    private String uploadPath;
+
+    @Value("${file.upload.url}")
+    private String uploadUrl;
+
+    /**
+     * 上传文件
+     * @param file 文件对象
+     * @return 文件访问URL或错误信息
+     */
+    @PostMapping("/upload")
+    public Response<String> uploadFile(@RequestParam("file") MultipartFile file) {
+        if (file.isEmpty()) {
+            return Response.error(400, "文件不能为空");
+        }
+
+        try {
+            // 确保上传目录存在
+            File directory = new File(uploadPath);
+            if (!directory.exists()) {
+                directory.mkdirs();
+            }
+
+            // 生成唯一文件名
+            String originalFilename = file.getOriginalFilename();
+            String fileExtension = originalFilename.substring(originalFilename.lastIndexOf("."));
+            String fileName = UUID.randomUUID().toString() + fileExtension;
+
+            // 保存文件
+            File dest = new File(uploadPath + File.separator + fileName);
+            file.transferTo(dest);
+
+            // 返回文件访问URL
+            String fileUrl = uploadUrl + "/" + fileName;
+            return Response.success(fileUrl);
+        } catch (IOException e) {
+            e.printStackTrace();
+            return Response.error(500, "文件上传失败");
+        }
+    }
+
+    /**
+     * 下载文件
+     * @param fileName 文件名或错误信息
+     * @return 文件资源或错误信息
+     */
+    @GetMapping("/{fileName}")
+    public ResponseEntity<Resource> downloadFile(@PathVariable String fileName) {
+        try {
+            File file = new File(uploadPath + File.separator + fileName);
+            if (!file.exists()) {
+                return ResponseEntity.status(HttpStatus.NOT_FOUND).body(null);
+            }
+
+            Resource resource = new FileSystemResource(file);
+            HttpHeaders headers = new HttpHeaders();
+            headers.add(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=" + fileName);
+
+            return ResponseEntity.ok()
+                    .headers(headers)
+                    .contentLength(file.length())
+                    .contentType(MediaType.APPLICATION_OCTET_STREAM)
+                    .body(resource);
+        } catch (Exception e) {
+            e.printStackTrace();
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(null);
+        }
+    }
+}

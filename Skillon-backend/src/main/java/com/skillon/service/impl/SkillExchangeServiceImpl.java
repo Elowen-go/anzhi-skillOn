@@ -1,0 +1,411 @@
+package com.skillon.service.impl;
+
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import com.skillon.entity.SkillExchange;
+import com.skillon.entity.SkillExchangeApply;
+import com.skillon.mapper.SkillExchangeApplyMapper;
+import com.skillon.mapper.SkillExchangeMapper;
+import com.skillon.service.CreditService;
+import com.skillon.service.SkillExchangeEvaluationService;
+import com.skillon.service.SkillExchangeService;
+import org.springframework.stereotype.Service;
+
+import java.util.List;
+
+@Service
+public class SkillExchangeServiceImpl extends ServiceImpl<SkillExchangeMapper, SkillExchange> implements SkillExchangeService {
+
+    private final SkillExchangeApplyMapper skillExchangeApplyMapper;
+    private final CreditService creditService;
+    private final SkillExchangeEvaluationService skillExchangeEvaluationService;
+
+    public SkillExchangeServiceImpl(SkillExchangeApplyMapper skillExchangeApplyMapper, CreditService creditService, SkillExchangeEvaluationService skillExchangeEvaluationService) {
+        this.skillExchangeApplyMapper = skillExchangeApplyMapper;
+        this.creditService = creditService;
+        this.skillExchangeEvaluationService = skillExchangeEvaluationService;
+    }
+
+
+    /**
+     * 创建技能交换
+     * @param skillExchange 技能交换信息
+     * @return 创建的技能交换信息
+     */
+    @Override
+    public SkillExchange createSkillExchange(SkillExchange skillExchange) {
+        System.out.println("iCan = " + skillExchange.getICan());  // 确认值是否为 "1"
+        skillExchange.setStatus(1); // 已发布
+        skillExchange.setViewCount(0);
+        skillExchange.setApplyCount(0);
+        save(skillExchange);
+        return skillExchange;
+    }
+
+    @Override
+    public List<SkillExchange> getSkillExchangesByUserId(Long userId) {
+        return list(new LambdaQueryWrapper<SkillExchange>().eq(SkillExchange::getUserId, userId));
+    }
+
+    @Override
+    public Page<SkillExchange> searchSkillExchanges(String keyword, Long categoryId, String city, int page, int size) {
+        LambdaQueryWrapper<SkillExchange> queryWrapper = new LambdaQueryWrapper<SkillExchange>();
+        if (keyword != null && !keyword.isEmpty()) {
+            queryWrapper.like(SkillExchange::getTitle, keyword).or()
+                    .like(SkillExchange::getDescription, keyword).or()
+                    .like(SkillExchange::getICan, keyword).or()
+                    .like(SkillExchange::getIWant, keyword);
+        }
+        if (categoryId != null) {
+            queryWrapper.eq(SkillExchange::getCategoryId, categoryId);
+        }
+        if (city != null && !city.isEmpty()) {
+            queryWrapper.eq(SkillExchange::getCity, city);
+        }
+        queryWrapper.eq(SkillExchange::getStatus, 1); // 只查询发布中的
+        
+        // 排序：优先按创建时间倒序，然后按申请次数倒序
+        queryWrapper.orderByDesc(SkillExchange::getCreateTime)
+                .orderByDesc(SkillExchange::getApplyCount);
+                
+        return page(new Page<>(page, size), queryWrapper);
+    }
+
+    @Override
+    public List<SkillExchange> getSkillExchangesByCity(String city) {
+        return list(new LambdaQueryWrapper<SkillExchange>()
+                .eq(SkillExchange::getCity, city)
+                .eq(SkillExchange::getStatus, 1));
+    }
+
+    @Override
+    public SkillExchange applySkillExchange(Long skillExchangeId, Long applicantId, String applyDescription) {
+        // 检查是否已经申请过
+        SkillExchangeApply existingApply = skillExchangeApplyMapper.selectOne(
+                new LambdaQueryWrapper<SkillExchangeApply>()
+                        .eq(SkillExchangeApply::getSkillExchangeId, skillExchangeId)
+                        .eq(SkillExchangeApply::getApplicantId, applicantId)
+        );
+        if (existingApply != null) {
+            return null;
+        }
+
+        // 检查申请次数是否达到上限
+        long applyCount = skillExchangeApplyMapper.selectCount(
+                new LambdaQueryWrapper<SkillExchangeApply>()
+                        .eq(SkillExchangeApply::getSkillExchangeId, skillExchangeId)
+        );
+        if (applyCount >= 10) {
+            return null; // 达到申请上限
+        }
+
+        // 创建申请
+        SkillExchangeApply apply = new SkillExchangeApply();
+        apply.setSkillExchangeId(skillExchangeId);
+        apply.setApplicantId(applicantId);
+        apply.setApplyDescription(applyDescription);
+        apply.setStatus(0); // 待处理
+        skillExchangeApplyMapper.insert(apply);
+
+        // 更新申请次数
+        SkillExchange skillExchange = getById(skillExchangeId);
+        skillExchange.setApplyCount(skillExchange.getApplyCount() + 1);
+        updateById(skillExchange);
+
+        return skillExchange;
+    }
+
+    @Override
+    public boolean withdrawApplication(Long applicationId) {
+        SkillExchangeApply apply = skillExchangeApplyMapper.selectById(applicationId);
+        if (apply == null || apply.getStatus() != 0) {
+            return false; // 申请不存在或状态不是待处理
+        }
+
+        // 更新申请状态
+        apply.setStatus(3); // 已撤回
+        skillExchangeApplyMapper.updateById(apply);
+
+        // 更新技能交换的申请次数
+        SkillExchange skillExchange = getById(apply.getSkillExchangeId());
+        if (skillExchange != null) {
+            skillExchange.setApplyCount(Math.max(0, skillExchange.getApplyCount() - 1));
+            updateById(skillExchange);
+        }
+
+        return true;
+    }
+
+    @Override
+    public List<SkillExchangeApply> getApplicationsBySkillExchangeId(Long skillExchangeId) {
+        return skillExchangeApplyMapper.selectList(
+                new LambdaQueryWrapper<SkillExchangeApply>()
+                        .eq(SkillExchangeApply::getSkillExchangeId, skillExchangeId)
+        );
+    }
+
+    @Override
+    public boolean acceptApplication(Long applicationId) {
+        System.out.println("接受申请，applicationId: " + applicationId);
+        SkillExchangeApply apply = skillExchangeApplyMapper.selectById(applicationId);
+        System.out.println("找到申请: " + apply);
+        if (apply == null) {
+            System.out.println("申请不存在");
+            return false;
+        }
+
+        // 获取技能交换ID
+        Long skillExchangeId = apply.getSkillExchangeId();
+        System.out.println("技能交换ID: " + skillExchangeId);
+
+        // 1. 接受当前申请
+        apply.setStatus(1); // 已接受
+        int updateResult = skillExchangeApplyMapper.updateById(apply);
+        System.out.println("更新申请状态结果: " + updateResult);
+
+        // 2. 拒绝其他所有针对同一个技能交换的申请
+        System.out.println("拒绝其他申请...");
+        List<SkillExchangeApply> otherApplications = skillExchangeApplyMapper.selectList(
+                new LambdaQueryWrapper<SkillExchangeApply>()
+                        .eq(SkillExchangeApply::getSkillExchangeId, skillExchangeId)
+                        .ne(SkillExchangeApply::getId, applicationId)
+                        .eq(SkillExchangeApply::getStatus, 0) // 只处理待处理状态的申请
+        );
+        System.out.println("找到其他申请数量: " + otherApplications.size());
+        
+        for (SkillExchangeApply otherApply : otherApplications) {
+            otherApply.setStatus(2); // 已拒绝
+            skillExchangeApplyMapper.updateById(otherApply);
+            System.out.println("拒绝申请: " + otherApply.getId());
+        }
+
+        // 3. 更新技能交换状态
+        SkillExchange skillExchange = getById(skillExchangeId);
+        System.out.println("找到技能交换: " + skillExchange);
+        if (skillExchange != null) {
+            skillExchange.setStatus(2); // 进行中
+            boolean updateSkillResult = updateById(skillExchange);
+            System.out.println("更新技能交换状态结果: " + updateSkillResult);
+        }
+
+        return true;
+    }
+
+    @Override
+    public boolean rejectApplication(Long applicationId) {
+        SkillExchangeApply apply = skillExchangeApplyMapper.selectById(applicationId);
+        if (apply == null) {
+            return false;
+        }
+
+        // 更新申请状态
+        apply.setStatus(2); // 已拒绝
+        skillExchangeApplyMapper.updateById(apply);
+
+        return true;
+    }
+
+    @Override
+    public SkillExchange updateSkillExchange(SkillExchange skillExchange) {
+        updateById(skillExchange);
+        return getById(skillExchange.getId());
+    }
+
+    @Override
+    public boolean deleteSkillExchange(Long skillExchangeId) {
+        return removeById(skillExchangeId);
+    }
+
+    @Override
+    public List<SkillExchangeApply> getApplicationsByApplicantId(Long applicantId) {
+        return skillExchangeApplyMapper.selectList(
+                new LambdaQueryWrapper<SkillExchangeApply>()
+                        .eq(SkillExchangeApply::getApplicantId, applicantId)
+        );
+    }
+
+    @Override
+    public List<SkillExchange> matchSkillExchanges(Long userId, String userSkills, String userCity) {
+        // 获取所有发布中的技能交换
+        List<SkillExchange> skillExchanges = list(new LambdaQueryWrapper<SkillExchange>()
+                .eq(SkillExchange::getStatus, 1)
+                .ne(SkillExchange::getUserId, userId) // 排除自己发布的
+        );
+        
+        // 简单的技能匹配逻辑
+        // 实际项目中可以使用更复杂的算法
+        return skillExchanges.stream()
+                .filter(skillExchange -> {
+                    // 检查用户技能是否匹配技能交换的需求
+                    boolean skillMatch = false;
+                    if (userSkills != null && skillExchange.getIWant() != null) {
+                        String[] userSkillArray = userSkills.split(",");
+                        String[] wantSkillArray = skillExchange.getIWant().split(",");
+                        
+                        for (String userSkill : userSkillArray) {
+                            for (String wantSkill : wantSkillArray) {
+                                if (userSkill.trim().equalsIgnoreCase(wantSkill.trim())) {
+                                    skillMatch = true;
+                                    break;
+                                }
+                            }
+                            if (skillMatch) break;
+                        }
+                    }
+                    return skillMatch;
+                })
+                .sorted((s1, s2) -> {
+                    // 排序：同城优先，然后按创建时间倒序
+                    int cityMatch1 = s1.getCity() != null && s1.getCity().equals(userCity) ? 1 : 0;
+                    int cityMatch2 = s2.getCity() != null && s2.getCity().equals(userCity) ? 1 : 0;
+                    
+                    if (cityMatch1 != cityMatch2) {
+                        return cityMatch2 - cityMatch1;
+                    } else {
+                        return s2.getCreateTime().compareTo(s1.getCreateTime());
+                    }
+                })
+                .limit(10) // 最多返回10个匹配结果
+                .collect(java.util.stream.Collectors.toList());
+    }
+
+    @Override
+    public boolean completeSkillExchange(Long skillExchangeId, Long userId) {
+        SkillExchange skillExchange = getById(skillExchangeId);
+        if (skillExchange == null || skillExchange.getStatus() != 2) {
+            return false; // 技能交换不存在或状态不是进行中
+        }
+        
+        // 检查用户是否是技能交换的发布者或已接受的申请者
+        boolean isInitiator = skillExchange.getUserId().equals(userId);
+        boolean isApplicant = false;
+        
+        // 检查是否是已接受的申请者
+        List<SkillExchangeApply> applications = skillExchangeApplyMapper.selectList(
+                new LambdaQueryWrapper<SkillExchangeApply>()
+                        .eq(SkillExchangeApply::getSkillExchangeId, skillExchangeId)
+                        .eq(SkillExchangeApply::getStatus, 1) // 已接受
+        );
+        
+        for (SkillExchangeApply apply : applications) {
+            if (apply.getApplicantId().equals(userId)) {
+                isApplicant = true;
+                break;
+            }
+        }
+        
+        if (!isInitiator && !isApplicant) {
+            return false; // 不是相关用户
+        }
+        
+        // 更新完成状态
+        if (isInitiator) {
+            skillExchange.setInitiatorCompleted(true);
+        } else if (isApplicant) {
+            skillExchange.setApplicantCompleted(true);
+        }
+        
+        // 检查双方是否都已完成
+        if (Boolean.TRUE.equals(skillExchange.getInitiatorCompleted()) && 
+            Boolean.TRUE.equals(skillExchange.getApplicantCompleted())) {
+            // 双方都已完成，更新技能交换状态为已完成
+            skillExchange.setStatus(3); // 已完成
+            
+            // 计算并发放积分
+            Long initiatorId = skillExchange.getUserId();
+            Long applicantId = null;
+            
+            // 获取已接受的申请者ID
+            for (SkillExchangeApply apply : applications) {
+                if (apply.getStatus() == 1) { // 已接受
+                    applicantId = apply.getApplicantId();
+                    break;
+                }
+            }
+            
+            if (applicantId != null) {
+                // 为发布者和申请者都发放积分
+                creditService.addCredit(initiatorId, 1, 10, "技能交换完成");
+                creditService.addCredit(applicantId, 1, 10, "技能交换完成");
+            }
+        }
+        
+        updateById(skillExchange);
+        
+        return true;
+    }
+
+    @Override
+    public boolean evaluateSkillExchange(Long skillExchangeId, Long evaluatorId, Long evaluateeId, Integer rating, String comment) {
+        // 检查技能交换是否存在且状态为已完成
+        SkillExchange skillExchange = getById(skillExchangeId);
+        if (skillExchange == null || skillExchange.getStatus() != 3) {
+            return false;
+        }
+        
+        // 检查是否已经评价过
+        if (skillExchangeEvaluationService.hasEvaluated(skillExchangeId, evaluatorId)) {
+            return false;
+        }
+        
+        // 创建评价
+        skillExchangeEvaluationService.createEvaluation(skillExchangeId, evaluatorId, evaluateeId, rating, comment);
+        
+        // 更新评价状态
+        if (evaluatorId.equals(skillExchange.getUserId())) {
+            // 发起者评价
+            skillExchange.setInitiatorEvaluated(true);
+        } else {
+            // 申请者评价
+            skillExchange.setApplicantEvaluated(true);
+        }
+        updateById(skillExchange);
+        
+        // 检查双方是否都已评价
+        long evaluationCount = skillExchangeEvaluationService.count(
+                new LambdaQueryWrapper<com.skillon.entity.SkillExchangeEvaluation>()
+                        .eq(com.skillon.entity.SkillExchangeEvaluation::getSkillExchangeId, skillExchangeId)
+        );
+        
+        // 如果双方都已评价，添加积分
+        if (evaluationCount == 2) {
+            // 获取双方的评价
+            List<com.skillon.entity.SkillExchangeEvaluation> evaluations = skillExchangeEvaluationService.list(
+                    new LambdaQueryWrapper<com.skillon.entity.SkillExchangeEvaluation>()
+                            .eq(com.skillon.entity.SkillExchangeEvaluation::getSkillExchangeId, skillExchangeId)
+            );
+            
+            if (evaluations.size() == 2) {
+                Integer rating1 = evaluations.get(0).getRating();
+                Integer rating2 = evaluations.get(1).getRating();
+                Long userId1 = evaluations.get(0).getEvaluatorId();
+                Long userId2 = evaluations.get(1).getEvaluatorId();
+                
+                // 添加积分
+                creditService.addSkillExchangeCredit(userId1, userId2, rating1, rating2);
+                
+                // 更新主状态为已评价
+                skillExchange.setStatus(4); // 已评价
+                // 更新评价状态
+                skillExchange.setInitiatorEvaluated(true);
+                skillExchange.setApplicantEvaluated(true);
+                skillExchange.setEvaluationStatus(1); // 已评价
+                updateById(skillExchange);
+            }
+        }
+        
+        return true;
+    }
+
+    @Override
+    public boolean hasEvaluated(Long skillExchangeId, Long userId) {
+        // 检查用户是否已经评价过
+        long count = skillExchangeEvaluationService.count(
+                new LambdaQueryWrapper<com.skillon.entity.SkillExchangeEvaluation>()
+                        .eq(com.skillon.entity.SkillExchangeEvaluation::getSkillExchangeId, skillExchangeId)
+                        .eq(com.skillon.entity.SkillExchangeEvaluation::getEvaluatorId, userId)
+        );
+        return count > 0;
+    }
+}

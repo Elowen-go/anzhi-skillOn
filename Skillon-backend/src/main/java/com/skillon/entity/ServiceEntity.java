@@ -1,0 +1,33 @@
+package com.skillon.entity;
+
+import com.baomidou.mybatisplus.annotation.TableLogic;
+import com.baomidou.mybatisplus.annotation.TableName;
+import lombok.Data;
+
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
+
+@Data
+@TableName("service")
+public class ServiceEntity {
+    private Long id;
+    private Long merchantId;
+    private String title;
+    private Long categoryId;
+    private String tags;
+    private BigDecimal price;
+    private Integer duration;
+    private String description;
+    private String coverImage;
+    private String detailImages;
+    private Integer status;
+    private Integer viewCount;
+    private Integer orderCount;
+    private BigDecimal rating;
+    private Integer stock;
+    private Boolean isLimited;
+    @TableLogic
+    private Integer isDeleted;
+    private LocalDateTime createTime;
+    private LocalDateTime updateTime;
+}

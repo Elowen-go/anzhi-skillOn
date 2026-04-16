@@ -1,0 +1,303 @@
+<template>
+  <div class="create-skill-container">
+    <el-card class="create-skill-card">
+      <template #header>
+        <div class="card-header">
+          <h2>{{ isEditMode ? '确定编辑' : '发布技能' }}</h2>
+        </div>
+      </template>
+      <el-form :model="skillForm" label-width="120px" class="create-skill-form">
+        <el-form-item label="技能标题" required>
+          <el-input v-model="skillForm.title" placeholder="请输入技能标题" />
+        </el-form-item>
+        <el-form-item label="我能提供" required>
+          <el-input
+            v-model="skillForm.iCan"
+            type="textarea"
+            :rows="3"
+            placeholder="请详细描述您能提供的技能"
+          />
+        </el-form-item>
+        <el-form-item label="我想学习" required>
+          <el-input
+            v-model="skillForm.iWant"
+            type="textarea"
+            :rows="3"
+            placeholder="请详细描述您想要学习的技能"
+          />
+        </el-form-item>
+        <el-form-item label="技能分类" required>
+          <el-select v-model="skillForm.categoryId" placeholder="请选择技能分类">
+            <el-option label="编程开发" value="1" />
+            <el-option label="设计创意" value="2" />
+            <el-option label="语言翻译" value="3" />
+            <el-option label="教育培训" value="4" />
+            <el-option label="生活服务" value="5" />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="所在城市" required>
+          <el-input v-model="skillForm.city" placeholder="请输入您所在的城市" />
+        </el-form-item>
+        <el-form-item label="学习类型" required>
+          <el-select v-model="skillForm.learnType" placeholder="请选择学习类型">
+            <el-option label="线上" value="1" />
+            <el-option label="线下" value="2" />
+            <el-option label="线上+线下" value="3" />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="技能描述" required>
+          <el-input
+            v-model="skillForm.description"
+            type="textarea"
+            :rows="4"
+            placeholder="请详细描述您的技能和交换需求"
+          />
+        </el-form-item>
+        <el-form-item label="技能标签">
+          <el-input
+            v-model="tagInput"
+            placeholder="请输入技能标签，按回车键添加"
+            @keyup.enter="addTag"
+          />
+          <div class="tags-container">
+            <el-tag
+              v-for="(tag, index) in skillForm.tags"
+              :key="index"
+              closable
+              @close="removeTag(index)"
+            >
+              {{ tag }}
+            </el-tag>
+          </div>
+        </el-form-item>
+        <el-form-item>
+          <el-button type="primary" @click="submitForm" :loading="loading">
+            {{ isEditMode ? '编辑技能' : '发布技能' }}
+          </el-button>
+          <el-button @click="resetForm">重置</el-button>
+          <el-button @click="navigateBack">返回</el-button>
+        </el-form-item>
+      </el-form>
+    </el-card>
+  </div>
+</template>
+
+<script lang="ts" setup>
+import { ref, onMounted } from 'vue'
+import { useRouter, useRoute } from 'vue-router'
+import { ElMessage } from 'element-plus'
+import { skillExchangeApi } from '../../api/skillexchange'
+
+const router = useRouter()
+const route = useRoute()
+
+// 技能表单数据
+const skillForm = ref({
+  id: '',
+  title: '',
+  iCan: '',
+  iWant: '',
+  categoryId: '',
+  city: '',
+  learnType: '',
+  description: '',
+  tags: [] as string[]
+})
+
+// 标签输入
+const tagInput = ref('')
+
+// 加载状态
+const loading = ref(false)
+
+// 编辑模式
+const isEditMode = ref(false)
+const skillId = ref(route.params.id as string)
+
+// 页面加载时检查是否是编辑模式
+onMounted(() => {
+  if (skillId.value) {
+    isEditMode.value = true
+    loadSkillDetail()
+  }
+})
+
+// 加载技能详情
+const loadSkillDetail = async () => {
+  if (!skillId.value) return
+  
+  loading.value = true
+  try {
+    // 确保使用字符串ID调用API
+    const response = await skillExchangeApi.getSkillExchangeDetail(String(skillId.value)) as any
+    console.log('技能详情响应:', response)
+    
+    // 处理完整的Axios响应对象
+    let data = response.data ? response.data : response
+    
+    // 检查是否需要进一步获取data字段
+    if (data?.data) {
+      data = data.data
+    }
+    
+    if (data) {
+      skillForm.value = {
+        id: String(data.id), // 确保ID是字符串类型
+        title: data.title || '',
+        iCan: data.iCan || '',
+        iWant: data.iWant || '',
+        categoryId: String(data.categoryId || ''),
+        city: data.city || '',
+        learnType: String(data.learnType || ''),
+        description: data.description || '',
+        tags: data.tags ? data.tags.split(',') : []
+      }
+    }
+  } catch (err) {
+    console.error('获取技能详情失败:', err)
+    ElMessage.error('获取技能详情失败，请稍后重试')
+  } finally {
+    loading.value = false
+  }
+}
+
+// 添加标签
+const addTag = () => {
+  if (tagInput.value && !skillForm.value.tags.includes(tagInput.value)) {
+    skillForm.value.tags.push(tagInput.value)
+    tagInput.value = ''
+  }
+}
+
+// 移除标签
+const removeTag = (index: number) => {
+  skillForm.value.tags.splice(index, 1)
+}
+
+
+
+// 提交表单
+const submitForm = async () => {
+  // 检查用户是否登录
+  if (!localStorage.getItem('userId')) {
+    ElMessage.error('请先登录后再发布技能')
+    router.push('/login')
+    return
+  }
+  
+  // 表单验证
+  if (!skillForm.value.title) {
+    ElMessage.error('请输入技能标题')
+    return
+  }
+  if (!skillForm.value.iCan) {
+    ElMessage.error('请输入您能提供的技能')
+    return
+  }
+  if (!skillForm.value.iWant) {
+    ElMessage.error('请输入您想要学习的技能')
+    return
+  }
+  if (!skillForm.value.categoryId) {
+    ElMessage.error('请选择技能分类')
+    return
+  }
+  if (!skillForm.value.city) {
+    ElMessage.error('请输入所在城市')
+    return
+  }
+  if (!skillForm.value.learnType) {
+    ElMessage.error('请选择学习类型')
+    return
+  }
+  if (!skillForm.value.description) {
+    ElMessage.error('请输入技能描述')
+    return
+  }
+
+  loading.value = true
+  try {
+    // 准备提交数据
+    const submitData = {
+      ...skillForm.value,
+      tags: skillForm.value.tags.join(','), // 转换为逗号分隔的字符串
+      userId: parseInt(localStorage.getItem('userId') || '1'), // 从localStorage获取用户ID
+      status: 1, // 1表示发布中
+      viewCount: 0,
+      applyCount: 0
+    }
+    console.log('提交数据:', submitData)
+    
+    // 根据是否是编辑模式调用不同的API
+    if (isEditMode.value) {
+      await skillExchangeApi.updateSkillExchange(skillForm.value.id, submitData)
+      ElMessage.success('技能编辑成功')
+    } else {
+      await skillExchangeApi.createSkillExchange(submitData)
+      ElMessage.success('技能发布成功')
+    }
+    // 跳转到技能交换列表页
+    router.push('/user/skill-exchange')
+  } catch (error) {
+    ElMessage.error(isEditMode.value ? '技能编辑失败，请稍后重试' : '技能发布失败，请稍后重试')
+    console.error(isEditMode.value ? '技能编辑失败:' : '技能发布失败:', error)
+  } finally {
+    loading.value = false
+  }
+}
+
+// 重置表单
+const resetForm = () => {
+  skillForm.value = {
+    id: '',
+    title: '',
+    iCan: '',
+    iWant: '',
+    categoryId: '',
+    city: '',
+    learnType: '',
+    description: '',
+    tags: []
+  }
+  tagInput.value = ''
+}
+
+// 返回上一页
+const navigateBack = () => {
+  if (isEditMode.value) {
+    router.push(`/user/skill-detail/${skillForm.value.id}`)
+  } else {
+    router.push('/user/skill-exchange')
+  }
+}
+</script>
+
+<style scoped>
+.create-skill-container {
+  padding: 20px;
+}
+
+.create-skill-card {
+  max-width: 800px;
+  margin: 0 auto;
+}
+
+.card-header h2 {
+  margin: 0;
+  font-size: 20px;
+  color: var(--el-color-primary);
+}
+
+.create-skill-form {
+  margin-top: 20px;
+}
+
+.tags-container {
+  margin-top: 10px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+
+</style>

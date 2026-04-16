@@ -1,0 +1,294 @@
+package com.skillon.controller;
+
+import com.skillon.entity.Response;
+import com.skillon.entity.SkillExchange;
+import com.skillon.entity.SkillExchangeApply;
+import com.skillon.service.SkillExchangeService;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+
+
+/**
+ * 技能交换控制器
+ */
+@RestController
+@RequestMapping("/skill-exchange")
+public class SkillExchangeController {
+
+    private final SkillExchangeService skillExchangeService;
+
+    public SkillExchangeController(SkillExchangeService skillExchangeService) {
+        this.skillExchangeService = skillExchangeService;
+    }
+
+    /**
+     * 创建技能交换
+     * @param skillExchange 技能交换信息
+     * @return 创建的技能交换信息
+     */
+    @PostMapping
+    public Response<SkillExchange> createSkillExchange(@RequestBody SkillExchange skillExchange) {
+        // 从认证信息中获取用户ID
+        org.springframework.security.core.Authentication authentication = org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication();
+        if (authentication != null && authentication.getPrincipal() instanceof com.skillon.entity.User) {
+            com.skillon.entity.User user = (com.skillon.entity.User) authentication.getPrincipal();
+            skillExchange.setUserId(user.getId());
+        } else if (skillExchange.getUserId() == null) {
+            // 如果认证信息中没有用户ID，且前端也没有传递用户ID，设置一个默认值
+            // 这样即使用户没有登录，也能创建技能交换记录
+            skillExchange.setUserId(1L); // 默认用户ID
+        }
+        SkillExchange created = skillExchangeService.createSkillExchange(skillExchange);
+        return Response.success(created);
+    }
+
+
+    /**
+     * 获取用户创建的技能交换
+     * @param userId 用户ID
+     * @return 用户创建的技能交换列表
+     */
+    @GetMapping("/user/{userId}")
+    public Response<List<SkillExchange>> getSkillExchangesByUserId(@PathVariable Long userId) {
+        List<SkillExchange> skillExchanges = skillExchangeService.getSkillExchangesByUserId(userId);
+        return Response.success(skillExchanges);
+    }
+
+    /**
+     * 搜索技能交换
+     * @param keyword 搜索关键词
+     * @param categoryId 分类ID
+     * @param city 城市
+     * @param page 页码
+     * @param size 每页大小
+     * @return 搜索到的技能交换列表
+     */
+    @GetMapping("/search")
+    public Response<com.baomidou.mybatisplus.extension.plugins.pagination.Page<SkillExchange>> searchSkillExchanges(
+            @RequestParam(required = false) String keyword,
+            @RequestParam(required = false) Long categoryId,
+            @RequestParam(required = false) String city,
+            @RequestParam(defaultValue = "1") int page,
+            @RequestParam(defaultValue = "10") int size) {
+        com.baomidou.mybatisplus.extension.plugins.pagination.Page<SkillExchange> skillExchanges = skillExchangeService.searchSkillExchanges(keyword, categoryId, city, page, size);
+        return Response.success(skillExchanges);
+    }
+
+    /**
+     * 获取城市下的技能交换
+     * @param city 城市
+     * @return 城市下的技能交换列表
+     */
+    @GetMapping("/city/{city}")
+    public Response<List<SkillExchange>> getSkillExchangesByCity(@PathVariable String city) {
+        List<SkillExchange> skillExchanges = skillExchangeService.getSkillExchangesByCity(city);
+        return Response.success(skillExchanges);
+    }
+
+    /**
+     * 申请技能交换
+     * @param skillExchangeId 技能交换ID
+     * @param applicantId 申请人ID
+     * @param applyDescription 申请说明
+     * @return 申请后的技能交换信息
+     */
+    @PostMapping("/apply/{skillExchangeId}")
+    public Response<SkillExchange> applySkillExchange(
+            @PathVariable String skillExchangeId,
+            @RequestParam Long applicantId,
+            @RequestParam(required = false) String applyDescription) {
+        Long id = Long.parseLong(skillExchangeId);
+        SkillExchange skillExchange = skillExchangeService.applySkillExchange(id, applicantId, applyDescription);
+        return Response.success(skillExchange);
+    }
+
+    /**
+     * 撤回技能交换申请
+     * @param applicationId 申请ID
+     * @return 是否成功撤回申请
+     */
+    @PostMapping("/application/withdraw/{applicationId}")
+    public Response<Boolean> withdrawApplication(@PathVariable String applicationId) {
+        Long id = Long.parseLong(applicationId);
+        boolean result = skillExchangeService.withdrawApplication(id);
+        return Response.success(result);
+    }
+
+    /**
+     * 获取技能交换的申请列表
+     * @param skillExchangeId 技能交换ID
+     * @return 技能交换的申请列表
+     */
+    @GetMapping("/applications/{skillExchangeId}")
+    public Response<List<SkillExchangeApply>> getApplicationsBySkillExchangeId(@PathVariable String skillExchangeId) {
+        Long id = Long.parseLong(skillExchangeId);
+        List<SkillExchangeApply> applications = skillExchangeService.getApplicationsBySkillExchangeId(id);
+        return Response.success(applications);
+    }
+
+    /**
+     * 接受技能交换申请
+     * @param applicationId 申请ID
+     * @return 是否成功接受申请
+     */
+    @PostMapping("/application/accept/{applicationId}")
+    public Response<Boolean> acceptApplication(@PathVariable String applicationId) {
+        Long id = Long.parseLong(applicationId);
+        boolean result = skillExchangeService.acceptApplication(id);
+        return Response.success(result);
+    }
+
+    /**
+     * 拒绝技能交换申请
+     * @param applicationId 申请ID
+     * @return 是否成功拒绝申请
+     */
+    @PostMapping("/application/reject/{applicationId}")
+    public Response<Boolean> rejectApplication(@PathVariable String applicationId) {
+        Long id = Long.parseLong(applicationId);
+        boolean result = skillExchangeService.rejectApplication(id);
+        return Response.success(result);
+    }
+
+    /**
+     * 获取技能交换详情
+     * @param id 技能交换ID
+     * @return 技能交换详情
+     */
+    @GetMapping("/{id}")
+    public Response<SkillExchange> getSkillExchangeDetail(@PathVariable String id) {
+        Long skillId = Long.parseLong(id);
+        SkillExchange skillExchange = skillExchangeService.getById(skillId);
+        return Response.success(skillExchange);
+    }
+
+    /**
+     * 更新技能交换
+     * @param id 技能交换ID
+     * @param skillExchange 技能交换信息
+     * @return 更新后的技能交换信息
+     */
+    @PutMapping("/{id}")
+    public Response<SkillExchange> updateSkillExchange(@PathVariable String id, @RequestBody SkillExchange skillExchange) {
+        // 从认证信息中获取用户ID
+        org.springframework.security.core.Authentication authentication = org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication();
+        if (authentication != null && authentication.getPrincipal() instanceof com.skillon.entity.User) {
+            com.skillon.entity.User user = (com.skillon.entity.User) authentication.getPrincipal();
+            // 验证技能交换是否属于当前用户
+            Long skillId = Long.parseLong(id);
+            SkillExchange existing = skillExchangeService.getById(skillId);
+            if (existing != null && existing.getUserId().equals(user.getId())) {
+                // 确保skillExchange的ID与路径参数一致
+                skillExchange.setId(skillId);
+                SkillExchange updated = skillExchangeService.updateSkillExchange(skillExchange);
+                return Response.success(updated);
+            } else {
+                return Response.error(403, "无权限"); // 无权限
+            }
+        } else {
+            return Response.error(401, "未登录"); // 未登录
+        }
+    }
+
+    /**
+     * 删除技能交换
+     * @param id 技能交换ID
+     * @return 是否删除成功
+     */
+    @DeleteMapping("/{id}")
+    public Response<Boolean> deleteSkillExchange(@PathVariable String id) {
+        Long skillId = Long.parseLong(id);
+        // 从认证信息中获取用户ID
+        org.springframework.security.core.Authentication authentication = org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication();
+        if (authentication != null && authentication.getPrincipal() instanceof com.skillon.entity.User) {
+            com.skillon.entity.User user = (com.skillon.entity.User) authentication.getPrincipal();
+            // 验证技能交换是否属于当前用户
+            SkillExchange existing = skillExchangeService.getById(skillId);
+            if (existing != null && existing.getUserId().equals(user.getId())) {
+                boolean result = skillExchangeService.deleteSkillExchange(skillId);
+                return Response.success(result);
+            } else {
+                return Response.error(403, "无权限"); // 无权限
+            }
+        } else {
+            return Response.error(401, "未登录"); // 未登录
+        }
+    }
+
+    /**
+     * 获取用户作为申请者提交的技能交换申请
+     * @param applicantId 申请者ID
+     * @return 用户提交的技能交换申请列表
+     */
+    @GetMapping("/my-applications/{applicantId}")
+    public Response<List<SkillExchangeApply>> getMyApplications(@PathVariable String applicantId) {
+        Long id = Long.parseLong(applicantId);
+        List<SkillExchangeApply> applications = skillExchangeService.getApplicationsByApplicantId(id);
+        return Response.success(applications);
+    }
+
+    /**
+     * 技能匹配
+     * @param userId 用户ID
+     * @param userSkills 用户技能
+     * @param userCity 用户城市
+     * @return 匹配的技能交换列表
+     */
+    @GetMapping("/match")
+    public Response<List<SkillExchange>> matchSkillExchanges(
+            @RequestParam Long userId,
+            @RequestParam(required = false) String userSkills,
+            @RequestParam(required = false) String userCity) {
+        List<SkillExchange> matchedSkillExchanges = skillExchangeService.matchSkillExchanges(userId, userSkills, userCity);
+        return Response.success(matchedSkillExchanges);
+    }
+
+    /**
+     * 完成技能交换
+     * @param skillExchangeId 技能交换ID
+     * @return 是否成功完成
+     */
+    @PostMapping("/complete/{skillExchangeId}")
+    public Response<Boolean> completeSkillExchange(@PathVariable String skillExchangeId, @RequestParam Long userId) {
+        Long id = Long.parseLong(skillExchangeId);
+        boolean result = skillExchangeService.completeSkillExchange(id, userId);
+        return Response.success(result);
+    }
+
+    /**
+     * 评价技能交换
+     * @param skillExchangeId 技能交换ID
+     * @param evaluatorId 评价人ID
+     * @param evaluateeId 被评价人ID
+     * @param rating 评分
+     * @param comment 评价内容
+     * @return 是否成功评价
+     */
+    @PostMapping("/evaluate/{skillExchangeId}")
+    public Response<Boolean> evaluateSkillExchange(
+            @PathVariable String skillExchangeId,
+            @RequestParam Long evaluatorId,
+            @RequestParam Long evaluateeId,
+            @RequestParam Integer rating,
+            @RequestParam(required = false) String comment) {
+        Long id = Long.parseLong(skillExchangeId);
+        boolean result = skillExchangeService.evaluateSkillExchange(id, evaluatorId, evaluateeId, rating, comment);
+        return Response.success(result);
+    }
+    
+    /**
+     * 检查用户是否已评价
+     * @param skillExchangeId 技能交换ID
+     * @param userId 用户ID
+     * @return 是否已评价
+     */
+    @GetMapping("/has-evaluated/{skillExchangeId}")
+    public Response<Boolean> hasEvaluated(
+            @PathVariable String skillExchangeId,
+            @RequestParam Long userId) {
+        Long id = Long.parseLong(skillExchangeId);
+        boolean result = skillExchangeService.hasEvaluated(id, userId);
+        return Response.success(result);
+    }
+}

@@ -1,0 +1,213 @@
+package com.skillon.controller;
+
+import com.skillon.entity.Response;
+import com.skillon.entity.ServiceEntity;
+import com.skillon.service.ServiceService;
+import org.springframework.web.bind.annotation.*;
+
+import java.math.BigDecimal;
+import java.util.List;
+
+/**
+ * 服务控制器
+ */
+@RestController
+@RequestMapping("/service")
+public class ServiceController {
+
+    private final ServiceService serviceService;
+
+    public ServiceController(ServiceService serviceService) {
+        this.serviceService = serviceService;
+    }
+
+
+    /**
+     * 创建服务
+     * @param service 服务实体或错误信息
+     * @return 创建后的服务实体或错误信息
+     */
+    @PostMapping
+    public Response<ServiceEntity> createService(@RequestBody ServiceEntity service) {
+        ServiceEntity created = serviceService.createService(service);
+        return Response.success(created);
+    }
+
+    /**
+     * 获取商户服务列表（只返回审核通过的）
+     * @param merchantId 商户ID或错误信息
+     * @return 服务实体列表或错误信息
+     */
+    @GetMapping("/merchant/{merchantId}")
+    public Response<List<ServiceEntity>> getServicesByMerchantId(@PathVariable Long merchantId) {
+        List<ServiceEntity> services = serviceService.getServicesByMerchantId(merchantId);
+        return Response.success(services);
+    }
+
+    /**
+     * 获取商户所有服务列表（包括各种状态）
+     * @param merchantId 商户ID或错误信息
+     * @return 服务实体列表或错误信息
+     */
+    @GetMapping("/merchant/{merchantId}/all")
+    public Response<List<ServiceEntity>> getAllServicesByMerchantId(@PathVariable Long merchantId) {
+        List<ServiceEntity> services = serviceService.getAllServicesByMerchantId(merchantId);
+        return Response.success(services);
+    }
+
+    /**
+     * 搜索服务
+     * @param keyword 搜索关键词或错误信息
+     * @param category 分类ID或错误信息
+     * @param minPrice 最低价或错误信息
+     * @param maxPrice 最高价或错误信息
+     * @param page 页码或错误信息
+     * @param size 每页大小或错误信息
+     * @param sort 排序方式或错误信息
+     * @return 服务实体列表或错误信息
+     */
+    @GetMapping("/search")
+    public Response<java.util.Map<String, Object>> searchServices(
+            @RequestParam(required = false) String keyword,
+            @RequestParam(required = false) String category,
+            @RequestParam(required = false) BigDecimal minPrice,
+            @RequestParam(required = false) BigDecimal maxPrice,
+            @RequestParam(required = false, defaultValue = "1") Integer page,
+            @RequestParam(required = false, defaultValue = "10") Integer size,
+            @RequestParam(required = false) String sort) {
+        // 转换分类参数
+        Long categoryId = null;
+        if (category != null && !category.isEmpty()) {
+            try {
+                categoryId = Long.parseLong(category);
+            } catch (NumberFormatException e) {
+                // 忽略无效的分类参数
+            }
+        }
+        
+        List<ServiceEntity> services = serviceService.searchServices(keyword, categoryId, minPrice, maxPrice);
+        
+        // 处理分页
+        int total = services.size();
+        int start = (page - 1) * size;
+        int end = Math.min(start + size, total);
+        List<ServiceEntity> paginatedServices = services.subList(start, end);
+        
+        // 构建响应对象
+        java.util.Map<String, Object> response = new java.util.HashMap<>();
+        response.put("data", paginatedServices);
+        response.put("total", total);
+        
+        return Response.success(response);
+    }
+
+    /**
+     * 获取服务详情
+     * @param id 服务ID或错误信息
+     * @return 服务实体或错误信息
+     */
+    @GetMapping("/{id}")
+    public Response<ServiceEntity> getServiceById(@PathVariable String id) {
+        Long serviceId = Long.parseLong(id);
+        ServiceEntity service = serviceService.getServiceById(serviceId);
+        return Response.success(service);
+    }
+
+    /**
+     * 按状态更新服务状态
+     * @param serviceId 服务ID或错误信息
+     * @param status 服务状态或错误信息
+     * @return 是否更新成功或错误信息
+     */
+    @PutMapping("/status/{serviceId}")
+    public Response<Boolean> updateServiceStatus(
+            @PathVariable Long serviceId,
+            @RequestParam Integer status) {
+        boolean result = serviceService.updateServiceStatus(serviceId, status);
+        return Response.success(result);
+    }
+
+    /**
+     * 更新服务库存
+     * @param serviceId 服务ID
+     * @param stock 库存数量
+     * @return 是否更新成功
+     */
+    @PutMapping("/stock/{serviceId}")
+    public Response<Boolean> updateServiceStock(
+            @PathVariable Long serviceId,
+            @RequestParam Integer stock) {
+        boolean result = serviceService.updateServiceStock(serviceId, stock);
+        return Response.success(result);
+    }
+
+    /**
+     * 批量更新服务状态
+     * @param serviceIds 服务ID列表
+     * @param status 服务状态
+     * @return 是否更新成功
+     */
+    @PutMapping("/batch/status")
+    public Response<Boolean> batchUpdateStatus(
+            @RequestBody List<Long> serviceIds,
+            @RequestParam Integer status) {
+        boolean result = serviceService.batchUpdateStatus(serviceIds, status);
+        return Response.success(result);
+    }
+
+    /**
+     * 批量删除服务
+     * @param serviceIds 服务ID列表
+     * @return 是否删除成功
+     */
+    @DeleteMapping("/batch")
+    public Response<Boolean> batchDelete(@RequestBody List<Long> serviceIds) {
+        boolean result = serviceService.batchDelete(serviceIds);
+        return Response.success(result);
+    }
+
+    /**
+     * 更新服务
+     * @param serviceId 服务ID或错误信息
+     * @param service 服务实体或错误信息
+     * @return 更新后的服务实体或错误信息
+     */
+    @PutMapping("/{serviceId}")
+    public Response<ServiceEntity> updateService(@PathVariable Long serviceId, @RequestBody ServiceEntity service) {
+        service.setId(serviceId);
+        ServiceEntity updated = serviceService.updateService(service);
+        return Response.success(updated);
+    }
+
+    /**
+     * 删除服务
+     * @param serviceId 服务ID或错误信息
+     * @return 是否删除成功或错误信息
+     */
+    @DeleteMapping("/{serviceId}")
+    public Response<Boolean> deleteService(@PathVariable Long serviceId) {
+        boolean result = serviceService.deleteService(serviceId);
+        return Response.success(result);
+    }
+    
+    /**
+     * 根据用户ID获取服务列表
+     * @param userId 用户ID
+     * @return 服务实体列表
+     */
+    @GetMapping("/user/{userId}")
+    public Response<List<ServiceEntity>> getServicesByUserId(@PathVariable Long userId) {
+        List<ServiceEntity> services = serviceService.getServicesByUserId(userId);
+        return Response.success(services);
+    }
+
+    /**
+     * 获取所有服务列表（包括各种状态）
+     * @return 服务实体列表
+     */
+    @GetMapping("/all")
+    public Response<List<ServiceEntity>> getAllServices() {
+        List<ServiceEntity> services = serviceService.getAllServices();
+        return Response.success(services);
+    }
+}

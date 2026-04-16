@@ -1,0 +1,104 @@
+package com.skillon.service.impl;
+
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import com.skillon.entity.User;
+import com.skillon.entity.UserCredit;
+import com.skillon.mapper.UserCreditMapper;
+import com.skillon.mapper.UserMapper;
+import com.skillon.service.UserService;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Service;
+
+import java.io.Serializable;
+import org.springframework.beans.factory.annotation.Autowired;
+
+@Service
+public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements UserService {
+
+    private final PasswordEncoder passwordEncoder;
+    
+    @Autowired
+    private UserCreditMapper userCreditMapper;
+
+    public UserServiceImpl(PasswordEncoder passwordEncoder) {
+        this.passwordEncoder = passwordEncoder;
+    }
+
+    @Override
+    public User login(String username, String password) {
+        User user = getByUsername(username);
+        if (user == null || !passwordEncoder.matches(password, user.getPassword())) {
+            return null;
+        }
+        // 获取积分信息
+        loadUserCredit(user);
+        return user;
+    }
+
+    @Override
+    public User register(User user) {
+        user.setPassword(passwordEncoder.encode(user.getPassword()));
+        user.setRole(0); // 普通用户
+        user.setStatus(1); // 正常状态
+        user.setCreditScore(0);
+        user.setExchangeCount(0);
+        user.setRating(0.0);
+        save(user);
+        return user;
+    }
+
+    @Override
+    public User getByUsername(String username) {
+        User user = getOne(new LambdaQueryWrapper<User>().eq(User::getUsername, username));
+        if (user != null) {
+            // 获取积分信息
+            loadUserCredit(user);
+        }
+        return user;
+    }
+
+    @Override
+    public User getByEmail(String email) {
+        User user = getOne(new LambdaQueryWrapper<User>().eq(User::getEmail, email));
+        if (user != null) {
+            // 获取积分信息
+            loadUserCredit(user);
+        }
+        return user;
+    }
+
+    @Override
+    public User getByPhone(String phone) {
+        User user = getOne(new LambdaQueryWrapper<User>().eq(User::getPhone, phone));
+        if (user != null) {
+            // 获取积分信息
+            loadUserCredit(user);
+        }
+        return user;
+    }
+    
+    @Override
+    public User getById(Serializable id) {
+        User user = super.getById(id);
+        if (user != null) {
+            // 获取积分信息
+            loadUserCredit(user);
+        }
+        return user;
+    }
+    
+    /**
+     * 加载用户积分信息
+     * @param user 用户对象
+     */
+    private void loadUserCredit(User user) {
+        UserCredit userCredit = userCreditMapper.selectOne(
+            new LambdaQueryWrapper<UserCredit>()
+                .eq(UserCredit::getUserId, user.getId())
+        );
+        if (userCredit != null) {
+            user.setCreditScore(userCredit.getCreditScore());
+        }
+    }
+}

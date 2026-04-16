@@ -1,0 +1,33 @@
+import request from './request'
+
+export const evaluationApi = {
+  // 获取商家的评价列表
+  getMerchantEvaluations: async (merchantId: string) => {
+    return request.get(`/api/evaluations/merchant/${merchantId}`)
+  },
+  
+  // 回复评价
+  replyToEvaluation: async (evaluationId: string, reply: string) => {
+    return request.put(`/api/evaluations/reply/${evaluationId}`, { reply })
+  },
+  
+  // 获取商家的平均评分
+  getMerchantAverageRating: async (merchantId: string) => {
+    return request.get(`/api/evaluations/merchant/${merchantId}/average-rating`)
+  },
+  
+  // 获取评价趋势
+  getEvaluationTrend: async (merchantId: string, period: string) => {
+    return request.get(`/api/evaluations/merchant/${merchantId}/trend`, { params: { period } })
+  },
+  
+  // 获取服务评价对比
+  getServiceEvaluationComparison: async (merchantId: string) => {
+    return request.get(`/api/evaluations/merchant/${merchantId}/service-comparison`)
+  },
+  
+  // 获取评价关键词
+  getEvaluationKeywords: async (merchantId: string, limit: number) => {
+    return request.get(`/api/evaluations/merchant/${merchantId}/keywords`, { params: { limit } })
+  }
+}

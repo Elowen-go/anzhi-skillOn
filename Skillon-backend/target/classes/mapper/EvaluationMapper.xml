@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.skillon.mapper.EvaluationMapper">
+    <select id="getByMerchantId" resultType="com.skillon.entity.Evaluation">
+        SELECT e.* FROM evaluation e
+        JOIN service s ON e.service_id = s.id
+        WHERE s.merchant_id = #{merchantId} AND e.is_deleted = 0
+        ORDER BY e.create_time DESC
+    </select>
+</mapper>

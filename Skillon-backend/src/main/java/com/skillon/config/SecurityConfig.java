@@ -1,0 +1,89 @@
+package com.skillon.config;
+
+import com.skillon.filter.JwtFilter;
+import com.skillon.service.UserService;
+import com.skillon.utils.JwtUtils;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
+import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
+import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
+import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import org.springframework.http.HttpMethod;
+
+@Configuration
+@EnableWebSecurity
+public class SecurityConfig {
+
+    private final JwtUtils jwtUtils;
+    private final UserService userService;
+
+    public SecurityConfig(JwtUtils jwtUtils, UserService userService) {
+        this.jwtUtils = jwtUtils;
+        this.userService = userService;
+    }
+
+
+    @Bean
+    public JwtFilter jwtFilter() {
+        return new JwtFilter(jwtUtils, userService);
+    }
+
+
+    @Bean
+    public AuthenticationManager authenticationManager(AuthenticationConfiguration authenticationConfiguration) throws Exception {
+        return authenticationConfiguration.getAuthenticationManager();
+    }
+
+    @Bean
+    public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
+        http
+            .csrf(AbstractHttpConfigurer::disable)
+            .cors(cors -> cors
+                .configurationSource(request -> {
+                    org.springframework.web.cors.CorsConfiguration config = new org.springframework.web.cors.CorsConfiguration();
+                    config.setAllowedOrigins(java.util.Arrays.asList("http://localhost:3000", "http://localhost:3001", "http://localhost:3002", "http://localhost:3003"));
+                    config.setAllowedMethods(java.util.Arrays.asList("GET", "POST", "PUT", "DELETE", "OPTIONS"));
+                    config.setAllowedHeaders(java.util.Collections.singletonList("*"));
+                    config.setAllowCredentials(true);
+                    config.setMaxAge(3600L);
+                    return config;
+                })
+            )
+            .authorizeHttpRequests(authorize -> authorize
+                // 公开API
+                .requestMatchers("/auth/**").permitAll()
+                .requestMatchers("/service/**").permitAll()
+                .requestMatchers("/skill-exchange").permitAll()
+                .requestMatchers("/skill-exchange/**").permitAll()
+                .requestMatchers("/merchants/**").permitAll()
+                .requestMatchers("/categories/**").permitAll()
+                .requestMatchers("/evaluations/**").permitAll()
+                .requestMatchers("/api/files/**").permitAll()
+                .requestMatchers("/files/**").permitAll()
+                .requestMatchers(HttpMethod.GET, "/collections/**").permitAll()
+                .requestMatchers(HttpMethod.GET, "/user/**").permitAll()
+                
+                // 需要认证的API
+                .requestMatchers("/order/**").authenticated()
+                .requestMatchers(HttpMethod.POST, "/user/**").authenticated()
+                .requestMatchers(HttpMethod.PUT, "/user/**").authenticated()
+                .requestMatchers(HttpMethod.DELETE, "/user/**").authenticated()
+                .requestMatchers("/complaints/**").authenticated()
+                .requestMatchers(HttpMethod.POST, "/collections").authenticated()
+                .requestMatchers(HttpMethod.DELETE, "/collections").authenticated()
+                
+                // 管理员权限
+                .requestMatchers("/merchants/status/**").hasRole("ADMIN")
+                
+                // 其他所有请求需要认证
+                .anyRequest().authenticated()
+            )
+            .addFilterBefore(jwtFilter(), UsernamePasswordAuthenticationFilter.class);
+
+        return http.build();
+    }
+}

@@ -1,0 +1,2350 @@
+<template>
+  <div class="profile-container">
+    <!-- 用户信息头部 -->
+    <div class="profile-header">
+      <div class="header-content">
+        <div class="user-avatar">
+          <img :src="user.avatar" alt="用户头像" />
+        </div>
+        <div class="user-info">
+          <div class="user-top">
+            <h2 class="username">{{ user.nickname || user.username }}</h2>
+            <el-tag size="medium" type="primary">{{ user.level }}</el-tag>
+            <el-button type="primary" @click="editProfile" class="edit-btn">
+              编辑
+            </el-button>
+          </div>
+          <div class="user-meta">
+            <span class="user-id">通行证ID: {{ user.id }}</span>
+            <span class="user-join-date">加入时间: {{ user.joinDate }}</span>
+          </div>
+          <div class="user-stats">
+            <div class="stat-item">
+              <span class="stat-value">{{ user.skillExchanges.length }}</span>
+              <span class="stat-label">成功交换</span>
+            </div>
+            <div class="stat-item">
+              <span class="stat-value">{{ user.level }}</span>
+              <span class="stat-label">等级</span>
+            </div>
+            <div class="stat-item">
+              <span class="stat-value">{{ user.score }}</span>
+              <span class="stat-label">积分</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 主内容区域 -->
+    <div class="main-content">
+      <!-- 左侧导航 -->
+      <div class="side-nav">
+        <h3 class="nav-title">个人中心</h3>
+        <ul class="nav-list">
+
+          <li class="nav-item" :class="{ active: activeNav === 'skills' }" @click="activeNav = 'skills'">
+            <el-icon><Message /></el-icon>
+            <span>技能交换</span>
+          </li>
+          <li class="nav-item" :class="{ active: activeNav === 'skill-applications' }" @click="activeNav = 'skill-applications'">
+            <el-icon><Message /></el-icon>
+            <span>收到的申请</span>
+          </li>
+          <li class="nav-item" :class="{ active: activeNav === 'my-applications' }" @click="activeNav = 'my-applications'">
+            <el-icon><Message /></el-icon>
+            <span>我的申请</span>
+          </li>
+          <li class="nav-item" :class="{ active: activeNav === 'orders' }" @click="activeNav = 'orders'">
+            <el-icon><ShoppingCart /></el-icon>
+            <span>我的订单</span>
+          </li>
+          <li class="nav-item" :class="{ active: activeNav === 'evaluations' }" @click="activeNav = 'evaluations'">
+            <el-icon><Star /></el-icon>
+            <span>我的评价</span>
+          </li>
+          <li class="nav-item" :class="{ active: activeNav === 'favorites' }" @click="activeNav = 'favorites'">
+            <el-icon><Star /></el-icon>
+            <span>我的收藏</span>
+          </li>
+          <li class="nav-item" :class="{ active: activeNav === 'badges' }" @click="activeNav = 'badges'">
+            <el-icon><Medal /></el-icon>
+            <span>我的徽章</span>
+          </li>
+          <li class="nav-item" :class="{ active: activeNav === 'profile' }" @click="activeNav = 'profile'">
+            <el-icon><User /></el-icon>
+            <span>个人资料</span>
+          </li>
+          <li class="nav-item" :class="{ active: activeNav === 'settings' }" @click="activeNav = 'settings'">
+            <el-icon><Setting /></el-icon>
+            <span>账户设置</span>
+          </li>
+        </ul>
+      </div>
+
+      <!-- 右侧内容 -->
+      <div class="content-area">
+        <!-- 技能交换 -->
+        <div v-if="activeNav === 'skills'" class="content-section">
+          <h3 class="section-title">技能交换</h3>
+          <div v-if="user.skillExchanges.length === 0" class="empty-state">
+            <el-empty description="暂无技能交换" />
+            <el-button type="primary" @click="navigateTo('/user/skill-exchange')">
+              <el-icon><Plus /></el-icon>
+              发布技能交换
+            </el-button>
+          </div>
+          <div v-else class="skill-exchanges-list">
+            <el-card
+              v-for="skillExchange in user.skillExchanges"
+              :key="skillExchange.id"
+              class="skill-exchange-card"
+              :body-style="{ padding: '15px' }"
+            >
+              <div class="skill-exchange-content">
+                <h4 class="skill-exchange-title">{{ skillExchange.title }}</h4>
+                <p class="skill-exchange-description">{{ skillExchange.description }}</p>
+                <div class="skill-exchange-actions">
+                  <el-tag :type="getSkillStatusType(skillExchange.status)" size="small" style="margin-right: 8px;">{{ getSkillStatusText(skillExchange.status) }}</el-tag>
+                  <el-button v-if="skillExchange.status === 1" type="primary" size="small" @click="editSkillExchange(skillExchange.id)">
+                    编辑
+                  </el-button>
+                  <el-button v-if="skillExchange.status === 1" type="danger" size="small" @click="deleteSkillExchange(skillExchange.id)">
+                    删除
+                  </el-button>
+                  <el-button type="info" size="small" @click="viewSkillExchangeDetail(skillExchange.id)">
+                    查看
+                  </el-button>
+                  <el-button v-if="skillExchange.status === 3" type="success" size="small" @click="evaluateSkillExchange(skillExchange.id)">
+                    评价
+                  </el-button>
+                </div>
+              </div>
+            </el-card>
+          </div>
+        </div>
+
+        <!-- 收到的技能交换申请 -->
+        <div v-if="activeNav === 'skill-applications'" class="content-section">
+          <h3 class="section-title">收到的技能交换申请</h3>
+          <div v-if="skillApplications.length === 0" class="empty-state">
+            <el-empty description="暂无技能交换申请" />
+          </div>
+          <div v-else class="skill-applications-groups">
+            <!-- 按技能交换分组显示申请 -->
+            <div 
+              v-for="(applications, skillExchangeTitle) in groupedSkillApplications" 
+              :key="skillExchangeTitle"
+              class="skill-application-group"
+            >
+              <el-card class="skill-application-group-card">
+                <template #header>
+                  <div class="skill-application-group-header">
+                    <h4 class="skill-application-group-title" @click="viewSkillExchangeDetail(applications[0].skillExchangeId)">
+                      {{ skillExchangeTitle }}
+                    </h4>
+                    <div class="skill-application-header-actions">
+                      <el-button type="primary" size="small" @click="viewSkillExchangeDetail(applications[0].skillExchangeId)">
+                        查看详情
+                      </el-button>
+                      <span class="skill-application-count">{{ applications.length }} 个申请</span>
+                    </div>
+                  </div>
+                </template>
+                <div class="skill-application-items">
+                  <div 
+                    v-for="application in applications" 
+                    :key="application.id"
+                    class="skill-application-item"
+                  >
+                    <div class="skill-application-item-content">
+                      <div class="skill-application-item-info">
+                        <p class="skill-application-applicant">申请人: {{ application.applicantName }}</p>
+                        <p class="skill-application-time">申请时间: {{ formatTime(application.createTime) }}</p>
+                        <div style="display: flex; gap: 8px; margin-top: 8px; align-items: center;">
+                          <span style="font-size: 14px; color: #303133; font-weight: 600;">申请状态:</span>
+                          <el-tag :type="getApplicationStatusType(application.status)" effect="dark" size="medium" style="font-weight: 600; padding: 4px 12px;">
+                            {{ getApplicationStatusText(application.status) }}
+                          </el-tag>
+                          <span v-if="application.skillExchangeStatus" style="font-size: 14px; color: #303133; margin-left: 12px; font-weight: 600;">交换状态:</span>
+                          <el-tag v-if="application.skillExchangeStatus" :type="getSkillStatusType(application.skillExchangeStatus)" effect="dark" size="medium" style="font-weight: 600; padding: 4px 12px;">
+                            {{ getSkillStatusText(application.skillExchangeStatus) }}
+                          </el-tag>
+                        </div>
+                      </div>
+                      <div class="skill-application-item-actions">
+                        <el-button type="primary" size="small" @click="viewUserProfile(application.applicantId)">
+                          查看申请人
+                        </el-button>
+                        <el-button type="info" size="small" @click="contactApplicant(application.applicantId)">
+                          联系申请人
+                        </el-button>
+                        <el-button v-if="application.status === 0" type="success" size="small" @click="acceptApplication(application.id)">
+                          接受
+                        </el-button>
+                        <el-button v-if="application.status === 0" type="danger" size="small" @click="rejectApplication(application.id)">
+                          拒绝
+                        </el-button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </el-card>
+            </div>
+          </div>
+        </div>
+
+        <!-- 我的技能交换申请 -->
+        <div v-if="activeNav === 'my-applications'" class="content-section">
+          <h3 class="section-title">我的技能交换申请</h3>
+          <div v-if="myApplications.length === 0" class="empty-state">
+            <el-empty description="暂无技能交换申请" />
+          </div>
+          <div v-else class="my-applications-list">
+            <el-card
+              v-for="application in myApplications"
+              :key="application.id"
+              class="my-application-card"
+            >
+              <div class="my-application-content">
+                <div class="my-application-header">
+                  <h4 class="my-application-skill-title">{{ application.skillExchangeTitle }}</h4>
+                  <div style="display: flex; gap: 8px; align-items: center;">
+                    <span style="font-size: 14px; color: #303133; font-weight: 600;">申请状态:</span>
+                    <el-tag :type="getApplicationStatusType(application.status)" effect="dark" size="medium" style="font-weight: 600; padding: 4px 12px;">
+                      {{ getApplicationStatusText(application.status) }}
+                    </el-tag>
+                    <span v-if="application.skillExchangeStatus" style="font-size: 14px; color: #303133; margin-left: 12px; font-weight: 600;">交换状态:</span>
+                    <el-tag v-if="application.skillExchangeStatus" :type="getSkillStatusType(application.skillExchangeStatus)" effect="dark" size="medium" style="font-weight: 600; padding: 4px 12px;">
+                      {{ getSkillStatusText(application.skillExchangeStatus) }}
+                    </el-tag>
+                  </div>
+                </div>
+                <div class="my-application-info">
+                  <p class="my-application-time">申请时间: {{ formatTime(application.createTime) }}</p>
+                  <p class="my-application-status">状态: {{ getApplicationStatusText(application.status) }}</p>
+                </div>
+                <div class="my-application-actions">
+                  <el-button type="primary" size="small" @click="viewSkillExchangeDetail(application.skillExchangeId)">
+                    查看技能详情
+                  </el-button>
+                  <el-button type="info" size="small" @click="contactSkillOwner(application.skillExchangeId)">
+                    联系发布者
+                  </el-button>
+                </div>
+              </div>
+            </el-card>
+          </div>
+        </div>
+
+        <!-- 申请人详情对话框 -->
+        <el-dialog
+          v-model="showUserDialog"
+          title="申请人详情"
+          width="500px"
+        >
+          <div v-loading="loadingUser" class="user-detail-content">
+            <div v-if="currentUser" class="user-detail-info">
+              <div class="user-detail-header">
+                <div class="user-avatar">
+                  <img :src="currentUser.avatar || 'https://cube.elemecdn.com/3/7c/3ea6beec64369c2642b92c6726f1epng.png'" alt="用户头像" />
+                </div>
+                <div class="user-basic-info">
+                  <h3 class="user-name">{{ currentUser.username }}</h3>
+                  <p class="user-level">等级: Lv.{{ Math.floor(currentUser.creditScore / 100) + 1 }}</p>
+                  <p class="user-rating">评分: {{ currentUser.rating || 0 }}分</p>
+                </div>
+              </div>
+              <div class="user-detail-body">
+                <el-descriptions :column="1">
+                  <el-descriptions-item label="邮箱">
+                    {{ currentUser.email }}
+                  </el-descriptions-item>
+                  <el-descriptions-item label="电话">
+                    {{ currentUser.phone }}
+                  </el-descriptions-item>
+                  <el-descriptions-item label="城市">
+                    {{ currentUser.city }}
+                  </el-descriptions-item>
+                  <el-descriptions-item label="简介">
+                    {{ currentUser.bio }}
+                  </el-descriptions-item>
+                  <el-descriptions-item label="积分">
+                    {{ currentUser.creditScore }}
+                  </el-descriptions-item>
+                </el-descriptions>
+              </div>
+            </div>
+          </div>
+          <template #footer>
+            <span class="dialog-footer">
+              <el-button @click="showUserDialog = false">关闭</el-button>
+              <el-button type="primary" @click="contactApplicant(currentUser?.id)">
+                联系申请人
+              </el-button>
+            </span>
+          </template>
+        </el-dialog>
+
+        <!-- 编辑个人资料对话框 -->
+        <el-dialog
+          v-model="showEditDialog"
+          title="编辑个人资料"
+          width="500px"
+        >
+          <div v-loading="loadingEdit" class="edit-profile-content">
+            <el-form :model="editForm" label-width="80px">
+              <el-form-item label="用户名">
+                <el-input v-model="editForm.username" placeholder="请输入用户名" />
+              </el-form-item>
+              <el-form-item label="昵称">
+                <el-input v-model="editForm.nickname" placeholder="请输入昵称" />
+              </el-form-item>
+              <el-form-item label="头像">
+                <div class="avatar-uploader">
+                  <el-upload
+                    class="avatar-uploader"
+                    :show-file-list="false"
+                    :http-request="handleAvatarUpload"
+                    :before-upload="beforeAvatarUpload"
+                  >
+                    <img v-if="avatarUrl" :src="avatarUrl" class="avatar" />
+                    <el-icon v-else class="avatar-uploader-icon"><Camera /></el-icon>
+                  </el-upload>
+                </div>
+              </el-form-item>
+              <el-form-item label="邮箱">
+                <el-input v-model="editForm.email" placeholder="请输入邮箱" />
+              </el-form-item>
+              <el-form-item label="电话">
+                <el-input v-model="editForm.phone" placeholder="请输入电话" />
+              </el-form-item>
+              <el-form-item label="城市">
+                <el-input v-model="editForm.city" placeholder="请输入城市" />
+              </el-form-item>
+              <el-form-item label="个人简介">
+                <el-input
+                  v-model="editForm.bio"
+                  type="textarea"
+                  :rows="4"
+                  placeholder="请输入个人简介"
+                />
+              </el-form-item>
+            </el-form>
+          </div>
+          <template #footer>
+            <span class="dialog-footer">
+              <el-button @click="showEditDialog = false">取消</el-button>
+              <el-button type="primary" @click="saveProfile">
+                保存
+              </el-button>
+            </span>
+          </template>
+        </el-dialog>
+
+        <!-- 我的订单 -->
+        <div v-if="activeNav === 'orders'" class="content-section">
+          <h3 class="section-title">我的订单</h3>
+          <div v-if="user.orders.length === 0" class="empty-state">
+            <el-empty description="暂无订单" />
+            <el-button type="primary" @click="navigateTo('/user/orders')">
+              <el-icon><View /></el-icon>
+              查看全部订单
+            </el-button>
+          </div>
+          <div v-else class="orders-list">
+            <el-card
+              v-for="order in user.orders"
+              :key="order.id"
+              class="order-card"
+              :body-style="{ padding: '15px' }"
+            >
+              <div class="order-card-content">
+                <div class="order-header">
+                  <div class="order-info">
+                    <span class="order-no">订单号: {{ order.orderNo }}</span>
+                    <span class="order-time">下单时间: {{ formatTime(order.createTime) }}</span>
+                  </div>
+                  <el-tag :type="getStatusType(order.status)">{{ getStatusText(order.status) }}</el-tag>
+                </div>
+                <div class="order-service">
+                  <div class="service-info">
+                    <h4 class="service-title">{{ order.serviceName }}</h4>
+                    <p class="service-price">¥{{ order.price }}</p>
+                  </div>
+                </div>
+                <div class="order-actions">
+                  <el-button type="primary" size="small" @click="viewOrderDetail(order.id)">
+                    查看详情
+                  </el-button>
+                  <el-button v-if="order.status === 0" type="success" size="small" @click="navigateTo(`/user/payment/${order.id}`)">
+                    去支付
+                  </el-button>
+                  <el-button v-else-if="order.status === 1" type="info" size="small" @click="handleContact(order.id)">
+                    联系商家
+                  </el-button>
+                  <el-button v-else-if="order.status === 2" type="info" size="small">
+                    已完成
+                  </el-button>
+                  <el-button v-else-if="order.status === 3" type="danger" size="small">
+                    已取消
+                  </el-button>
+                  <el-button v-else-if="order.status === 4" type="warning" size="small">
+                    退款中
+                  </el-button>
+                  <el-button v-else-if="order.status === 5" type="danger" size="small">
+                    已退款
+                  </el-button>
+                </div>
+              </div>
+            </el-card>
+            <div class="view-all-orders">
+              <el-button type="primary" @click="navigateTo('/user/orders')">
+                <el-icon><View /></el-icon>
+                查看全部订单
+              </el-button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 我的评价 -->
+        <div v-if="activeNav === 'evaluations'" class="content-section">
+          <h3 class="section-title">我的评价</h3>
+          <div class="empty-state">
+            <el-empty description="暂无评价" />
+            <el-button type="primary" @click="navigateTo('/user/evaluations')">
+              <el-icon><View /></el-icon>
+              查看全部评价
+            </el-button>
+          </div>
+        </div>
+
+        <!-- 我的收藏 -->
+        <div v-if="activeNav === 'favorites'" class="content-section">
+          <h3 class="section-title">我的收藏</h3>
+          <div v-if="user.favorites.length === 0" class="empty-state">
+            <el-empty description="暂无收藏" />
+          </div>
+          <div v-else class="favorites-list">
+            <el-card
+              v-for="favorite in user.favorites"
+              :key="favorite.id"
+              class="favorite-card"
+              :body-style="{ padding: '15px' }"
+            >
+              <div class="favorite-card-content">
+                <div class="favorite-image">
+                  <img :src="favorite.serviceImage" alt="服务图片" />
+                </div>
+                <div class="favorite-info">
+                  <h4 class="favorite-title">{{ favorite.serviceTitle }}</h4>
+                  <p class="favorite-price">¥{{ favorite.servicePrice }}</p>
+                  <p class="favorite-time">收藏时间: {{ favorite.createTime }}</p>
+                </div>
+                <div class="favorite-actions">
+                  <el-button type="primary" size="small" @click="viewServiceDetail(favorite.serviceId)">
+                    查看详情
+                  </el-button>
+                  <el-button type="danger" size="small" @click="removeFavorite(favorite.id, favorite.serviceId)">
+                    取消收藏
+                  </el-button>
+                </div>
+              </div>
+            </el-card>
+          </div>
+        </div>
+
+        <!-- 个人资料 -->
+        <div v-if="activeNav === 'profile'" class="content-section">
+          <h3 class="section-title">个人资料</h3>
+          <div class="profile-form">
+            <el-form :model="user" label-width="100px">
+              <el-form-item label="用户名">
+                <el-input v-model="user.username" disabled />
+              </el-form-item>
+              <el-form-item label="邮箱">
+                <el-input v-model="user.email" disabled />
+              </el-form-item>
+              <el-form-item label="手机号">
+                <el-input v-model="user.phone" disabled />
+              </el-form-item>
+
+              <el-form-item label="地址">
+                <el-input v-model="user.address" disabled />
+              </el-form-item>
+              <el-form-item label="个人简介">
+                <el-input
+                  v-model="user.bio"
+                  type="textarea"
+                  :rows="4"
+                  disabled
+                />
+              </el-form-item>
+              <el-form-item>
+                <el-button type="primary" @click="editProfile">
+                  <el-icon><Edit /></el-icon>
+                  编辑资料
+                </el-button>
+              </el-form-item>
+            </el-form>
+          </div>
+        </div>
+
+        <!-- 我的徽章 -->
+        <div v-if="activeNav === 'badges'" class="content-section">
+          <h3 class="section-title">我的徽章</h3>
+          <div v-if="user.badges.length === 0" class="empty-state">
+            <el-empty description="暂无徽章" />
+          </div>
+          <div v-else class="badges-wall">
+            <div 
+              v-for="badge in user.badges" 
+              :key="badge.id" 
+              class="badge-item"
+            >
+              <div class="badge-icon">
+                <img :src="badge.icon" :alt="badge.name" />
+              </div>
+              <div class="badge-info">
+                <h4 class="badge-name">{{ badge.name }}</h4>
+                <p class="badge-description">{{ badge.description }}</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 账户设置 -->
+        <div v-if="activeNav === 'settings'" class="content-section">
+          <h3 class="section-title">账户设置</h3>
+          <div class="settings-list">
+            <el-card class="setting-card">
+              <template #header>
+                <div class="setting-header">
+                  <span>安全设置</span>
+                </div>
+              </template>
+              <div class="setting-items">
+                <div class="setting-item">
+                  <span>修改密码</span>
+                  <el-button type="primary" size="small" @click="changePassword">
+                    修改
+                  </el-button>
+                </div>
+                <div class="setting-item">
+                  <span>绑定邮箱</span>
+                  <el-button type="primary" size="small" @click="bindEmail">
+                    绑定
+                  </el-button>
+                </div>
+                <div class="setting-item">
+                  <span>绑定手机</span>
+                  <el-button type="primary" size="small" @click="bindPhone">
+                    绑定
+                  </el-button>
+                </div>
+              </div>
+            </el-card>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</template>
+
+<script setup lang="ts">
+import { ref, onMounted, watch, computed } from 'vue'
+import { useRouter } from 'vue-router'
+import { Camera, Edit, Plus, View, Star, User, Message, ShoppingCart, Setting, Medal } from '@element-plus/icons-vue'
+import { ElMessage } from 'element-plus'
+import { userApi } from '../../api/user'
+import { serviceApi } from '../../api/service'
+import { skillExchangeApi } from '../../api/skillexchange'
+import { orderApi } from '../../api/order'
+import { collectionApi } from '../../api/collection'
+import { useUserStore } from '../../stores/user'
+import request from '../../api/request'
+
+const router = useRouter()
+const userStore = useUserStore()
+
+// 类型定义
+interface SkillExchange {
+  id: string
+  title: string
+  description: string
+  status: number
+}
+
+interface SkillApplication {
+  id: string
+  skillExchangeId: string
+  skillExchangeTitle: string
+  applicantId: string
+  applicantName: string
+  status: number
+  skillExchangeStatus?: number
+  createTime: string
+}
+
+interface Badge {
+  id: number
+  name: string
+  description: string
+  icon: string
+}
+
+interface Order {
+  id: number
+  orderNo: string
+  serviceId: number
+  serviceName: string
+  price: number
+  status: number
+  createTime: string
+}
+
+interface Favorite {
+  id: string
+  serviceId: string
+  serviceTitle: string
+  servicePrice: number
+  serviceImage: string
+  createTime: string
+}
+
+interface User {
+  id: number
+  username: string
+  nickname: string
+  avatar: string
+  level: string
+  joinDate: string
+  score: number
+  bio: string
+  email: string
+  phone: string
+  address: string
+  skillCount: number
+  completedOrders: number
+  evaluationCount: number
+  followers: number
+  following: number
+  likes: number
+  badges: Badge[]
+  skills: string[]
+
+  skillExchanges: SkillExchange[]
+  orders: Order[]
+  favorites: Favorite[]
+}
+
+// 激活的导航项
+const activeNav = ref('skills')
+
+// 用户数据
+const user = ref<User>({
+  id: 0,
+  username: '未知用户',
+  nickname: '未知用户',
+  avatar: 'https://cube.elemecdn.com/3/7c/3ea6beec64369c2642b92c6726f1epng.png',
+  level: 'Lv.1',
+  joinDate: '',
+  score: 0,
+  bio: '',
+  email: '',
+  phone: '',
+  address: '',
+  skillCount: 0,
+  completedOrders: 0,
+  evaluationCount: 0,
+  followers: 0,
+  following: 0,
+  likes: 0,
+  badges: [],
+  skills: [],
+  skillExchanges: [],
+  orders: [],
+  favorites: []
+})
+
+// 技能交换申请
+const skillApplications = ref<SkillApplication[]>([])
+
+// 我的技能交换申请（作为申请者）
+const myApplications = ref<SkillApplication[]>([])
+
+// 按技能交换分组的申请
+const groupedSkillApplications = computed(() => {
+  return skillApplications.value.reduce((groups, application) => {
+    const skillExchangeTitle = application.skillExchangeTitle
+    if (!groups[skillExchangeTitle]) {
+      groups[skillExchangeTitle] = []
+    }
+    groups[skillExchangeTitle].push(application)
+    return groups
+  }, {} as Record<string, SkillApplication[]>)
+})
+
+// 申请人详情对话框
+const showUserDialog = ref(false)
+const currentUser = ref<any>(null)
+const loadingUser = ref(false)
+
+// 编辑个人资料对话框
+const showEditDialog = ref(false)
+const editForm = ref<any>({
+  username: '',
+  nickname: '',
+  avatar: '',
+  bio: '',
+  city: '',
+  email: '',
+  phone: ''
+})
+const loadingEdit = ref(false)
+const avatarUrl = ref('')
+
+// 加载用户数据
+const loadUserData = async () => {
+  try {
+    // 从Pinia store获取用户ID
+    const userId = userStore.userId
+    if (!userId) {
+      // 尝试从localStorage恢复状态
+      userStore.restoreState()
+      
+      // 再次检查用户ID
+      if (!userStore.userId) {
+        // 用户未登录，显示默认数据
+        ElMessage.info('请先登录以查看个人信息')
+        console.log('用户未登录，无法加载数据')
+        return
+      }
+    }
+    
+    // 打印用户ID，用于调试
+    console.log('加载用户数据，用户ID:', userStore.userId)
+    
+    // 获取用户信息
+    const userResponse = await userApi.getUserById(userStore.userId) as any
+    console.log('用户信息响应:', userResponse)
+    const userData = userResponse.data.data || userResponse.data
+    
+    if (userData) {
+      // 转换用户数据
+      user.value = {
+        id: userData.id,
+        username: userData.username || '未知用户',
+        nickname: userData.nickname || userData.username || '未知用户',
+        avatar: userData.avatar || 'https://cube.elemecdn.com/3/7c/3ea6beec64369c2642b92c6726f1epng.png',
+        level: `Lv.${Math.floor(userData.creditScore / 100) + 1}`,
+        joinDate: userData.createTime || '',
+        score: userData.creditScore || 0,
+        bio: userData.bio || '',
+        email: userData.email || '',
+        phone: userData.phone || '',
+        address: userData.city || '',
+
+        skillCount: 0,
+        completedOrders: 0,
+        evaluationCount: 0,
+        followers: 0,
+        following: 0,
+        likes: 0,
+        badges: [],
+        skills: [],
+        skillExchanges: [],
+        orders: [],
+        favorites: []
+      }
+      
+      // 获取用户的技能交换列表（作为发布者）
+      try {
+        const skillExchangesResponse = await skillExchangeApi.getSkillExchangesByUserId(userStore.userId) as any
+        const skillExchanges = skillExchangesResponse.data.data || skillExchangesResponse.data
+        if (skillExchanges && Array.isArray(skillExchanges)) {
+          // 过滤出状态为4（已评价）的技能交换，这些是成功完成的
+          const completedExchanges = skillExchanges.filter((exchange: any) => exchange.status === 4)
+          user.value.skillExchanges = completedExchanges.map((skillExchange: any) => ({
+            id: String(skillExchange.id),
+            title: skillExchange.title || '未知技能交换',
+            description: skillExchange.description || '',
+            status: skillExchange.status || 1
+          }))
+          user.value.skillCount = skillExchanges.length
+        }
+      } catch (err) {
+        console.error('获取技能交换列表失败:', err)
+      }
+      
+      // 获取用户作为申请者的技能交换申请
+      try {
+        const myApplicationsResponse = await skillExchangeApi.getMyApplications(userStore.userId) as any
+        const myApplications = myApplicationsResponse.data.data || myApplicationsResponse.data
+        if (myApplications && Array.isArray(myApplications)) {
+          // 过滤出已接受的申请
+          const acceptedApplications = myApplications.filter((app: any) => app.status === 1)
+          
+          // 对每个已接受的申请，获取对应的技能交换详情
+          for (const app of acceptedApplications) {
+            try {
+              const skillExchangeResponse = await skillExchangeApi.getSkillExchangeDetail(app.skillExchangeId) as any
+              const skillExchange = skillExchangeResponse.data.data || skillExchangeResponse.data
+              if (skillExchange && skillExchange.status === 4) {
+                // 检查是否已经存在相同ID的技能交换，避免重复添加
+                const existingExchange = user.value.skillExchanges.find(exchange => exchange.id === String(skillExchange.id))
+                if (!existingExchange) {
+                  // 如果技能交换已评价（成功完成）且不存在重复，添加到skillExchanges中
+                  user.value.skillExchanges.push({
+                    id: String(skillExchange.id),
+                    title: skillExchange.title || '未知技能交换',
+                    description: skillExchange.description || '',
+                    status: skillExchange.status || 1
+                  })
+                }
+              }
+            } catch (err) {
+              console.error('获取技能交换详情失败:', err)
+            }
+          }
+        }
+      } catch (err) {
+        console.error('获取我的技能交换申请失败:', err)
+      }
+      
+      // 获取用户的订单列表
+      try {
+        const ordersResponse = await orderApi.getOrders({ userId: userStore.userId }) as any
+        const orders = ordersResponse.data.data || ordersResponse.data
+        if (orders && Array.isArray(orders)) {
+          user.value.orders = orders.map((order: any) => ({
+            id: order.id || 0,
+            orderNo: order.orderNo || '',
+            serviceId: order.serviceId || order.service?.id || 0,
+            serviceName: order.serviceName || order.service?.title || order.serviceTitle || '未知服务',
+            price: order.price || order.amount || 0,
+            status: order.status || 0,
+            createTime: order.createTime || order.createdAt || ''
+          }))
+          user.value.completedOrders = orders.filter((order: any) => order.status === 2).length
+        }
+      } catch (err) {
+        console.error('获取订单列表失败:', err)
+      }
+      
+      // 获取用户的收藏列表
+      try {
+        const collectionsResponse = await collectionApi.getUserCollections(userStore.userId) as any
+        const collections = collectionsResponse.data.data || collectionsResponse.data
+        if (collections && Array.isArray(collections)) {
+          // 为每个收藏获取服务详情
+          const favoritesPromises = collections.map(async (collection: any) => {
+            try {
+              const serviceResponse = await serviceApi.getServiceDetail(collection.serviceId) as any
+              const serviceData = serviceResponse.data.data || serviceResponse.data
+              return {
+                id: String(collection.id),
+                serviceId: String(collection.serviceId),
+                serviceTitle: serviceData?.title || '未知服务',
+                servicePrice: serviceData?.price || 0,
+                serviceImage: serviceData?.coverImage || 'https://trae-api-cn.mchost.guru/api/ide/v1/text_to_image?prompt=service&image_size=square',
+                createTime: collection.createTime
+              }
+            } catch (err) {
+              console.error('获取服务详情失败:', err)
+              return null
+            }
+          })
+          
+          const favoritesResults = await Promise.all(favoritesPromises)
+          user.value.favorites = favoritesResults.filter((item: any): item is Favorite => item !== null)
+        }
+      } catch (err) {
+        console.error('获取收藏列表失败:', err)
+      }
+      
+      // 获取用户的技能交换申请（作为发布者收到的申请）
+      try {
+        // 首先获取用户发布的所有技能交换
+        const skillExchangesResponse = await skillExchangeApi.getSkillExchangesByUserId(userStore.userId) as any
+        const skillExchanges = skillExchangesResponse.data.data || skillExchangesResponse.data
+        
+        if (skillExchanges && Array.isArray(skillExchanges)) {
+          // 为每个技能交换获取申请列表
+          const applicationsPromises = skillExchanges.map(async (skillExchange: any) => {
+            const applicationsResponse = await skillExchangeApi.getSkillExchangeApplications(skillExchange.id) as any
+            const applications = applicationsResponse.data.data || applicationsResponse.data
+            
+            if (applications && Array.isArray(applications)) {
+              // 为每个申请获取申请人信息
+              return Promise.all(applications.map(async (application: any) => {
+                console.log('后端返回的申请ID:', application.id)
+                console.log('申请ID类型:', typeof application.id)
+                const userResponse = await userApi.getUserById(application.applicantId) as any
+                const userData = userResponse.data.data || userResponse.data
+                
+                // 确保ID是字符串类型，避免精度丢失
+                const idStr = String(application.id)
+                console.log('转换后的申请ID:', idStr)
+                
+                return {
+                  id: idStr,
+                  skillExchangeId: String(application.skillExchangeId),
+                  skillExchangeTitle: skillExchange.title,
+                  applicantId: String(application.applicantId),
+                  applicantName: userData?.username || '未知用户',
+                  status: application.status,
+                  skillExchangeStatus: skillExchange.status || 1,
+                  createTime: application.createTime
+                }
+              }))
+            }
+            return []
+          })
+          
+          // 等待所有申请获取完成
+          const applicationsResults = await Promise.all(applicationsPromises)
+          // 扁平化为一维数组
+          skillApplications.value = applicationsResults.flat()
+        }
+      } catch (err) {
+        console.error('获取技能交换申请失败:', err)
+      }
+      
+      // 获取用户作为申请者提交的技能交换申请
+      try {
+        const myApplicationsResponse = await skillExchangeApi.getMyApplications(userStore.userId) as any
+        const applications = myApplicationsResponse.data.data || myApplicationsResponse.data
+        
+        if (applications && Array.isArray(applications)) {
+          // 为每个申请获取技能交换信息
+          const myApplicationsPromises = applications.map(async (application: any) => {
+            // 确保ID是字符串类型，避免精度丢失
+            const idStr = String(application.id)
+            console.log('我的申请ID:', idStr)
+            
+            // 获取技能交换信息
+            const skillExchangeResponse = await skillExchangeApi.getSkillExchangeDetail(application.skillExchangeId) as any
+            const skillExchange = skillExchangeResponse.data.data || skillExchangeResponse.data
+            
+            return {
+              id: idStr,
+              skillExchangeId: String(application.skillExchangeId),
+              skillExchangeTitle: skillExchange?.title || '未知技能',
+              applicantId: String(application.applicantId),
+              applicantName: user.value.username || '我',
+              status: application.status,
+              skillExchangeStatus: skillExchange?.status || 1,
+              createTime: application.createTime
+            }
+          })
+          
+          // 等待所有申请获取完成
+          myApplications.value = await Promise.all(myApplicationsPromises)
+          console.log('我的技能交换申请:', myApplications.value)
+        }
+      } catch (err) {
+        console.error('获取我的技能交换申请失败:', err)
+      }
+    }
+  } catch (err) {
+    console.error('加载用户数据失败:', err)
+    ElMessage.error('加载用户数据失败，请稍后重试')
+  }
+}
+
+// 编辑个人资料
+const editProfile = () => {
+  // 初始化表单数据
+  editForm.value = {
+    username: user.value.username || '',
+    nickname: user.value.nickname || '',
+    avatar: user.value.avatar || '',
+    bio: user.value.bio || '',
+    city: user.value.address || '',
+    email: user.value.email || '',
+    phone: user.value.phone || ''
+  }
+  avatarUrl.value = user.value.avatar || ''
+  showEditDialog.value = true
+}
+
+
+
+// 编辑技能交换
+const editSkillExchange = (id: string) => {
+  // 这里可以实现编辑技能交换的逻辑
+  console.log('编辑技能交换:', id)
+  ElMessage.success('编辑技能交换功能开发中')
+}
+
+// 删除技能交换
+const deleteSkillExchange = (id: string) => {
+  // 这里可以实现删除技能交换的逻辑
+  console.log('删除技能交换:', id)
+  ElMessage.success('技能交换已删除')
+}
+
+// 查看技能交换详情
+const viewSkillExchangeDetail = (id: string) => {
+  router.push(`/user/skill-detail/${id}`)
+}
+
+
+
+// 评价技能交换
+const evaluateSkillExchange = (id: string) => {
+  router.push(`/user/skill-detail/${id}`)
+}
+
+// 获取技能交换状态类型
+const getSkillStatusType = (status: number): string => {
+  switch (status) {
+    case 1:
+      return 'primary'
+    case 2:
+      return 'success'
+    case 3:
+      return 'warning'
+    case 4:
+      return 'danger'
+    default:
+      return 'primary'
+  }
+}
+
+// 获取技能交换状态文本
+const getSkillStatusText = (status: number): string => {
+  switch (status) {
+    case 1:
+      return '已发布'
+    case 2:
+      return '进行中'
+    case 3:
+      return '已完成'
+    case 4:
+      return '已评价'
+    default:
+      return '未知状态'
+  }
+}
+
+// 查看服务详情
+const viewServiceDetail = (id: string) => {
+  router.push(`/user/service-detail/${id}`)
+}
+
+// 取消收藏
+const removeFavorite = async (favoriteId: string, serviceId: string) => {
+  try {
+    if (!userStore.userId) {
+      ElMessage.error('请先登录')
+      return
+    }
+    const response = await collectionApi.removeCollection(userStore.userId, serviceId)
+    if (response.data.code === 200) {
+      // 从收藏列表中移除
+      user.value.favorites = user.value.favorites.filter(favorite => favorite.id !== favoriteId)
+      ElMessage.success('取消收藏成功')
+    } else {
+      ElMessage.error('取消收藏失败')
+    }
+  } catch (err) {
+    console.error('取消收藏失败:', err)
+    ElMessage.error('取消收藏失败')
+  }
+}
+
+// 导航到指定路由
+const navigateTo = (path: string) => {
+  router.push(path)
+}
+
+// 修改密码
+const changePassword = () => {
+  // 这里可以实现修改密码的逻辑
+  console.log('修改密码')
+  ElMessage.success('修改密码功能开发中')
+}
+
+// 绑定邮箱
+const bindEmail = () => {
+  // 这里可以实现绑定邮箱的逻辑
+  console.log('绑定邮箱')
+  ElMessage.success('绑定邮箱功能开发中')
+}
+
+// 绑定手机
+const bindPhone = () => {
+  // 这里可以实现绑定手机的逻辑
+  console.log('绑定手机')
+  ElMessage.success('绑定手机功能开发中')
+}
+
+// 接受技能交换申请
+const acceptApplication = async (applicationId: string) => {
+  try {
+    console.log('接受申请，applicationId:', applicationId)
+    console.log('applicationId类型:', typeof applicationId)
+    const response = await skillExchangeApi.acceptApplication(applicationId)
+    console.log('接受申请响应:', response)
+    
+    // 检查后端返回的结果
+    const result = response.data?.data || response.data
+    console.log('接受申请结果:', result)
+    
+    if (result === true) {
+      ElMessage.success('申请已接受')
+      // 重新加载技能交换申请列表
+      loadUserData()
+    } else {
+      ElMessage.error('接受申请失败，申请可能不存在')
+      console.error('接受申请失败，返回结果:', result)
+    }
+  } catch (err) {
+    console.error('接受申请失败:', err)
+    ElMessage.error('接受申请失败，请稍后重试')
+  }
+}
+
+// 拒绝技能交换申请
+const rejectApplication = async (applicationId: string) => {
+  try {
+    await skillExchangeApi.rejectApplication(applicationId)
+    ElMessage.success('申请已拒绝')
+    // 重新加载技能交换申请列表
+    loadUserData()
+  } catch (err) {
+    console.error('拒绝申请失败:', err)
+    ElMessage.error('拒绝申请失败，请稍后重试')
+  }
+}
+
+// 查看申请人详情
+const viewUserProfile = async (userId: string) => {
+  try {
+    loadingUser.value = true
+    const userResponse = await userApi.getUserById(userId) as any
+    const userData = userResponse.data.data || userResponse.data
+    
+    if (userData) {
+      currentUser.value = {
+        id: userData.id,
+        username: userData.username || '未知用户',
+        email: userData.email || '未知邮箱',
+        phone: userData.phone || '未知电话',
+        city: userData.city || '未知城市',
+        bio: userData.bio || '暂无简介',
+        creditScore: userData.creditScore || 0,
+        rating: userData.rating || 0,
+        avatar: userData.avatar
+      }
+      showUserDialog.value = true
+    } else {
+      ElMessage.error('获取用户信息失败')
+    }
+  } catch (err) {
+    console.error('获取用户信息失败:', err)
+    ElMessage.error('获取用户信息失败，请稍后重试')
+  } finally {
+    loadingUser.value = false
+  }
+}
+
+// 联系申请人
+const contactApplicant = (userId: string) => {
+  // 跳转到聊天页面
+  router.push(`/user/chat?userId=${userId}`)
+}
+
+// 联系技能发布者
+const contactSkillOwner = async (skillExchangeId: string) => {
+  try {
+    // 获取技能交换详情，获取发布者ID
+    const response = await skillExchangeApi.getSkillExchangeDetail(skillExchangeId) as any
+    const skillExchange = response.data.data || response.data
+    
+    if (skillExchange && skillExchange.userId) {
+      // 跳转到聊天页面
+      router.push(`/user/chat?userId=${skillExchange.userId}`)
+    } else {
+      ElMessage.error('无法获取技能发布者信息')
+    }
+  } catch (err) {
+    console.error('获取技能详情失败:', err)
+    ElMessage.error('获取技能详情失败')
+  }
+}
+
+// 保存个人资料
+const saveProfile = async () => {
+  try {
+    loadingEdit.value = true
+    
+    // 调用后端API更新个人资料
+    const response = await userApi.updateUserProfile({
+      id: user.value.id,
+      username: editForm.value.username,
+      nickname: editForm.value.nickname,
+      avatar: editForm.value.avatar,
+      bio: editForm.value.bio,
+      city: editForm.value.city,
+      email: editForm.value.email,
+      phone: editForm.value.phone
+    }) as any
+    
+    if (response.data.code === 200 || response.code === 200) {
+      // 更新成功，刷新用户数据
+      ElMessage.success('个人资料更新成功')
+      await loadUserData()
+      showEditDialog.value = false
+    } else {
+      ElMessage.error('个人资料更新失败')
+    }
+  } catch (err) {
+    console.error('更新个人资料失败:', err)
+    ElMessage.error('个人资料更新失败，请稍后重试')
+  } finally {
+    loadingEdit.value = false
+  }
+}
+
+// 头像上传处理
+const handleAvatarUpload = async (options: any) => {
+  const { file } = options
+  const formData = new FormData()
+  formData.append('file', file)
+  
+  try {
+    const response = await request.post('/api/files/upload', formData, {
+      headers: {
+        'Content-Type': 'multipart/form-data'
+      }
+    })
+    
+    const newAvatarUrl = response.data?.data || response.data
+    if (newAvatarUrl) {
+      avatarUrl.value = newAvatarUrl
+      editForm.value.avatar = newAvatarUrl
+      options.onSuccess(response)
+    } else {
+      ElMessage.error('头像上传失败，请重试')
+      options.onError(new Error('头像上传失败'))
+    }
+  } catch (error) {
+    console.error('头像上传失败:', error)
+    ElMessage.error('头像上传失败，请重试')
+    options.onError(error)
+  }
+}
+
+// 头像上传前验证
+const beforeAvatarUpload = (file: any) => {
+  const isJPG = file.type === 'image/jpeg'
+  const isPNG = file.type === 'image/png'
+  const isLt2M = file.size / 1024 / 1024 < 2
+
+  if (!isJPG && !isPNG) {
+    ElMessage.error('只能上传JPG/PNG图片!')
+  }
+  if (!isLt2M) {
+    ElMessage.error('图片大小不能超过2MB!')
+  }
+  return (isJPG || isPNG) && isLt2M
+}
+
+// 获取技能交换申请状态类型
+const getApplicationStatusType = (status: number): string => {
+  const types: Record<number, string> = {
+    0: 'warning',  // 待处理
+    1: 'success', // 已接受
+    2: 'danger'   // 已拒绝
+  }
+  return types[status] || 'info'
+}
+
+// 获取技能交换申请状态文本
+const getApplicationStatusText = (status: number): string => {
+  const texts: Record<number, string> = {
+    0: '待处理',
+    1: '已接受',
+    2: '已拒绝'
+  }
+  return texts[status] || '未知状态'
+}
+
+// 格式化时间
+const formatTime = (time: string) => {
+  if (!time) return ''
+  return time.replace('T', ' ')
+}
+
+// 获取订单状态类型
+const getStatusType = (status: number): string => {
+  const types: Record<number, string> = {
+    0: 'danger',  // 待支付
+    1: 'success', // 已支付
+    2: 'success', // 已完成
+    3: 'danger',  // 已取消
+    4: 'warning', // 退款中
+    5: 'danger'   // 已退款
+  }
+  return types[status] || 'info'
+}
+
+// 获取订单状态文本
+const getStatusText = (status: number): string => {
+  const texts: Record<number, string> = {
+    0: '待支付',
+    1: '已支付',
+    2: '已完成',
+    3: '已取消',
+    4: '退款中',
+    5: '已退款'
+  }
+  return texts[status] || '未知状态'
+}
+
+// 查看订单详情
+const viewOrderDetail = (id: number) => {
+  router.push(`/user/order-detail/${id}`)
+}
+
+// 联系商家
+const handleContact = (orderId: number) => {
+  console.log('联系商家:', orderId)
+  router.push(`/user/chat?orderId=${orderId}`)
+}
+
+// 根据导航项获取标题
+
+
+// 初始加载
+onMounted(() => {
+  // 从localStorage恢复用户状态
+  userStore.restoreState()
+  // 加载用户数据
+  loadUserData()
+  
+  // 打印用户状态，用于调试
+  console.log('用户状态:', {
+    isLoggedIn: userStore.isLoggedIn,
+    userId: userStore.userId,
+    username: userStore.username
+  })
+})
+
+// 监听用户状态变化
+watch(
+  () => userStore.isLoggedIn,
+  (newValue) => {
+    if (newValue) {
+      // 用户登录后，重新加载用户数据
+      loadUserData()
+      // 打印用户状态，用于调试
+      console.log('用户登录状态变化:', {
+        isLoggedIn: userStore.isLoggedIn,
+        userId: userStore.userId,
+        username: userStore.username
+      })
+    }
+  }
+)
+
+// 监听用户ID变化
+watch(
+  () => userStore.userId,
+  (newValue) => {
+    if (newValue) {
+      // 用户ID变化后，重新加载用户数据
+      loadUserData()
+      // 打印用户ID变化，用于调试
+      console.log('用户ID变化:', newValue)
+    }
+  }
+)
+</script>
+
+<style scoped>
+.profile-container {
+  padding: 20px;
+}
+
+/* 用户信息头部 */
+.profile-header {
+  background-color: var(--el-color-white);
+  border-radius: var(--el-border-radius-lg);
+  box-shadow: 0 2px 12px 0 rgba(0, 0, 0, 0.1);
+  margin-bottom: 20px;
+  padding: 30px;
+}
+
+.header-content {
+  display: flex;
+  align-items: center;
+  gap: 30px;
+}
+
+.user-avatar {
+  width: 120px;
+  height: 120px;
+  border-radius: 50%;
+  overflow: hidden;
+  border: 3px solid var(--el-color-primary);
+  flex-shrink: 0;
+}
+
+.user-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.user-info {
+  flex: 1;
+}
+
+.user-top {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  margin-bottom: 10px;
+}
+
+.username {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 600;
+  color: var(--el-text-color-primary);
+}
+
+.edit-btn {
+  margin-left: auto;
+}
+
+.user-meta {
+  margin-bottom: 15px;
+  font-size: 14px;
+  color: var(--el-text-color-secondary);
+  display: flex;
+  gap: 20px;
+}
+
+.user-join-date {
+  margin-left: 20px;
+}
+
+.user-stats {
+  display: flex;
+  gap: 40px;
+  padding-top: 15px;
+  border-top: 1px solid var(--el-border-color);
+}
+
+.stat-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.stat-value {
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--el-color-primary);
+}
+
+.stat-label {
+  font-size: 14px;
+  color: var(--el-text-color-secondary);
+  margin-top: 4px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.stat-label el-icon {
+  font-size: 14px;
+  margin-right: 4px;
+}
+
+/* 主内容区域 */
+.main-content {
+  display: flex;
+  gap: 20px;
+}
+
+/* 左侧导航 */
+.side-nav {
+  width: 240px;
+  background-color: var(--el-color-white);
+  border-radius: var(--el-border-radius-lg);
+  box-shadow: 0 2px 12px 0 rgba(0, 0, 0, 0.1);
+  padding: 20px;
+  flex-shrink: 0;
+}
+
+.nav-title {
+  margin: 0 0 20px 0;
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--el-text-color-primary);
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--el-border-color);
+}
+
+.nav-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.nav-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  border-radius: var(--el-border-radius);
+  cursor: pointer;
+  transition: all 0.3s ease;
+  margin-bottom: 8px;
+  color: var(--el-text-color-primary);
+}
+
+.nav-item:hover {
+  background-color: var(--el-color-primary-light-9);
+  color: var(--el-color-primary);
+}
+
+.nav-item.active {
+  background-color: var(--el-color-primary-light-9);
+  color: var(--el-color-primary);
+  font-weight: 500;
+}
+
+.nav-item el-icon {
+  font-size: 18px;
+}
+
+/* 右侧内容 */
+.content-area {
+  flex: 1;
+  background-color: var(--el-color-white);
+  border-radius: var(--el-border-radius-lg);
+  box-shadow: 0 2px 12px 0 rgba(0, 0, 0, 0.1);
+  padding: 30px;
+  min-height: 600px;
+}
+
+.content-section {
+  width: 100%;
+}
+
+.section-title {
+  margin: 0 0 30px 0;
+  font-size: 20px;
+  font-weight: 600;
+  color: var(--el-text-color-primary);
+}
+
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 20px;
+  padding: 60px 0;
+}
+
+/* 帖子列表 */
+.posts-list {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.post-card {
+  transition: all 0.3s ease;
+}
+
+.post-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 10px 20px rgba(0, 0, 0, 0.1);
+}
+
+.post-content {
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+}
+
+.post-header {
+  display: flex;
+  justify-content: flex-start;
+}
+
+.post-date {
+  font-size: 14px;
+  color: var(--el-text-color-secondary);
+}
+
+.post-title {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--el-text-color-primary);
+}
+
+.post-text {
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--el-text-color-primary);
+}
+
+.post-image {
+  width: 100%;
+  max-width: 400px;
+  border-radius: var(--el-border-radius);
+  overflow: hidden;
+  margin: 10px 0;
+}
+
+.post-image img {
+  width: 100%;
+  height: auto;
+  object-fit: cover;
+}
+
+.post-stats {
+  display: flex;
+  gap: 20px;
+  padding-top: 15px;
+  border-top: 1px solid var(--el-border-color);
+  font-size: 14px;
+  color: var(--el-text-color-secondary);
+}
+
+.post-stat {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+/* 收藏列表 */
+.favorites-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
+  gap: 20px;
+}
+
+.favorite-card {
+  transition: all 0.3s ease;
+}
+
+.favorite-card:hover {
+  transform: translateY(-5px);
+  box-shadow: 0 10px 20px rgba(0, 0, 0, 0.1);
+}
+
+.favorite-card-content {
+  display: flex;
+  gap: 15px;
+}
+
+.favorite-image {
+  width: 100px;
+  height: 100px;
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.favorite-image img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.favorite-info {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.favorite-title {
+  margin: 0 0 10px 0;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--el-text-color-primary);
+}
+
+.favorite-price {
+  margin: 0 0 10px 0;
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--el-color-danger);
+}
+
+.favorite-time {
+  margin: 0;
+  font-size: 12px;
+  color: var(--el-text-color-secondary);
+}
+
+.favorite-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  justify-content: center;
+}
+
+/* 技能交换列表 */
+.skill-exchanges-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
+  gap: 20px;
+}
+
+.skill-exchange-card {
+  transition: all 0.3s ease;
+}
+
+.skill-exchange-card:hover {
+  transform: translateY(-5px);
+  box-shadow: 0 10px 20px rgba(0, 0, 0, 0.1);
+}
+
+.skill-exchange-content {
+  display: flex;
+  flex-direction: column;
+}
+
+.skill-exchange-title {
+  margin: 0 0 10px 0;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--el-text-color-primary);
+}
+
+.skill-exchange-description {
+  margin: 0 0 15px 0;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--el-text-color-secondary);
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  display: -webkit-box;
+  line-clamp: 3;
+  -webkit-box-orient: vertical;
+}
+
+.skill-exchange-actions {
+  display: flex;
+  gap: 10px;
+  margin-top: auto;
+}
+
+/* 技能交换申请分组 */
+.skill-applications-groups {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.skill-application-group-card {
+  transition: all 0.3s ease;
+}
+
+.skill-application-group-card:hover {
+  transform: translateY(-5px);
+  box-shadow: 0 10px 20px rgba(0, 0, 0, 0.1);
+}
+
+.skill-application-group-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.skill-application-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.skill-application-group-title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--el-text-color-primary);
+  cursor: pointer;
+  transition: color 0.3s ease;
+}
+
+.skill-application-group-title:hover {
+  color: var(--el-color-primary);
+  text-decoration: underline;
+}
+
+.skill-application-count {
+  font-size: 14px;
+  color: var(--el-text-color-secondary);
+  background-color: var(--el-color-primary-light-9);
+  padding: 2px 10px;
+  border-radius: var(--el-border-radius);
+}
+
+.skill-application-items {
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+  margin-top: 10px;
+}
+
+.skill-application-item {
+  border: 1px solid var(--el-border-color);
+  border-radius: var(--el-border-radius);
+  padding: 15px;
+  background-color: var(--el-color-white);
+  transition: all 0.3s ease;
+}
+
+.skill-application-item:hover {
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+  border-color: var(--el-color-primary);
+}
+
+.skill-application-item-content {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 20px;
+}
+
+.skill-application-item-info {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.skill-application-applicant {
+  margin: 0;
+  font-size: 14px;
+  color: var(--el-text-color-primary);
+  font-weight: 500;
+}
+
+.skill-application-time {
+  margin: 0;
+  font-size: 14px;
+  color: var(--el-text-color-secondary);
+}
+
+.skill-application-item-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: flex-end;
+}
+
+@media (max-width: 768px) {
+  .skill-application-item-content {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  
+  .skill-application-item-actions {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    margin-top: 10px;
+  }
+}
+
+/* 我的技能交换申请 */
+.my-applications-list {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.my-application-card {
+  border-radius: 12px;
+  overflow: hidden;
+  transition: all 0.3s ease;
+  border: 1px solid var(--el-border-color);
+}
+
+.my-application-card:hover {
+  transform: translateY(-8px);
+  box-shadow: 0 12px 24px rgba(0, 0, 0, 0.12);
+  border-color: var(--el-color-primary);
+}
+
+.my-application-content {
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.my-application-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.my-application-skill-title {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 600;
+  color: var(--el-text-color-primary);
+  flex: 1;
+  min-width: 200px;
+}
+
+.my-application-header .el-tag {
+  font-size: 14px;
+  padding: 6px 12px;
+  border-radius: 20px;
+}
+
+.my-application-info {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  font-size: 14px;
+  color: var(--el-text-color-secondary);
+  padding: 16px;
+  background-color: var(--el-color-primary-light-9);
+  border-radius: 8px;
+}
+
+.my-application-time {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.my-application-status {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.my-application-actions {
+  display: flex;
+  gap: 12px;
+  margin-top: 8px;
+  padding-top: 16px;
+  border-top: 1px solid var(--el-border-color);
+}
+
+.my-application-actions .el-button {
+  padding: 8px 20px;
+  border-radius: 8px;
+  font-size: 14px;
+  transition: all 0.3s ease;
+}
+
+.my-application-actions .el-button:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+}
+
+@media (max-width: 768px) {
+  .my-application-content {
+    padding: 16px;
+  }
+  
+  .my-application-header {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  
+  .my-application-actions {
+    flex-direction: column;
+  }
+  
+  .my-application-actions .el-button {
+    width: 100%;
+  }
+}
+
+/* 申请人详情对话框 */
+.user-detail-content {
+  padding: 20px;
+}
+
+.user-detail-info {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.user-detail-header {
+  display: flex;
+  gap: 20px;
+  padding-bottom: 20px;
+  border-bottom: 1px solid var(--el-border-color);
+}
+
+.user-avatar {
+  width: 80px;
+  height: 80px;
+  border-radius: 50%;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.user-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.user-basic-info {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 8px;
+}
+
+.user-name {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--el-text-color-primary);
+}
+
+.user-level {
+  margin: 0;
+  font-size: 14px;
+  color: var(--el-text-color-secondary);
+}
+
+.user-rating {
+  margin: 0;
+  font-size: 14px;
+  color: var(--el-text-color-secondary);
+}
+
+.user-detail-body {
+  margin-top: 10px;
+}
+
+.dialog-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+/* 编辑个人资料对话框 */
+.edit-profile-content {
+  padding: 20px;
+}
+
+.edit-profile-content .el-form {
+  width: 100%;
+}
+
+.edit-profile-content .el-form-item {
+  margin-bottom: 20px;
+}
+
+/* 头像上传 */
+.avatar-uploader {
+  display: flex;
+  align-items: center;
+}
+
+.avatar-uploader .avatar {
+  width: 100px;
+  height: 100px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.avatar-uploader .el-upload {
+  border: 1px dashed var(--el-border-color);
+  border-radius: 50%;
+  overflow: hidden;
+  width: 100px;
+  height: 100px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.3s ease;
+}
+
+.avatar-uploader .el-upload:hover {
+  border-color: var(--el-color-primary);
+}
+
+.avatar-uploader-icon {
+  font-size: 24px;
+  color: var(--el-text-color-secondary);
+}
+
+/* 个人资料表单 */
+.profile-form {
+  max-width: 600px;
+}
+
+/* 账户设置 */
+.settings-list {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.setting-card {
+  transition: all 0.3s ease;
+}
+
+.setting-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 10px 20px rgba(0, 0, 0, 0.1);
+}
+
+.setting-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.setting-items {
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+}
+
+.setting-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--el-border-color);
+}
+
+.setting-item:last-child {
+  border-bottom: none;
+}
+
+/* 徽章墙 */
+.badges-wall {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+  gap: 20px;
+}
+
+.badge-item {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  padding: 20px;
+  background-color: var(--el-color-white);
+  border-radius: var(--el-border-radius-lg);
+  box-shadow: 0 2px 12px 0 rgba(0, 0, 0, 0.1);
+  transition: all 0.3s ease;
+}
+
+.badge-item:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 10px 20px rgba(0, 0, 0, 0.1);
+}
+
+.badge-icon {
+  width: 80px;
+  height: 80px;
+  border-radius: 50%;
+  overflow: hidden;
+  flex-shrink: 0;
+  border: 2px solid var(--el-color-primary);
+}
+
+.badge-icon img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.badge-info {
+  flex: 1;
+}
+
+.badge-name {
+  margin: 0 0 5px 0;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--el-text-color-primary);
+}
+
+.badge-description {
+  margin: 0;
+  font-size: 14px;
+  color: var(--el-text-color-secondary);
+}
+
+/* 订单列表 */
+.orders-list {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.order-card {
+  transition: all 0.3s ease;
+}
+
+.order-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 10px 20px rgba(0, 0, 0, 0.1);
+}
+
+.order-card-content {
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+}
+
+.order-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--el-border-color);
+}
+
+.order-info {
+  display: flex;
+  gap: 20px;
+  font-size: 14px;
+  color: var(--el-text-color-secondary);
+}
+
+.order-no {
+  font-weight: 500;
+}
+
+.order-time {
+  color: var(--el-text-color-secondary);
+}
+
+.order-service {
+  display: flex;
+  gap: 15px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--el-border-color);
+}
+
+.order-service .service-info {
+  flex: 1;
+}
+
+.order-service .service-title {
+  margin: 0 0 10px 0;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--el-text-color-primary);
+}
+
+.order-service .service-price {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--el-color-danger);
+}
+
+.order-actions {
+  display: flex;
+  gap: 10px;
+  justify-content: flex-end;
+  padding-top: 10px;
+}
+
+.view-all-orders {
+  display: flex;
+  justify-content: center;
+  margin-top: 20px;
+  padding-top: 20px;
+  border-top: 1px solid var(--el-border-color);
+}
+
+/* 响应式设计 */
+@media (max-width: 992px) {
+  .main-content {
+    flex-direction: column;
+  }
+  
+  .side-nav {
+    width: 100%;
+  }
+  
+  .nav-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  
+  .nav-item {
+    margin-bottom: 0;
+    flex: 1;
+    min-width: 150px;
+  }
+}
+
+@media (max-width: 768px) {
+  .header-content {
+    flex-direction: column;
+    text-align: center;
+  }
+  
+  .user-top {
+    flex-direction: column;
+    gap: 10px;
+  }
+  
+  .edit-btn {
+    margin-left: 0;
+  }
+  
+  .user-stats {
+    justify-content: space-around;
+    gap: 20px;
+  }
+  
+  .favorites-list,
+  .skill-exchanges-list {
+    grid-template-columns: 1fr;
+  }
+  
+  .favorite-card-content {
+    flex-direction: column;
+  }
+  
+  .favorite-image {
+    width: 100%;
+    height: 200px;
+  }
+  
+  .favorite-actions {
+    flex-direction: row;
+    margin-top: 10px;
+  }
+  
+  .content-area {
+    padding: 20px;
+  }
+  
+  .profile-header {
+    padding: 20px;
+  }
+}
+</style>

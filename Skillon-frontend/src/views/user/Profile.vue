@@ -373,6 +373,11 @@
                     <p class="service-price">¥{{ order.price }}</p>
                   </div>
                 </div>
+                <div v-if="order.status === 5 && order.applyCompleteTime" class="order-status-description">
+                  <el-icon><InfoFilled /></el-icon>
+                  <span>商家已申请完成服务，请您验收</span>
+                  <span class="countdown">({{ getRemainingTime(order.applyCompleteTime) }})</span>
+                </div>
                 <div class="order-actions">
                   <el-button type="primary" size="small" @click="viewOrderDetail(order.id)">
                     查看详情
@@ -380,20 +385,8 @@
                   <el-button v-if="order.status === 0" type="success" size="small" @click="navigateTo(`/user/payment/${order.id}`)">
                     去支付
                   </el-button>
-                  <el-button v-else-if="order.status === 1" type="info" size="small" @click="handleContact(order.id)">
+                  <el-button v-else-if="order.status === 1 || order.status === 2 || order.status === 3 || order.status === 4 || order.status === 5" type="info" size="small" @click="handleContact(order.id)">
                     联系商家
-                  </el-button>
-                  <el-button v-else-if="order.status === 2" type="info" size="small">
-                    已完成
-                  </el-button>
-                  <el-button v-else-if="order.status === 3" type="danger" size="small">
-                    已取消
-                  </el-button>
-                  <el-button v-else-if="order.status === 4" type="warning" size="small">
-                    退款中
-                  </el-button>
-                  <el-button v-else-if="order.status === 5" type="danger" size="small">
-                    已退款
                   </el-button>
                 </div>
               </div>
@@ -552,9 +545,9 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted, watch, computed } from 'vue'
+import { ref, onMounted, watch, computed, onUnmounted } from 'vue'
 import { useRouter } from 'vue-router'
-import { Camera, Edit, Plus, View, Star, User, Message, ShoppingCart, Setting, Medal } from '@element-plus/icons-vue'
+import { Camera, Edit, Plus, View, Star, User, Message, ShoppingCart, Setting, Medal, InfoFilled } from '@element-plus/icons-vue'
 import { ElMessage } from 'element-plus'
 import { userApi } from '../../api/user'
 import { serviceApi } from '../../api/service'
@@ -601,6 +594,7 @@ interface Order {
   price: number
   status: number
   createTime: string
+  applyCompleteTime?: string
 }
 
 interface Favorite {
@@ -703,6 +697,36 @@ const editForm = ref<any>({
 })
 const loadingEdit = ref(false)
 const avatarUrl = ref('')
+
+// 倒计时相关
+let countdownTimer: number | null = null
+
+// 计算待验收剩余时间
+const getRemainingTime = (applyCompleteTime: string) => {
+  if (!applyCompleteTime) return ''
+  
+  const applyTime = new Date(applyCompleteTime)
+  const now = new Date()
+  const threeDays = 3 * 24 * 60 * 60 * 1000 // 3天的毫秒数
+  const deadline = new Date(applyTime.getTime() + threeDays)
+  const diff = deadline.getTime() - now.getTime()
+  
+  if (diff <= 0) {
+    return '即将自动完成'
+  }
+  
+  const days = Math.floor(diff / (24 * 60 * 60 * 1000))
+  const hours = Math.floor((diff % (24 * 60 * 60 * 1000)) / (60 * 60 * 1000))
+  const minutes = Math.floor((diff % (60 * 60 * 1000)) / (60 * 1000))
+  
+  if (days > 0) {
+    return `剩余 ${days} 天 ${hours} 小时`
+  } else if (hours > 0) {
+    return `剩余 ${hours} 小时 ${minutes} 分钟`
+  } else {
+    return `剩余 ${minutes} 分钟`
+  }
+}
 
 // 加载用户数据
 const loadUserData = async () => {
@@ -817,16 +841,19 @@ const loadUserData = async () => {
         const ordersResponse = await orderApi.getOrders({ userId: userStore.userId }) as any
         const orders = ordersResponse.data.data || ordersResponse.data
         if (orders && Array.isArray(orders)) {
-          user.value.orders = orders.map((order: any) => ({
+          // 只显示最新的5个订单
+          const recentOrders = orders.slice(0, 5)
+          user.value.orders = recentOrders.map((order: any) => ({
             id: order.id || 0,
             orderNo: order.orderNo || '',
             serviceId: order.serviceId || order.service?.id || 0,
             serviceName: order.serviceName || order.service?.title || order.serviceTitle || '未知服务',
             price: order.price || order.amount || 0,
             status: order.status || 0,
-            createTime: order.createTime || order.createdAt || ''
+            createTime: order.createTime || order.createdAt || '',
+            applyCompleteTime: order.applyCompleteTime || ''
           }))
-          user.value.completedOrders = orders.filter((order: any) => order.status === 2).length
+          user.value.completedOrders = orders.filter((order: any) => order.status === 6).length
         }
       } catch (err) {
         console.error('获取订单列表失败:', err)
@@ -1284,10 +1311,14 @@ const getStatusType = (status: number): string => {
   const types: Record<number, string> = {
     0: 'danger',  // 待支付
     1: 'success', // 已支付
-    2: 'success', // 已完成
-    3: 'danger',  // 已取消
-    4: 'warning', // 退款中
-    5: 'danger'   // 已退款
+    2: 'warning', // 待接单
+    3: 'warning', // 待服务
+    4: 'success', // 服务中
+    5: 'warning', // 待验收
+    6: 'success', // 已完成
+    7: 'danger',  // 售后中
+    8: 'danger',  // 已退款
+    9: 'danger'   // 已取消
   }
   return types[status] || 'info'
 }
@@ -1297,10 +1328,14 @@ const getStatusText = (status: number): string => {
   const texts: Record<number, string> = {
     0: '待支付',
     1: '已支付',
-    2: '已完成',
-    3: '已取消',
-    4: '退款中',
-    5: '已退款'
+    2: '待接单',
+    3: '待服务',
+    4: '服务中',
+    5: '待验收',
+    6: '已完成',
+    7: '售后中',
+    8: '已退款',
+    9: '已取消'
   }
   return texts[status] || '未知状态'
 }
@@ -1326,12 +1361,28 @@ onMounted(() => {
   // 加载用户数据
   loadUserData()
   
+  // 启动倒计时定时器
+  countdownTimer = window.setInterval(() => {
+    if (activeNav.value === 'orders') {
+      // 强制更新视图以刷新倒计时
+      user.value.orders = [...user.value.orders]
+    }
+  }, 30000) // 每30秒更新一次
+  
   // 打印用户状态，用于调试
   console.log('用户状态:', {
     isLoggedIn: userStore.isLoggedIn,
     userId: userStore.userId,
     username: userStore.username
   })
+})
+
+// 清理定时器
+onUnmounted(() => {
+  if (countdownTimer) {
+    clearInterval(countdownTimer)
+    countdownTimer = null
+  }
 })
 
 // 监听用户状态变化
@@ -1368,6 +1419,13 @@ watch(
 <style scoped>
 .profile-container {
   padding: 20px;
+}
+
+/* 主内容区域 */
+.main-content {
+  display: flex;
+  gap: 20px;
+  height: calc(100vh - 140px);
 }
 
 /* 用户信息头部 */
@@ -1481,6 +1539,8 @@ watch(
   box-shadow: 0 2px 12px 0 rgba(0, 0, 0, 0.1);
   padding: 20px;
   flex-shrink: 0;
+  height: 100%;
+  overflow-y: auto;
 }
 
 .nav-title {
@@ -1533,6 +1593,8 @@ watch(
   box-shadow: 0 2px 12px 0 rgba(0, 0, 0, 0.1);
   padding: 30px;
   min-height: 600px;
+  height: 100%;
+  overflow-y: auto;
 }
 
 .content-section {
@@ -2260,6 +2322,27 @@ watch(
   font-size: 18px;
   font-weight: 600;
   color: var(--el-color-danger);
+}
+
+.order-status-description {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 16px;
+  background-color: var(--el-bg-color-page);
+  border-radius: var(--el-border-radius-base);
+  color: var(--el-text-color-secondary);
+  font-size: 14px;
+}
+
+.order-status-description .el-icon {
+  color: var(--el-color-warning);
+  font-size: 18px;
+}
+
+.countdown {
+  color: var(--el-color-danger);
+  font-weight: 600;
 }
 
 .order-actions {

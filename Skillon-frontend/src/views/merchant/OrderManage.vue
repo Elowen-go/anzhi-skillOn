@@ -131,6 +131,111 @@
         />
       </div>
     </el-card>
+
+    <!-- 订单详情模态框 -->
+    <el-dialog v-model="detailDialogVisible" title="订单详情" width="700px" :close-on-click-modal="false">
+      <div class="order-detail-content" v-loading="detailLoading">
+        <el-card class="detail-card" v-if="orderDetail.id">
+          <template #header>
+            <div class="detail-card-header">
+              <span>订单信息</span>
+              <el-tag :type="getDetailStatusType(orderDetail.status)">
+                {{ getDetailStatusText(orderDetail.status) }}
+              </el-tag>
+            </div>
+          </template>
+          <div class="detail-info">
+            <div class="detail-item">
+              <span class="detail-label">订单编号</span>
+              <span class="detail-value">{{ orderDetail.orderNo }}</span>
+            </div>
+            <div class="detail-item">
+              <span class="detail-label">下单时间</span>
+              <span class="detail-value">{{ formatTime(orderDetail.createTime) }}</span>
+            </div>
+            <div class="detail-item">
+              <span class="detail-label">支付时间</span>
+              <span class="detail-value">{{ orderDetail.paymentTime ? formatTime(orderDetail.paymentTime) : '未支付' }}</span>
+            </div>
+            <div class="detail-item">
+              <span class="detail-label">服务时间</span>
+              <span class="detail-value">{{ orderDetail.serviceTime ? formatTime(orderDetail.serviceTime) : '未设置' }}</span>
+            </div>
+            <div class="detail-item">
+              <span class="detail-label">申请完成时间</span>
+              <span class="detail-value">{{ orderDetail.applyCompleteTime ? formatTime(orderDetail.applyCompleteTime) : '未申请' }}</span>
+            </div>
+          </div>
+        </el-card>
+        
+        <el-card class="detail-card" v-if="orderDetail.id">
+          <template #header>
+            <div class="detail-card-header">
+              <span>服务信息</span>
+            </div>
+          </template>
+          <div class="detail-service">
+            <div class="detail-service-title">{{ orderDetail.serviceName }}</div>
+            <div class="detail-service-price">¥{{ orderDetail.price ? orderDetail.price.toFixed(2) : '0.00' }}</div>
+          </div>
+        </el-card>
+        
+        <el-card class="detail-card" v-if="orderDetail.id">
+          <template #header>
+            <div class="detail-card-header">
+              <span>客户信息</span>
+            </div>
+          </template>
+          <div class="detail-contact">
+            <div class="detail-item">
+              <span class="detail-label">客户名称</span>
+              <span class="detail-value">{{ orderDetail.userName || orderDetail.contactName || '未知' }}</span>
+            </div>
+            <div class="detail-item">
+              <span class="detail-label">联系人</span>
+              <span class="detail-value">{{ orderDetail.contactName || '未填写' }}</span>
+            </div>
+            <div class="detail-item">
+              <span class="detail-label">联系电话</span>
+              <span class="detail-value">{{ orderDetail.contactPhone || '未填写' }}</span>
+            </div>
+            <div class="detail-item">
+              <span class="detail-label">服务地址</span>
+              <span class="detail-value">{{ orderDetail.serviceAddress || '未填写' }}</span>
+            </div>
+            <div class="detail-item">
+              <span class="detail-label">备注</span>
+              <span class="detail-value">{{ orderDetail.remark || '无' }}</span>
+            </div>
+          </div>
+        </el-card>
+        
+        <el-card class="detail-card" v-if="orderDetail.id">
+          <template #header>
+            <div class="detail-card-header">
+              <span>支付信息</span>
+            </div>
+          </template>
+          <div class="detail-payment">
+            <div class="detail-item">
+              <span class="detail-label">服务金额</span>
+              <span class="detail-value">¥{{ orderDetail.price ? orderDetail.price.toFixed(2) : '0.00' }}</span>
+            </div>
+            <div class="detail-item">
+              <span class="detail-label">支付方式</span>
+              <span class="detail-value">{{ getPaymentMethodText(orderDetail.paymentMethod) }}</span>
+            </div>
+            <div class="detail-item">
+              <span class="detail-label">是否已评价</span>
+              <span class="detail-value">{{ orderDetail.isEvaluated === 1 ? '已评价' : '未评价' }}</span>
+            </div>
+          </div>
+        </el-card>
+      </div>
+      <template #footer>
+        <el-button @click="detailDialogVisible = false">关闭</el-button>
+      </template>
+    </el-dialog>
   </div>
 </template>
 
@@ -158,6 +263,28 @@ const orders = ref<Order[]>([])
 const loading = ref(false)
 // 错误信息
 const error = ref('')
+
+// 订单详情相关
+const detailDialogVisible = ref(false)
+const detailLoading = ref(false)
+const orderDetail = ref({
+  id: '',
+  orderNo: '',
+  serviceName: '',
+  price: 0,
+  status: 0,
+  createTime: '',
+  paymentTime: '',
+  serviceTime: '',
+  applyCompleteTime: '',
+  userName: '',
+  contactName: '',
+  contactPhone: '',
+  serviceAddress: '',
+  remark: '',
+  paymentMethod: 0,
+  isEvaluated: 0
+})
 
 // 订单类型定义
 interface Order {
@@ -302,8 +429,9 @@ const loadOrders = async () => {
               order.status === 7 ? 'after_sale' : 
               order.status === 8 ? 'refunded' : 
               order.status === 9 ? 'cancelled' : 'pending',
+      customerName: order.userName || order.contactName,
       createdAt: order.createTime || order.createdAt,
-      paidAt: order.payTime || order.paidAt
+      paidAt: order.paymentTime || order.payTime || order.paidAt
     }))
     totalOrders.value = orders.value.length
   } catch (err) {
@@ -320,10 +448,98 @@ const searchOrders = () => {
   loadOrders()
 }
 
+// 格式化时间
+const formatTime = (time: string | null) => {
+  if (!time) return '未设置'
+  const date = new Date(time)
+  return date.toLocaleString('zh-CN', {
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit'
+  })
+}
+
+// 获取详情状态类型
+const getDetailStatusType = (status: number) => {
+  switch (status) {
+    case 0: return 'warning'
+    case 1: return 'primary'
+    case 2: return 'warning'
+    case 3: return 'warning'
+    case 4: return 'success'
+    case 5: return 'success'
+    case 6: return 'success'
+    case 7: return 'danger'
+    case 8: return 'danger'
+    case 9: return 'danger'
+    default: return 'info'
+  }
+}
+
+// 获取详情状态文本
+const getDetailStatusText = (status: number) => {
+  switch (status) {
+    case 0: return '待支付'
+    case 1: return '已支付'
+    case 2: return '待接单'
+    case 3: return '待服务'
+    case 4: return '服务中'
+    case 5: return '待验收'
+    case 6: return '已完成'
+    case 7: return '售后中'
+    case 8: return '已退款'
+    case 9: return '已取消'
+    default: return '未知'
+  }
+}
+
+// 获取支付方式文本
+const getPaymentMethodText = (method: number) => {
+  switch (method) {
+    case 1: return '微信支付'
+    case 2: return '支付宝支付'
+    default: return '未知'
+  }
+}
+
 // 查看订单详情
-const viewOrderDetail = (id: string) => {
+const viewOrderDetail = async (id: string) => {
   console.log('查看订单详情:', id)
-  ElMessage.success('查看订单详情功能开发中')
+  detailDialogVisible.value = true
+  detailLoading.value = true
+  try {
+    const response = await orderApi.getOrderDetail(id) as any
+    console.log('订单详情响应:', response)
+    const data = response.data?.data || response.data || response
+    if (data) {
+      orderDetail.value = {
+        id: data.id || '',
+        orderNo: data.orderNo || '',
+        serviceName: data.serviceName || '',
+        price: data.price || 0,
+        status: data.status || 0,
+        createTime: data.createTime || '',
+        paymentTime: data.paymentTime || '',
+        serviceTime: data.serviceTime || '',
+        applyCompleteTime: data.applyCompleteTime || '',
+        userName: data.userName || data.contactName || '',
+        contactName: data.contactName || '',
+        contactPhone: data.contactPhone || '',
+        serviceAddress: data.serviceAddress || '',
+        remark: data.remark || '',
+        paymentMethod: data.paymentMethod || 0,
+        isEvaluated: data.isEvaluated || 0
+      }
+    }
+  } catch (err) {
+    ElMessage.error('获取订单详情失败')
+    console.error('获取订单详情失败:', err)
+  } finally {
+    detailLoading.value = false
+  }
 }
 
 
@@ -484,5 +700,74 @@ onMounted(() => {
   .date-select {
     width: 100%;
   }
+}
+
+/* 订单详情样式 */
+.order-detail-content {
+  max-height: 60vh;
+  overflow-y: auto;
+}
+
+.detail-card {
+  margin-bottom: 16px;
+}
+
+.detail-card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.detail-info,
+.detail-service,
+.detail-contact,
+.detail-payment {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.detail-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 0;
+  border-bottom: 1px solid #f0f0f0;
+}
+
+.detail-item:last-child {
+  border-bottom: none;
+}
+
+.detail-label {
+  color: #909399;
+  font-size: 14px;
+}
+
+.detail-value {
+  color: #303133;
+  font-size: 14px;
+  font-weight: 500;
+  text-align: right;
+  word-break: break-word;
+  max-width: 60%;
+}
+
+.detail-service {
+  text-align: center;
+  padding: 20px 0;
+}
+
+.detail-service-title {
+  font-size: 18px;
+  font-weight: 600;
+  color: #303133;
+  margin-bottom: 12px;
+}
+
+.detail-service-price {
+  font-size: 24px;
+  font-weight: 700;
+  color: #f56c6c;
 }
 </style>

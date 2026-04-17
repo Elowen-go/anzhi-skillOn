@@ -3,9 +3,11 @@ package com.skillon.controller;
 import com.skillon.entity.Order;
 import com.skillon.entity.Response;
 import com.skillon.entity.ServiceEntity;
+import com.skillon.entity.User;
 import com.skillon.entity.dto.OrderDTO;
 import com.skillon.service.OrderService;
 import com.skillon.service.ServiceService;
+import com.skillon.service.UserService;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -20,10 +22,12 @@ public class OrderController {
 
     private final OrderService orderService;
     private final ServiceService serviceService;
+    private final UserService userService;
 
-    public OrderController(OrderService orderService, ServiceService serviceService) {
+    public OrderController(OrderService orderService, ServiceService serviceService, UserService userService) {
         this.orderService = orderService;
         this.serviceService = serviceService;
+        this.userService = userService;
     }
 
     /**
@@ -65,6 +69,11 @@ public class OrderController {
             if (service != null) {
                 dto.setServiceName(service.getTitle());
             }
+            // 获取用户名称
+            User user = userService.getById(order.getUserId());
+            if (user != null) {
+                dto.setUserName(user.getUsername() != null ? user.getUsername() : user.getNickname());
+            }
             return dto;
         }).collect(Collectors.toList());
         return Response.success(orderDTOs);
@@ -92,6 +101,11 @@ public class OrderController {
             if (service != null) {
                 dto.setServiceName(service.getTitle());
             }
+            // 获取用户名称
+            User user = userService.getById(order.getUserId());
+            if (user != null) {
+                dto.setUserName(user.getUsername() != null ? user.getUsername() : user.getNickname());
+            }
             return dto;
         }).collect(Collectors.toList());
         return Response.success(orderDTOs);
@@ -110,6 +124,11 @@ public class OrderController {
         ServiceEntity service = serviceService.getServiceById(order.getServiceId());
         if (service != null) {
             orderDTO.setServiceName(service.getTitle());
+        }
+        // 获取用户名称
+        User user = userService.getById(order.getUserId());
+        if (user != null) {
+            orderDTO.setUserName(user.getUsername() != null ? user.getUsername() : user.getNickname());
         }
         return Response.success(orderDTO);
     }

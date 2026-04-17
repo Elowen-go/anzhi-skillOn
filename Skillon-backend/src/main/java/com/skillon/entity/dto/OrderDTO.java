@@ -30,6 +30,7 @@ public class OrderDTO {
     private LocalDateTime createTime;
     private LocalDateTime updateTime;
     private String serviceName;
+    private String userName;
 
     public static OrderDTO fromOrder(Order order) {
         OrderDTO dto = new OrderDTO();

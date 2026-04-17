@@ -65,6 +65,48 @@
         <div class="announcement-content">{{ merchant.announcement }}</div>
       </el-card>
       
+      <!-- 优惠券领取 -->
+      <el-card class="coupons-card" v-if="coupons.length > 0">
+        <template #header>
+          <div class="card-header">
+            <span class="coupons-title">
+              <el-icon><Tickets /></el-icon>
+              优惠券
+            </span>
+            <span class="coupons-tip">点击领取优惠券</span>
+          </div>
+        </template>
+        <div class="coupons-list">
+          <div class="coupon-item" v-for="coupon in coupons" :key="coupon.id">
+            <div class="coupon-left">
+              <div class="coupon-value">
+                <span class="coupon-type">{{ coupon.type === 1 ? '¥' : '' }}</span>
+                <span class="coupon-amount">{{ coupon.type === 1 ? coupon.value : (coupon.value * 10).toFixed(1) }}</span>
+                <span class="coupon-unit">{{ coupon.type === 1 ? '满减券' : '折' }}</span>
+              </div>
+              <div class="coupon-condition">
+                满{{ coupon.minOrderAmount }}可用
+              </div>
+            </div>
+            <div class="coupon-right">
+              <div class="coupon-name">{{ coupon.name }}</div>
+              <div class="coupon-time">
+                {{ formatCouponTime(coupon) }}
+              </div>
+              <el-button 
+                :type="hasClaimedCoupons.has(coupon.id) ? 'info' : 'primary'" 
+                size="small" 
+                :disabled="hasClaimedCoupons.has(coupon.id)"
+                @click="handleClaimCoupon(coupon.id)"
+                :loading="claimingCouponId === coupon.id"
+              >
+                {{ hasClaimedCoupons.has(coupon.id) ? '已领取' : '立即领取' }}
+              </el-button>
+            </div>
+          </div>
+        </div>
+      </el-card>
+      
       <!-- 服务列表 -->
       <el-card class="services-card">
         <template #header>
@@ -97,13 +139,15 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
+import { ref, onMounted, reactive } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
-import { Bell, Clock, Location } from '@element-plus/icons-vue'
+import { Bell, Clock, Location, Tickets } from '@element-plus/icons-vue'
 import { merchantApi } from '../../api/merchant'
 import { serviceApi } from '../../api/service'
 import { evaluationApi } from '../../api/evaluation'
+import { marketingApi } from '../../api/marketing'
+import { userCouponApi } from '../../api/userCoupon'
 
 const route = useRoute()
 const router = useRouter()
@@ -130,8 +174,32 @@ const merchant = ref({
 // 服务列表
 const services = ref([] as any[])
 
+// 优惠券列表
+const coupons = ref<any[]>([])
+const hasClaimedCoupons = reactive(new Set<number>())
+const claimingCouponId = ref<number | null>(null)
+
 // 加载状态
 const loading = ref(true)
+
+// 获取用户ID
+const getUserId = () => {
+  const userId = localStorage.getItem('userId')
+  if (userId) {
+    return parseInt(userId) || null
+  }
+  return null
+}
+
+// 格式化优惠券时间
+const formatCouponTime = (coupon: any) => {
+  if (coupon.startTime && coupon.endTime) {
+    const start = new Date(coupon.startTime).toLocaleDateString('zh-CN')
+    const end = new Date(coupon.endTime).toLocaleDateString('zh-CN')
+    return `${start} - ${end}`
+  }
+  return '永久有效'
+}
 
 // 加载商家信息
 const loadMerchantInfo = async () => {
@@ -248,6 +316,74 @@ const loadMerchantInfo = async () => {
   }
 }
 
+// 加载商家优惠券
+const loadMerchantCoupons = async () => {
+  try {
+    const merchantId = route.params.id as string
+    const response = await marketingApi.coupon.getAvailableCouponsByMerchantId(Number(merchantId)) as any
+    console.log('商家优惠券响应:', response)
+    
+    if (response?.data) {
+      let actualData = response.data
+      if (actualData?.data) {
+        actualData = actualData.data
+      }
+      
+      // 只显示进行中的优惠券
+      const availableCoupons = Array.isArray(actualData) 
+        ? actualData.filter((c: any) => c.status === 2) // 2表示进行中
+        : []
+      
+      coupons.value = availableCoupons
+      
+      // 检查用户已领取的优惠券
+      const userId = getUserId()
+      if (userId && coupons.value.length > 0) {
+        for (const coupon of coupons.value) {
+          try {
+            const checkResponse = await userCouponApi.checkClaim(userId, coupon.id) as any
+            if (checkResponse?.data?.data?.hasClaimed) {
+              hasClaimedCoupons.add(coupon.id)
+            }
+          } catch (error) {
+            console.error('检查优惠券领取状态失败:', error)
+          }
+        }
+      }
+    }
+  } catch (error) {
+    console.error('加载优惠券失败:', error)
+  }
+}
+
+// 领取优惠券
+const handleClaimCoupon = async (couponId: number) => {
+  const userId = getUserId()
+  if (!userId) {
+    ElMessage.warning('请先登录')
+    router.push('/login')
+    return
+  }
+  
+  claimingCouponId.value = couponId
+  try {
+    const response = await userCouponApi.claimCoupon(userId, couponId) as any
+    console.log('领取优惠券响应:', response)
+    
+    if (response?.data?.success) {
+      ElMessage.success('优惠券领取成功')
+      hasClaimedCoupons.add(couponId)
+    } else {
+      ElMessage.error(response?.data?.message || '领取失败')
+    }
+  } catch (error: any) {
+    console.error('领取优惠券失败:', error)
+    ElMessage.error(error?.message || '领取失败，请稍后重试')
+  } finally {
+    claimingCouponId.value = null
+  }
+}
+
 // 查看服务详情
 const handleViewService = (serviceId: string) => {
   router.push(`/user/service/${serviceId}`)
@@ -255,6 +391,7 @@ const handleViewService = (serviceId: string) => {
 
 onMounted(() => {
   loadMerchantInfo()
+  loadMerchantCoupons()
 })
 </script>
 
@@ -356,7 +493,8 @@ onMounted(() => {
   font-size: 12px;
 }
 
-.announcement-card {
+.announcement-card,
+.coupons-card {
   margin-bottom: 24px;
 }
 
@@ -366,12 +504,18 @@ onMounted(() => {
   align-items: center;
 }
 
-.announcement-title {
+.announcement-title,
+.coupons-title {
   display: flex;
   align-items: center;
   gap: 8px;
   font-weight: 500;
   color: #303133;
+}
+
+.coupons-tip {
+  font-size: 12px;
+  color: #909399;
 }
 
 .announcement-content {
@@ -380,6 +524,87 @@ onMounted(() => {
   border-radius: 4px;
   line-height: 1.6;
   color: #606266;
+}
+
+.coupons-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 16px;
+}
+
+.coupon-item {
+  display: flex;
+  border: 1px solid #e8e8e8;
+  border-radius: 8px;
+  overflow: hidden;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: white;
+}
+
+.coupon-left {
+  flex: 0 0 40%;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  background: rgba(255, 255, 255, 0.1);
+  border-right: 1px dashed rgba(255, 255, 255, 0.3);
+}
+
+.coupon-value {
+  display: flex;
+  align-items: baseline;
+  margin-bottom: 8px;
+}
+
+.coupon-type {
+  font-size: 16px;
+  font-weight: bold;
+}
+
+.coupon-amount {
+  font-size: 32px;
+  font-weight: bold;
+  margin: 0 4px;
+}
+
+.coupon-unit {
+  font-size: 14px;
+}
+
+.coupon-condition {
+  font-size: 12px;
+  opacity: 0.9;
+}
+
+.coupon-right {
+  flex: 1;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 8px;
+}
+
+.coupon-name {
+  font-size: 14px;
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.coupon-time {
+  font-size: 11px;
+  opacity: 0.8;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.coupon-right .el-button {
+  width: 100%;
 }
 
 .services-card {
@@ -466,6 +691,10 @@ onMounted(() => {
   }
   
   .business-hours-inline {
+    grid-template-columns: 1fr;
+  }
+  
+  .coupons-list {
     grid-template-columns: 1fr;
   }
   

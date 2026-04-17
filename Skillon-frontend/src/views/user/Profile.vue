@@ -67,6 +67,10 @@
             <el-icon><Warning /></el-icon>
             <span>我的投诉</span>
           </li>
+          <li class="nav-item" @click="navigateTo('/user/my-coupons')">
+            <el-icon><Tickets /></el-icon>
+            <span>我的优惠券</span>
+          </li>
           <li class="nav-item" :class="{ active: activeNav === 'favorites' }" @click="activeNav = 'favorites'">
             <el-icon><Star /></el-icon>
             <span>我的收藏</span>

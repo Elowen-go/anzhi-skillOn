@@ -154,6 +154,12 @@ const router = createRouter({
           meta: { title: '投诉管理' }
         },
         {
+          path: 'my-coupons',
+          name: 'UserMyCoupons',
+          component: () => import('../views/user/MyCoupons.vue'),
+          meta: { title: '我的优惠券' }
+        },
+        {
           path: 'profile',
           name: 'UserProfile',
           component: () => import('../views/user/Profile.vue'),

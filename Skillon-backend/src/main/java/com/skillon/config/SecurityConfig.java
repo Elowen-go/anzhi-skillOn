@@ -75,6 +75,10 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.GET, "/api/collections/**").permitAll()
                 .requestMatchers(HttpMethod.GET, "/user/**").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/user/**").permitAll()
+                .requestMatchers("/coupons/**").permitAll()
+                .requestMatchers("/api/coupons/**").permitAll()
+                .requestMatchers(HttpMethod.GET, "/user-coupons/**").permitAll()
+                .requestMatchers("/api/user-coupons/**").permitAll()
                 
                 // 需要认证的API
                 .requestMatchers("/order/**").authenticated()

@@ -80,6 +80,17 @@ public class CouponController {
     }
 
     /**
+     * 获取优惠券详情
+     * @param couponId 优惠券ID
+     * @return 优惠券详情
+     */
+    @GetMapping("/{couponId}")
+    public Response<Coupon> getCouponById(@PathVariable Long couponId) {
+        Coupon coupon = couponService.getById(couponId);
+        return Response.success(coupon);
+    }
+
+    /**
      * 删除优惠券
      * @param couponId 优惠券ID
      * @return 是否删除成功

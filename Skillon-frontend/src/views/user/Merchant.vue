@@ -94,13 +94,13 @@
                 {{ formatCouponTime(coupon) }}
               </div>
               <el-button 
-                :type="hasClaimedCoupons.has(coupon.id) ? 'info' : 'primary'" 
+                :type="hasClaimedCoupons.has(coupon.id) ? 'info' : (isCouponAvailable(coupon) ? 'primary' : 'info')" 
                 size="small" 
-                :disabled="hasClaimedCoupons.has(coupon.id)"
+                :disabled="hasClaimedCoupons.has(coupon.id) || !isCouponAvailable(coupon)"
                 @click="handleClaimCoupon(coupon.id)"
                 :loading="claimingCouponId === coupon.id"
               >
-                {{ hasClaimedCoupons.has(coupon.id) ? '已领取' : '立即领取' }}
+                {{ hasClaimedCoupons.has(coupon.id) ? '已领取' : (isCouponAvailable(coupon) ? '立即领取' : '已抢光') }}
               </el-button>
             </div>
           </div>
@@ -199,6 +199,25 @@ const formatCouponTime = (coupon: any) => {
     return `${start} - ${end}`
   }
   return '永久有效'
+}
+
+// 检查优惠券是否可领取
+const isCouponAvailable = (coupon: any): boolean => {
+  const now = new Date()
+  
+  // 1. 状态必须是进行中
+  if (coupon.status !== 2) return false
+  
+  // 2. 检查是否还有库存
+  if (coupon.quantity != null && coupon.usedQuantity != null) {
+    if (coupon.usedQuantity >= coupon.quantity) return false
+  }
+  
+  // 3. 检查是否在有效期内
+  if (coupon.startTime && new Date(coupon.startTime) > now) return false
+  if (coupon.endTime && new Date(coupon.endTime) < now) return false
+  
+  return true
 }
 
 // 加载商家信息
@@ -329,9 +348,24 @@ const loadMerchantCoupons = async () => {
         actualData = actualData.data
       }
       
-      // 只显示进行中的优惠券
+      // 只显示可领取的优惠券
+      const now = new Date()
       const availableCoupons = Array.isArray(actualData) 
-        ? actualData.filter((c: any) => c.status === 2) // 2表示进行中
+        ? actualData.filter((c: any) => {
+            // 1. 状态必须是进行中
+            if (c.status !== 2) return false
+            
+            // 2. 检查是否还有库存
+            if (c.quantity != null && c.usedQuantity != null) {
+              if (c.usedQuantity >= c.quantity) return false
+            }
+            
+            // 3. 检查是否在有效期内
+            if (c.startTime && new Date(c.startTime) > now) return false
+            if (c.endTime && new Date(c.endTime) < now) return false
+            
+            return true
+          })
         : []
       
       coupons.value = availableCoupons

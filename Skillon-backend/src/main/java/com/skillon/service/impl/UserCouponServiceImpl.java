@@ -31,6 +31,11 @@ public class UserCouponServiceImpl extends ServiceImpl<UserCouponMapper, UserCou
             return false;
         }
 
+        // 检查优惠券状态（必须是进行中）
+        if (coupon.getStatus() == null || coupon.getStatus() != 2) {
+            return false;
+        }
+
         // 检查优惠券是否在有效期内
         LocalDateTime now = LocalDateTime.now();
         if (coupon.getStartTime() != null && now.isBefore(coupon.getStartTime())) {

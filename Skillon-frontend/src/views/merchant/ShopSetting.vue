@@ -28,9 +28,8 @@
             <el-form-item label="店铺Logo">
               <el-upload
                 class="avatar-uploader"
-                action="/api/files/upload"
+                :http-request="uploadLogo"
                 :show-file-list="false"
-                :on-success="handleLogoUpload"
                 :before-upload="beforeLogoUpload"
               >
                 <img v-if="merchantForm.logo" :src="merchantForm.logo" class="avatar" />
@@ -93,6 +92,7 @@ import { ref, onMounted, reactive } from 'vue';
 import { Plus } from '@element-plus/icons-vue';
 import { merchantApi } from '../../api/merchant';
 import { ElMessage } from 'element-plus';
+import request from '../../api/request';
 
 // 状态管理
 const activeTab = ref('basic');
@@ -271,15 +271,6 @@ const saveAnnouncement = async () => {
   }
 };
 
-const handleLogoUpload = (response: any) => {
-  if (response.data.success) {
-    merchantForm.logo = response.data.data.url;
-    ElMessage.success('Logo上传成功');
-  } else {
-    ElMessage.error('Logo上传失败');
-  }
-};
-
 const beforeLogoUpload = (file: File) => {
   const isJpgOrPng = file.type === 'image/jpeg' || file.type === 'image/png';
   const isLt2M = file.size / 1024 / 1024 < 2;
@@ -293,6 +284,33 @@ const beforeLogoUpload = (file: File) => {
     return false;
   }
   return true;
+};
+
+const uploadLogo = async (options: any) => {
+  const { file } = options;
+  const formData = new FormData();
+  formData.append('file', file);
+  
+  try {
+    const response = await request.post('/api/files/upload', formData, {
+      headers: {
+        'Content-Type': 'multipart/form-data'
+      }
+    });
+    
+    if (response.data) {
+      merchantForm.logo = response.data;
+      options.onSuccess(response);
+      ElMessage.success('Logo上传成功');
+    } else {
+      options.onError(response);
+      ElMessage.error('Logo上传失败');
+    }
+  } catch (error) {
+    console.error('上传Logo失败:', error);
+    options.onError(error);
+    ElMessage.error('Logo上传失败');
+  }
 };
 
 // 生命周期

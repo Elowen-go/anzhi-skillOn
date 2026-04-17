@@ -54,7 +54,7 @@
         </div>
       </template>
       <div class="service-info">
-        <el-image :src="order.serviceImage" fit="cover" class="service-image" />
+        <el-image :src="order.serviceImage ? (order.serviceImage.startsWith('http') ? order.serviceImage : `/api${order.serviceImage}`) : 'https://trae-api-cn.mchost.guru/api/ide/v1/text_to_image?prompt=service%20icon&image_size=square'" fit="cover" class="service-image" />
         <div class="service-details">
           <h3 class="service-title">{{ order.serviceName }}</h3>
           <div class="service-price">¥{{ order.price.toFixed(2) }}</div>

@@ -30,7 +30,7 @@
         </div>
         <div class="order-content">
           <div class="order-service">
-            <el-image :src="order.serviceImage" fit="cover" class="service-image" />
+            <el-image :src="order.serviceImage ? (order.serviceImage.startsWith('http') ? order.serviceImage : `/api${order.serviceImage}`) : 'https://trae-api-cn.mchost.guru/api/ide/v1/text_to_image?prompt=service%20icon&image_size=square'" fit="cover" class="service-image" />
             <div class="service-info">
               <h3 class="service-title">{{ order.serviceTitle }}</h3>
               <div class="service-price">¥{{ order.price.toFixed(2) }}</div>
@@ -95,7 +95,7 @@
     <el-dialog v-model="evaluateDialogVisible" title="评价服务" width="500px">
       <div v-if="currentEvaluateOrder" class="evaluate-form">
         <div class="evaluate-service-info">
-          <el-image :src="currentEvaluateOrder.serviceImage" fit="cover" class="evaluate-service-image" />
+          <el-image :src="currentEvaluateOrder.serviceImage ? (currentEvaluateOrder.serviceImage.startsWith('http') ? currentEvaluateOrder.serviceImage : `/api${currentEvaluateOrder.serviceImage}`) : 'https://trae-api-cn.mchost.guru/api/ide/v1/text_to_image?prompt=service%20icon&image_size=square'" fit="cover" class="evaluate-service-image" />
           <div class="evaluate-service-detail">
             <h3>{{ currentEvaluateOrder.serviceTitle }}</h3>
             <div class="evaluate-price">¥{{ currentEvaluateOrder.price.toFixed(2) }}</div>
@@ -139,6 +139,7 @@ import { ElMessage, ElMessageBox } from 'element-plus'
 import { InfoFilled } from '@element-plus/icons-vue'
 import { orderApi } from '../../api/order'
 import { evaluationApi } from '../../api/evaluation'
+import { serviceApi } from '../../api/service'
 import { useUserStore } from '../../stores/user'
 
 // 倒计时定时器
@@ -204,6 +205,7 @@ const loadOrders = async () => {
       console.log(`订单${index + 1}完整数据:`, order)
     })
     
+    // 先处理订单基本信息
     orderList.value = orders.map((order: any) => ({
       ...order,
       serviceTitle: order.serviceName || order.service?.title || order.serviceTitle || '未知服务',
@@ -212,6 +214,24 @@ const loadOrders = async () => {
       createTime: order.createTime || order.createdAt,
       isEvaluated: order.isEvaluated || 0
     }))
+    
+    // 为每个订单获取服务详情，获取真实图片
+    for (let i = 0; i < orderList.value.length; i++) {
+      const order = orderList.value[i]
+      if (order.serviceId) {
+        try {
+          const serviceData = await serviceApi.getServiceDetail(order.serviceId.toString()) as any
+          if (serviceData && serviceData.data) {
+            const serviceInfo = serviceData.data.data || serviceData.data
+            if (serviceInfo && serviceInfo.coverImage) {
+              order.serviceImage = serviceInfo.coverImage
+            }
+          }
+        } catch (error) {
+          console.error(`获取服务详情失败，serviceId: ${order.serviceId}`, error)
+        }
+      }
+    }
     
     console.log('处理后的订单列表:', orderList.value)
     total.value = orders.length

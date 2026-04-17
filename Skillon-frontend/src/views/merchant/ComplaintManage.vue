@@ -41,7 +41,7 @@
         <el-table-column prop="id" label="投诉编号" width="180" />
         <el-table-column prop="serviceName" label="服务名称" min-width="200" />
         <el-table-column prop="customerName" label="客户名称" width="120" />
-        <el-table-column prop="complaintReason" label="投诉原因" min-width="300" />
+        <el-table-column prop="complaintReason" label="投诉原因" min-width="150" />
         <el-table-column prop="status" label="投诉状态" width="100">
           <template #default="scope">
             <el-tag :type="getStatusType(scope.row.status)">
@@ -88,6 +88,57 @@
         />
       </div>
     </el-card>
+
+    <!-- 投诉详情对话框 -->
+    <el-dialog v-model="detailDialogVisible" title="投诉详情" width="600px">
+      <div v-loading="loadingDetail" class="complaint-detail">
+        <el-descriptions :column="1" border>
+          <el-descriptions-item label="投诉编号">
+            {{ currentComplaint.id }}
+          </el-descriptions-item>
+          <el-descriptions-item label="服务名称">
+            {{ currentComplaint.serviceName }}
+          </el-descriptions-item>
+          <el-descriptions-item label="客户名称">
+            {{ currentComplaint.customerName }}
+          </el-descriptions-item>
+          <el-descriptions-item label="投诉原因">
+            {{ currentComplaint.complaintReason }}
+          </el-descriptions-item>
+          <el-descriptions-item label="投诉状态">
+            <el-tag :type="getStatusType(currentComplaint.status)">
+              {{ getStatusText(currentComplaint.status) }}
+            </el-tag>
+          </el-descriptions-item>
+          <el-descriptions-item label="处理备注" v-if="currentComplaint.processingNotes">
+            {{ currentComplaint.processingNotes }}
+          </el-descriptions-item>
+          <el-descriptions-item label="投诉图片" v-if="currentComplaint.evidence && currentComplaint.evidence.length > 0">
+            <div class="complaint-images">
+              <el-image
+                v-for="(image, index) in currentComplaint.evidence"
+                :key="index"
+                :src="image.startsWith('http') ? image : `/api${image}`"
+                fit="cover"
+                class="complaint-image"
+                :preview-src-list="currentComplaint.evidence.map(img => img.startsWith('http') ? img : `/api${img}`)"
+              />
+            </div>
+          </el-descriptions-item>
+          <el-descriptions-item label="投诉时间">
+            {{ currentComplaint.createdAt }}
+          </el-descriptions-item>
+          <el-descriptions-item label="处理时间" v-if="currentComplaint.updatedAt">
+            {{ currentComplaint.updatedAt }}
+          </el-descriptions-item>
+        </el-descriptions>
+      </div>
+      <template #footer>
+        <span class="dialog-footer">
+          <el-button @click="detailDialogVisible = false">关闭</el-button>
+        </span>
+      </template>
+    </el-dialog>
   </div>
 </template>
 
@@ -98,6 +149,8 @@ import { ElMessage, ElMessageBox } from 'element-plus'
 import { complaintApi } from '../../api/complaint'
 import { merchantApi } from '../../api/merchant'
 import { userApi } from '../../api/user'
+import { orderApi } from '../../api/order'
+import { serviceApi } from '../../api/service'
 
 
 // 搜索和筛选
@@ -112,6 +165,31 @@ const totalComplaints = ref(0)
 
 // 投诉数据
 const complaints = ref<any[]>([])
+
+// 投诉详情相关
+const detailDialogVisible = ref(false)
+const loadingDetail = ref(false)
+const currentComplaint = ref<{
+  id: string
+  serviceName: string
+  customerName: string
+  complaintReason: string
+  status: string
+  processingNotes: string
+  evidence: string[]
+  createdAt: string
+  updatedAt: string
+}>({
+  id: '',
+  serviceName: '',
+  customerName: '',
+  complaintReason: '',
+  status: '',
+  processingNotes: '',
+  evidence: [],
+  createdAt: '',
+  updatedAt: ''
+})
 
 // 加载投诉数据
 const loadComplaints = async () => {
@@ -161,11 +239,27 @@ const loadComplaints = async () => {
       // 获取服务名称
       if (complaint.orderId) {
         try {
-          // 这里需要一个获取订单详情的API，暂时使用服务API作为示例
-          // 实际应该调用订单API获取订单详情，然后从订单中获取服务ID和服务名称
-          serviceName = '服务名称'
+          // 调用订单API获取订单详情，然后从订单中获取服务ID和服务名称
+          const orderResponse = await orderApi.getOrderDetail(complaint.orderId.toString()) as any
+          const orderData = orderResponse.data?.data || orderResponse.data
+          if (orderData) {
+            // 如果订单中有serviceName就直接使用
+            serviceName = orderData.serviceName || orderData.service?.title || '未知服务'
+            // 如果订单中没有服务名称但有serviceId，可以尝试获取服务详情
+            if (!serviceName || serviceName === '未知服务') {
+              const serviceId = orderData.serviceId || orderData.service?.id
+              if (serviceId) {
+                const serviceResponse = await serviceApi.getServiceDetail(serviceId.toString()) as any
+                const serviceData = serviceResponse.data?.data || serviceResponse.data
+                if (serviceData && serviceData.title) {
+                  serviceName = serviceData.title
+                }
+              }
+            }
+          }
         } catch (err) {
           console.error('获取服务信息失败:', err)
+          serviceName = '未知服务'
         }
       }
       
@@ -191,12 +285,26 @@ const loadComplaints = async () => {
         default: status = 'pending'
       }
       
+      // 处理证据图片
+      let evidence = []
+      if (complaint.evidence) {
+        if (typeof complaint.evidence === 'string') {
+          // 如果是字符串，按逗号分割
+          evidence = complaint.evidence.split(',').filter((item: string) => item.trim())
+        } else if (Array.isArray(complaint.evidence)) {
+          // 如果是数组，直接使用
+          evidence = complaint.evidence
+        }
+      }
+      
       return {
         id: complaint.id,
         serviceName: serviceName,
         customerName: customerName,
         complaintReason: complaint.content || '暂无投诉原因',
         status: status,
+        processingNotes: complaint.processingNotes || '',
+        evidence: evidence,
         createdAt: complaint.createTime || '',
         updatedAt: complaint.updateTime || ''
       }
@@ -266,7 +374,24 @@ const searchComplaints = () => {
 // 查看投诉详情
 const viewComplaintDetail = (id: number) => {
   console.log('查看投诉详情:', id)
-  ElMessage.success('查看投诉详情功能开发中')
+  // 找到对应的投诉数据
+  const complaint = complaints.value.find(item => item.id === id)
+  if (complaint) {
+    currentComplaint.value = {
+      id: complaint.id,
+      serviceName: complaint.serviceName,
+      customerName: complaint.customerName,
+      complaintReason: complaint.complaintReason,
+      status: complaint.status,
+      processingNotes: complaint.processingNotes || '',
+      evidence: complaint.evidence || [],
+      createdAt: complaint.createdAt,
+      updatedAt: complaint.updatedAt || ''
+    }
+    detailDialogVisible.value = true
+  } else {
+    ElMessage.error('未找到投诉信息')
+  }
 }
 
 // 处理投诉
@@ -393,5 +518,26 @@ onMounted(() => {
   .status-select {
     width: 100%;
   }
+}
+
+/* 投诉图片样式 */
+.complaint-images {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 10px;
+}
+
+.complaint-image {
+  width: 100px;
+  height: 100px;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: all 0.3s ease;
+}
+
+.complaint-image:hover {
+  transform: scale(1.05);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
 }
 </style>

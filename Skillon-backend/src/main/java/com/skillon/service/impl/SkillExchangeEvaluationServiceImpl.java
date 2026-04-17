@@ -8,6 +8,7 @@ import com.skillon.service.SkillExchangeEvaluationService;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
+import java.util.List;
 
 @Service
 public class SkillExchangeEvaluationServiceImpl extends ServiceImpl<SkillExchangeEvaluationMapper, SkillExchangeEvaluation> implements SkillExchangeEvaluationService {
@@ -30,5 +31,21 @@ public class SkillExchangeEvaluationServiceImpl extends ServiceImpl<SkillExchang
                 .eq(SkillExchangeEvaluation::getSkillExchangeId, skillExchangeId)
                 .eq(SkillExchangeEvaluation::getEvaluatorId, evaluatorId)
         ) > 0;
+    }
+
+    @Override
+    public List<SkillExchangeEvaluation> getByEvaluatorId(Long evaluatorId) {
+        return list(new LambdaQueryWrapper<SkillExchangeEvaluation>()
+                .eq(SkillExchangeEvaluation::getEvaluatorId, evaluatorId)
+                .orderByDesc(SkillExchangeEvaluation::getCreateTime)
+        );
+    }
+
+    @Override
+    public List<SkillExchangeEvaluation> getByEvaluateeId(Long evaluateeId) {
+        return list(new LambdaQueryWrapper<SkillExchangeEvaluation>()
+                .eq(SkillExchangeEvaluation::getEvaluateeId, evaluateeId)
+                .orderByDesc(SkillExchangeEvaluation::getCreateTime)
+        );
     }
 }

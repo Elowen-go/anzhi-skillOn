@@ -1,13 +1,13 @@
 package com.skillon.controller;
 
-import com.skillon.entity.Evaluation;
-import com.skillon.entity.Response;
-import com.skillon.service.EvaluationService;
+import com.skillon.entity.*;
+import com.skillon.service.*;
 import org.springframework.web.bind.annotation.*;
 
 import jakarta.annotation.Resource;
-import java.util.List;
-import java.util.Map;
+import java.time.format.DateTimeFormatter;
+import java.util.*;
+import java.util.stream.Collectors;
 
 @RestController
 @RequestMapping("/api/evaluations")
@@ -15,6 +15,18 @@ public class EvaluationController {
 
     @Resource
     private EvaluationService evaluationService;
+    
+    @Resource
+    private SkillExchangeEvaluationService skillExchangeEvaluationService;
+    
+    @Resource
+    private SkillExchangeService skillExchangeService;
+    
+    @Resource
+    private ServiceService serviceService;
+    
+    @Resource
+    private UserService userService;
 
     /**
      * 创建评价
@@ -91,5 +103,79 @@ public class EvaluationController {
     @GetMapping("/merchant/{merchantId}/keywords")
     public Response<List<String>> getEvaluationKeywords(@PathVariable Long merchantId, @RequestParam int limit) {
         return Response.success(evaluationService.getEvaluationKeywords(merchantId, limit));
+    }
+    
+    /**
+     * 获取用户的评价列表（包含订单评价和技能交换评价）
+     * @param userId 用户ID
+     * @return 评价列表
+     */
+    @GetMapping("/user/{userId}")
+    public Response<Map<String, Object>> getUserEvaluations(@PathVariable Long userId) {
+        Map<String, Object> result = new HashMap<>();
+        DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
+        
+        // 获取订单评价
+        List<Evaluation> orderEvaluations = evaluationService.getByUserId(userId);
+        List<Map<String, Object>> orderEvaluationList = new ArrayList<>();
+        for (Evaluation evaluation : orderEvaluations) {
+            Map<String, Object> evalMap = new HashMap<>();
+            evalMap.put("id", evaluation.getId());
+            evalMap.put("type", "order");
+            evalMap.put("orderId", evaluation.getOrderId());
+            evalMap.put("serviceId", evaluation.getServiceId());
+            
+            // 获取服务名称
+            ServiceEntity service = serviceService.getById(evaluation.getServiceId());
+            if (service != null) {
+                evalMap.put("serviceTitle", service.getTitle());
+            } else {
+                evalMap.put("serviceTitle", "未知服务");
+            }
+            
+            evalMap.put("rating", evaluation.getRating());
+            evalMap.put("comment", evaluation.getContent());
+            evalMap.put("merchantReply", evaluation.getMerchantReply());
+            evalMap.put("replyTime", evaluation.getReplyTime() != null ? evaluation.getReplyTime().format(formatter) : null);
+            evalMap.put("createTime", evaluation.getCreateTime() != null ? evaluation.getCreateTime().format(formatter) : null);
+            orderEvaluationList.add(evalMap);
+        }
+        
+        // 获取技能交换评价
+        List<SkillExchangeEvaluation> skillEvaluations = skillExchangeEvaluationService.getByEvaluatorId(userId);
+        List<Map<String, Object>> skillEvaluationList = new ArrayList<>();
+        for (SkillExchangeEvaluation evaluation : skillEvaluations) {
+            Map<String, Object> evalMap = new HashMap<>();
+            evalMap.put("id", evaluation.getId());
+            evalMap.put("type", "skill");
+            evalMap.put("skillExchangeId", evaluation.getSkillExchangeId());
+            evalMap.put("evaluatorId", evaluation.getEvaluatorId());
+            evalMap.put("evaluateeId", evaluation.getEvaluateeId());
+            
+            // 获取技能交换标题
+            SkillExchange skillExchange = skillExchangeService.getById(evaluation.getSkillExchangeId());
+            if (skillExchange != null) {
+                evalMap.put("skillTitle", skillExchange.getTitle());
+            } else {
+                evalMap.put("skillTitle", "未知技能");
+            }
+            
+            // 获取被评价人名称
+            User evaluatee = userService.getById(evaluation.getEvaluateeId());
+            if (evaluatee != null) {
+                evalMap.put("evaluateeName", evaluatee.getNickname() != null ? evaluatee.getNickname() : evaluatee.getUsername());
+            } else {
+                evalMap.put("evaluateeName", "未知用户");
+            }
+            
+            evalMap.put("rating", evaluation.getRating());
+            evalMap.put("comment", evaluation.getComment());
+            evalMap.put("createTime", evaluation.getCreateTime() != null ? evaluation.getCreateTime().format(formatter) : null);
+            skillEvaluationList.add(evalMap);
+        }
+        
+        result.put("orderEvaluations", orderEvaluationList);
+        result.put("skillEvaluations", skillEvaluationList);
+        return Response.success(result);
     }
 }

@@ -403,12 +403,85 @@
         <!-- 我的评价 -->
         <div v-if="activeNav === 'evaluations'" class="content-section">
           <h3 class="section-title">我的评价</h3>
-          <div class="empty-state">
-            <el-empty description="暂无评价" />
-            <el-button type="primary" @click="navigateTo('/user/evaluations')">
-              <el-icon><View /></el-icon>
-              查看全部评价
-            </el-button>
+          <el-tabs v-model="activeEvaluationTab" class="evaluation-tabs">
+            <el-tab-pane label="订单评价" name="order"></el-tab-pane>
+            <el-tab-pane label="技能交换评价" name="skill"></el-tab-pane>
+          </el-tabs>
+          
+          <!-- 订单评价列表 -->
+          <div v-if="activeEvaluationTab === 'order'" class="evaluations-list">
+            <div v-loading="loadingEvaluations">
+              <div v-if="orderEvaluations.length === 0" class="empty-state">
+                <el-empty description="暂无订单评价" />
+              </div>
+              <div v-else>
+                <el-card
+                  v-for="evaluation in orderEvaluations"
+                  :key="evaluation.id"
+                  class="evaluation-card"
+                  :body-style="{ padding: '20px' }"
+                >
+                  <div class="evaluation-content">
+                    <div class="evaluation-header">
+                      <div class="evaluation-service">
+                        <h4 class="service-title">{{ evaluation.serviceTitle }}</h4>
+                        <span class="evaluation-type">订单评价</span>
+                      </div>
+                      <div class="evaluation-rating">
+                        <el-rate :model-value="evaluation.rating" disabled show-score />
+                      </div>
+                    </div>
+                    <p class="evaluation-comment">{{ evaluation.comment }}</p>
+                    <div v-if="evaluation.merchantReply" class="merchant-reply">
+                      <div class="reply-header">
+                        <span class="reply-label">商家回复</span>
+                        <span class="reply-time">{{ evaluation.replyTime }}</span>
+                      </div>
+                      <p class="reply-content">{{ evaluation.merchantReply }}</p>
+                    </div>
+                    <div class="evaluation-footer">
+                      <span class="evaluation-time">{{ evaluation.createTime }}</span>
+                    </div>
+                  </div>
+                </el-card>
+              </div>
+            </div>
+          </div>
+          
+          <!-- 技能交换评价列表 -->
+          <div v-if="activeEvaluationTab === 'skill'" class="evaluations-list">
+            <div v-loading="loadingEvaluations">
+              <div v-if="skillEvaluations.length === 0" class="empty-state">
+                <el-empty description="暂无技能交换评价" />
+              </div>
+              <div v-else>
+                <el-card
+                  v-for="evaluation in skillEvaluations"
+                  :key="evaluation.id"
+                  class="evaluation-card"
+                  :body-style="{ padding: '20px' }"
+                >
+                  <div class="evaluation-content">
+                    <div class="evaluation-header">
+                      <div class="evaluation-service">
+                        <h4 class="service-title">{{ evaluation.skillTitle }}</h4>
+                        <span class="evaluation-type skill-type">技能交换评价</span>
+                      </div>
+                      <div class="evaluation-rating">
+                        <el-rate :model-value="evaluation.rating" disabled show-score />
+                      </div>
+                    </div>
+                    <div class="evaluatee-info">
+                      <span>评价对象：{{ evaluation.evaluateeName }}</span>
+                    </div>
+                    <p class="evaluation-comment">{{ evaluation.comment }}</p>
+                    <div class="evaluation-footer">
+                      <span class="evaluation-time">{{ evaluation.createTime }}</span>
+                    </div>
+                  </div>
+                </el-card>
+              </div>
+            </div>
           </div>
         </div>
 
@@ -554,6 +627,7 @@ import { serviceApi } from '../../api/service'
 import { skillExchangeApi } from '../../api/skillexchange'
 import { orderApi } from '../../api/order'
 import { collectionApi } from '../../api/collection'
+import { evaluationApi } from '../../api/evaluation'
 import { useUserStore } from '../../stores/user'
 import request from '../../api/request'
 
@@ -606,6 +680,32 @@ interface Favorite {
   createTime: string
 }
 
+interface OrderEvaluation {
+  id: string
+  type: string
+  orderId: string
+  serviceId: string
+  serviceTitle: string
+  rating: number
+  comment: string
+  merchantReply?: string
+  replyTime?: string
+  createTime: string
+}
+
+interface SkillEvaluation {
+  id: string
+  type: string
+  skillExchangeId: string
+  evaluatorId: string
+  evaluateeId: string
+  skillTitle: string
+  evaluateeName: string
+  rating: number
+  comment: string
+  createTime: string
+}
+
 interface User {
   id: number
   username: string
@@ -634,6 +734,12 @@ interface User {
 
 // 激活的导航项
 const activeNav = ref('skills')
+
+// 评价相关
+const activeEvaluationTab = ref('order')
+const orderEvaluations = ref<OrderEvaluation[]>([])
+const skillEvaluations = ref<SkillEvaluation[]>([])
+const loadingEvaluations = ref(false)
 
 // 用户数据
 const user = ref<User>({
@@ -725,6 +831,29 @@ const getRemainingTime = (applyCompleteTime: string) => {
     return `剩余 ${hours} 小时 ${minutes} 分钟`
   } else {
     return `剩余 ${minutes} 分钟`
+  }
+}
+
+// 加载评价数据
+const loadEvaluations = async () => {
+  try {
+    loadingEvaluations.value = true
+    const userId = userStore.userId
+    if (!userId) {
+      return
+    }
+    
+    const response = await evaluationApi.getUserEvaluations(String(userId)) as any
+    const data = response.data.data || response.data
+    
+    if (data) {
+      orderEvaluations.value = data.orderEvaluations || []
+      skillEvaluations.value = data.skillEvaluations || []
+    }
+  } catch (err) {
+    console.error('加载评价数据失败:', err)
+  } finally {
+    loadingEvaluations.value = false
   }
 }
 
@@ -973,12 +1102,25 @@ const loadUserData = async () => {
       } catch (err) {
         console.error('获取我的技能交换申请失败:', err)
       }
+      
+      // 加载评价数据
+      await loadEvaluations()
     }
   } catch (err) {
     console.error('加载用户数据失败:', err)
     ElMessage.error('加载用户数据失败，请稍后重试')
   }
 }
+
+// 监听导航变化，切换到评价时加载数据
+watch(
+  () => activeNav.value,
+  (newValue) => {
+    if (newValue === 'evaluations') {
+      loadEvaluations()
+    }
+  }
+)
 
 // 编辑个人资料
 const editProfile = () => {
@@ -2358,6 +2500,125 @@ watch(
   margin-top: 20px;
   padding-top: 20px;
   border-top: 1px solid var(--el-border-color);
+}
+
+/* 评价相关样式 */
+.evaluation-tabs {
+  margin-bottom: 20px;
+}
+
+.evaluations-list {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.evaluation-card {
+  transition: all 0.3s ease;
+}
+
+.evaluation-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 10px 20px rgba(0, 0, 0, 0.1);
+}
+
+.evaluation-content {
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+}
+
+.evaluation-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 15px;
+}
+
+.evaluation-service {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 1;
+  min-width: 200px;
+}
+
+.evaluation-service .service-title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--el-text-color-primary);
+}
+
+.evaluation-type {
+  padding: 2px 8px;
+  background-color: var(--el-color-primary-light-9);
+  color: var(--el-color-primary);
+  border-radius: 4px;
+  font-size: 12px;
+}
+
+.evaluation-type.skill-type {
+  background-color: var(--el-color-success-light-9);
+  color: var(--el-color-success);
+}
+
+.evaluation-rating {
+  flex-shrink: 0;
+}
+
+.evaluatee-info {
+  font-size: 14px;
+  color: var(--el-text-color-secondary);
+}
+
+.evaluation-comment {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--el-text-color-primary);
+}
+
+.merchant-reply {
+  padding: 15px;
+  background-color: var(--el-bg-color-page);
+  border-radius: 8px;
+}
+
+.reply-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
+}
+
+.reply-label {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--el-color-primary);
+}
+
+.reply-time {
+  font-size: 12px;
+  color: var(--el-text-color-secondary);
+}
+
+.reply-content {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--el-text-color-primary);
+}
+
+.evaluation-footer {
+  padding-top: 10px;
+  border-top: 1px solid var(--el-border-color-lighter);
+}
+
+.evaluation-time {
+  font-size: 12px;
+  color: var(--el-text-color-secondary);
 }
 
 /* 响应式设计 */

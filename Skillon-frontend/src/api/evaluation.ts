@@ -40,5 +40,10 @@ export const evaluationApi = {
   // 获取评价关键词
   getEvaluationKeywords: async (merchantId: string, limit: number) => {
     return request.get(`/api/evaluations/merchant/${merchantId}/keywords`, { params: { limit } })
+  },
+  
+  // 获取用户的评价列表（包含订单评价和技能交换评价）
+  getUserEvaluations: async (userId: string) => {
+    return request.get(`/api/evaluations/user/${userId}`)
   }
 }

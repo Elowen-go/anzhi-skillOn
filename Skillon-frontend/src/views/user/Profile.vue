@@ -373,12 +373,26 @@
                     <p class="service-price">¥{{ order.price }}</p>
                   </div>
                 </div>
-                <div v-if="order.status === 5 && order.applyCompleteTime" class="order-status-description">
+                <div v-if="order.status === 0" class="order-status-description">
+                  <el-icon><InfoFilled /></el-icon>
+                  <span>请尽快完成支付，超时订单将自动取消</span>
+                  <span class="countdown" :class="{ 'countdown-warning': getOrderCountdown(order) < 600, 'countdown-danger': getOrderCountdown(order) < 300 }">
+                    ({{ getCountdownText(order) }})
+                  </span>
+                </div>
+                <div v-else-if="order.status === 2" class="order-status-description">
+                  <el-icon><InfoFilled /></el-icon>
+                  <span>商家正在处理您的订单</span>
+                  <span class="countdown" :class="{ 'countdown-warning': getOrderCountdown(order) < 3600, 'countdown-danger': getOrderCountdown(order) < 1800 }">
+                    ({{ getCountdownText(order) }})
+                  </span>
+                </div>
+                <div v-else-if="order.status === 5 && order.applyCompleteTime" class="order-status-description">
                   <el-icon><InfoFilled /></el-icon>
                   <span>商家已申请完成服务，请您验收</span>
                   <span class="countdown">({{ getRemainingTime(order.applyCompleteTime) }})</span>
                 </div>
-                <div v-if="order.status === 6 && order.isEvaluated" class="order-status-description evaluated">
+                <div v-else-if="order.status === 6 && order.isEvaluated" class="order-status-description evaluated">
                   <el-icon><Star /></el-icon>
                   <span>您已评价，感谢您的反馈！</span>
                 </div>
@@ -837,6 +851,48 @@ const getRemainingTime = (applyCompleteTime: string) => {
   } else {
     return `剩余 ${minutes} 分钟`
   }
+}
+
+// 计算订单倒计时（秒）
+const getOrderCountdown = (order: any): number => {
+  if (order.status === 0) {
+    // 待支付订单：30分钟倒计时
+    if (order.createTime) {
+      const createTime = new Date(order.createTime).getTime()
+      const now = Date.now()
+      const elapsed = Math.floor((now - createTime) / 1000)
+      const totalSeconds = 30 * 60 - elapsed
+      return totalSeconds > 0 ? totalSeconds : 0
+    }
+  } else if (order.status === 2) {
+    // 待接单订单：24小时倒计时
+    if (order.paymentTime || order.payTime) {
+      const payTime = new Date(order.paymentTime || order.payTime).getTime()
+      const now = Date.now()
+      const elapsed = Math.floor((now - payTime) / 1000)
+      const totalSeconds = 24 * 60 * 60 - elapsed
+      return totalSeconds > 0 ? totalSeconds : 0
+    }
+  }
+  return 0
+}
+
+// 获取倒计时文本
+const getCountdownText = (order: any): string => {
+  const remaining = getOrderCountdown(order)
+  if (remaining <= 0) {
+    return '已超时'
+  }
+  const hours = Math.floor(remaining / 3600)
+  const minutes = Math.floor((remaining % 3600) / 60)
+  const seconds = remaining % 60
+  return `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`
+}
+
+// 实时更新倒计时
+const updateCountdowns = () => {
+  // 强制更新计算属性
+  user.value.orders = [...user.value.orders]
 }
 
 // 加载评价数据
@@ -1490,7 +1546,7 @@ const getStatusText = (status: number): string => {
 
 // 查看订单详情
 const viewOrderDetail = (id: number) => {
-  router.push(`/user/order-detail/${id}`)
+  router.push(`/user/order/${id}`)
 }
 
 // 联系商家
@@ -1513,9 +1569,9 @@ onMounted(() => {
   countdownTimer = window.setInterval(() => {
     if (activeNav.value === 'orders') {
       // 强制更新视图以刷新倒计时
-      user.value.orders = [...user.value.orders]
+      updateCountdowns()
     }
-  }, 30000) // 每30秒更新一次
+  }, 1000) // 每1秒更新一次
   
   // 打印用户状态，用于调试
   console.log('用户状态:', {

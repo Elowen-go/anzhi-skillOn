@@ -32,6 +32,18 @@
             {{ countdownText }}
           </span>
         </div>
+        <div v-if="order.status === 2" class="order-item countdown-item">
+          <span class="order-label">接单倒计时</span>
+          <span class="countdown-value" :class="{ 'countdown-warning': remainingTime < 3600, 'countdown-danger': remainingTime < 1800 }">
+            {{ countdownText }}
+          </span>
+        </div>
+        <div v-if="order.status === 5 && order.applyCompleteTime" class="order-item countdown-item">
+          <span class="order-label">验收倒计时</span>
+          <span class="countdown-value" :class="{ 'countdown-warning': getRemainingMinutes(order.applyCompleteTime as string) < 120, 'countdown-danger': getRemainingMinutes(order.applyCompleteTime as string) < 60 }">
+            {{ getRemainingTimeText(order.applyCompleteTime as string) }}
+          </span>
+        </div>
       </div>
     </el-card>
 
@@ -217,7 +229,8 @@ const order = ref({
   contactPhone: '',
   serviceAddress: '',
   remark: '',
-  paymentMethod: 0
+  paymentMethod: 0,
+  applyCompleteTime: ''
 })
 
 // 订单完整信息（包含merchantId等）
@@ -244,14 +257,71 @@ const countdownTimer = ref<number | null>(null)
 const remainingTime = ref(30 * 60) // 30分钟
 const countdownText = ref('00:00:00')
 
+// 计算待验收剩余分钟数
+const getRemainingMinutes = (applyCompleteTime: string): number => {
+  if (!applyCompleteTime) return 0
+  const applyTime = new Date(applyCompleteTime).getTime()
+  const now = Date.now()
+  const elapsed = Math.floor((now - applyTime) / 1000)
+  const remaining = 3 * 24 * 60 * 60 - elapsed // 3天
+  return Math.floor(remaining / 60)
+}
+
+// 获取待验收剩余时间文本
+const getRemainingTimeText = (applyCompleteTime: string): string => {
+  if (!applyCompleteTime) return ''
+  const applyTime = new Date(applyCompleteTime)
+  const now = new Date()
+  const threeDays = 3 * 24 * 60 * 60 * 1000 // 3天的毫秒数
+  const deadline = new Date(applyTime.getTime() + threeDays)
+  const diff = deadline.getTime() - now.getTime()
+  
+  if (diff <= 0) {
+    return '即将自动完成'
+  }
+  
+  const days = Math.floor(diff / (24 * 60 * 60 * 1000))
+  const hours = Math.floor((diff % (24 * 60 * 60 * 1000)) / (60 * 60 * 1000))
+  const minutes = Math.floor((diff % (60 * 60 * 1000)) / (60 * 1000))
+  
+  if (days > 0) {
+    return `剩余 ${days} 天 ${hours} 小时`
+  } else if (hours > 0) {
+    return `剩余 ${hours} 小时 ${minutes} 分钟`
+  } else {
+    return `剩余 ${minutes} 分钟`
+  }
+}
+
 // 计算倒计时文本
 const updateCountdown = () => {
   if (order.value.status === 0) {
+    // 待支付订单：30分钟倒计时
     if (order.value.createTime) {
       const createTime = new Date(order.value.createTime).getTime()
       const now = Date.now()
       const elapsed = Math.floor((now - createTime) / 1000)
       const totalSeconds = 30 * 60 - elapsed
+      
+      if (totalSeconds > 0) {
+        remainingTime.value = totalSeconds
+        const hours = Math.floor(totalSeconds / 3600)
+        const minutes = Math.floor((totalSeconds % 3600) / 60)
+        const seconds = totalSeconds % 60
+        countdownText.value = `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`
+      } else {
+        remainingTime.value = 0
+        countdownText.value = '已超时'
+        clearInterval(countdownTimer.value!)
+      }
+    }
+  } else if (order.value.status === 2) {
+    // 待接单订单：24小时倒计时
+    if (order.value.payTime) {
+      const payTime = new Date(order.value.payTime).getTime()
+      const now = Date.now()
+      const elapsed = Math.floor((now - payTime) / 1000)
+      const totalSeconds = 24 * 60 * 60 - elapsed
       
       if (totalSeconds > 0) {
         remainingTime.value = totalSeconds
@@ -319,7 +389,8 @@ const loadOrderDetail = async () => {
       contactPhone: orderInfoData.contactPhone || '',
       serviceAddress: orderInfoData.serviceAddress || '',
       remark: orderInfoData.remark || '',
-      paymentMethod: orderInfoData.paymentMethod || 0
+      paymentMethod: orderInfoData.paymentMethod || 0,
+      applyCompleteTime: orderInfoData.applyCompleteTime || ''
     }
 
     if (orderInfoData.serviceId) {
@@ -337,9 +408,13 @@ const loadOrderDetail = async () => {
     }
 
     // 启动倒计时
-    if (order.value.status === 0) {
+    if (order.value.status === 0 || order.value.status === 2 || order.value.status === 5) {
       updateCountdown()
-      countdownTimer.value = window.setInterval(updateCountdown, 1000)
+      countdownTimer.value = window.setInterval(() => {
+        updateCountdown()
+        // 强制更新视图以刷新待验收倒计时
+        order.value = { ...order.value }
+      }, 1000)
     }
   } catch (error) {
     console.error('加载订单详情失败:', error)

@@ -47,6 +47,12 @@
           <span v-if="order.status === 5 && order.applyCompleteTime" class="countdown">
             ({{ getRemainingTime(order.applyCompleteTime) }})
           </span>
+          <span v-if="order.status === 0" class="countdown" :class="{ 'countdown-warning': getOrderCountdown(order) < 600, 'countdown-danger': getOrderCountdown(order) < 300 }">
+            ({{ getCountdownText(order) }})
+          </span>
+          <span v-if="order.status === 2" class="countdown" :class="{ 'countdown-warning': getOrderCountdown(order) < 3600, 'countdown-danger': getOrderCountdown(order) < 1800 }">
+            ({{ getCountdownText(order) }})
+          </span>
         </div>
         <div class="order-footer">
           <div class="order-actions">
@@ -127,13 +133,16 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted, watch, onUnmounted } from 'vue'
+import { ref, onMounted, onUnmounted, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { InfoFilled } from '@element-plus/icons-vue'
 import { orderApi } from '../../api/order'
 import { evaluationApi } from '../../api/evaluation'
 import { useUserStore } from '../../stores/user'
+
+// 倒计时定时器
+const countdownTimer = ref<number | null>(null)
 
 const router = useRouter()
 const userStore = useUserStore()
@@ -158,8 +167,6 @@ const evaluateDialogVisible = ref(false)
 const currentEvaluateOrder = ref<any>(null)
 const evaluateRating = ref(5)
 const evaluateContent = ref('')
-
-let countdownTimer: number | null = null
 
 // 加载订单列表
 const loadOrders = async () => {
@@ -301,6 +308,48 @@ const getRemainingTime = (applyCompleteTime: string) => {
 const formatTime = (time: string) => {
   if (!time) return ''
   return time.replace('T', ' ')
+}
+
+// 计算订单倒计时（秒）
+const getOrderCountdown = (order: any): number => {
+  if (order.status === 0) {
+    // 待支付订单：30分钟倒计时
+    if (order.createTime) {
+      const createTime = new Date(order.createTime).getTime()
+      const now = Date.now()
+      const elapsed = Math.floor((now - createTime) / 1000)
+      const totalSeconds = 30 * 60 - elapsed
+      return totalSeconds > 0 ? totalSeconds : 0
+    }
+  } else if (order.status === 2) {
+    // 待接单订单：24小时倒计时
+    if (order.paymentTime || order.payTime) {
+      const payTime = new Date(order.paymentTime || order.payTime).getTime()
+      const now = Date.now()
+      const elapsed = Math.floor((now - payTime) / 1000)
+      const totalSeconds = 24 * 60 * 60 - elapsed
+      return totalSeconds > 0 ? totalSeconds : 0
+    }
+  }
+  return 0
+}
+
+// 获取倒计时文本
+const getCountdownText = (order: any): string => {
+  const remaining = getOrderCountdown(order)
+  if (remaining <= 0) {
+    return '已超时'
+  }
+  const hours = Math.floor(remaining / 3600)
+  const minutes = Math.floor((remaining % 3600) / 60)
+  const seconds = remaining % 60
+  return `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`
+}
+
+// 实时更新倒计时
+const updateCountdowns = () => {
+  // 强制更新计算属性
+  orderList.value = [...orderList.value]
 }
 
 // 标签点击
@@ -447,20 +496,15 @@ onMounted(() => {
   userStore.restoreState()
   // 加载订单数据
   loadOrders()
-  console.log('Orders loaded')
-  
-  // 每30秒刷新一次倒计时
-  countdownTimer = window.setInterval(() => {
-    // 强制触发视图更新
-    orderList.value = [...orderList.value]
-  }, 30000)
+  // 启动倒计时更新
+  countdownTimer.value = window.setInterval(updateCountdowns, 1000)
 })
 
 onUnmounted(() => {
-  // 清理定时器
-  if (countdownTimer) {
-    clearInterval(countdownTimer)
-    countdownTimer = null
+  // 清理倒计时定时器
+  if (countdownTimer.value) {
+    clearInterval(countdownTimer.value)
+    countdownTimer.value = null
   }
 })
 
@@ -588,9 +632,19 @@ watch(
 }
 
 .countdown {
-  color: #f56c6c;
+  color: #E6A23C;
   font-weight: 500;
   margin-left: 8px;
+}
+
+.countdown-warning {
+  color: #E6A23C !important;
+  font-weight: bold !important;
+}
+
+.countdown-danger {
+  color: #F56C6C !important;
+  font-weight: bold !important;
 }
 
 .order-footer {

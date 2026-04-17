@@ -14,14 +14,20 @@ public interface OrderService extends IService<Order> {
     boolean payOrder(Long orderId, Integer paymentMethod);
     boolean cancelOrder(Long orderId);
     boolean completeOrder(Long orderId);
-    
+
     // 仪表盘统计方法
     long getTotalOrders(Long merchantId);
     double getTotalRevenue(Long merchantId);
     long getPendingOrders(Long merchantId);
     List<Object> getSalesTrend(Long merchantId, String period); // period: day, week, month
     List<Object> getTopServices(Long merchantId, int limit);
-    
+
     // 自动完成超时订单
     void autoCompleteOverdueOrders();
+
+    // 取消超时未支付订单（30分钟）
+    void cancelUnpaidOrders();
+
+    // 取消超时未接单订单（24小时）
+    void cancelUnacceptedOrders();
 }

@@ -11,7 +11,7 @@
  Target Server Version : 80040 (8.0.40)
  File Encoding         : 65001
 
- Date: 17/04/2026 20:10:27
+ Date: 17/04/2026 21:10:40
 */
 
 SET NAMES utf8mb4;
@@ -321,6 +321,25 @@ CREATE TABLE `merchant`  (
 INSERT INTO `merchant` VALUES (1, 2, '艺术工作室', '张三', '13800138001', 'merchant1@skillon.com', 'license1.jpg', '专业的艺术设计工作室，提供平面设计、UI设计等服务', 1, 0, '2026-04-12 17:40:38', '2026-04-12 17:40:38', NULL, NULL, NULL, NULL);
 
 -- ----------------------------
+-- Table structure for merchant_balance
+-- ----------------------------
+DROP TABLE IF EXISTS `merchant_balance`;
+CREATE TABLE `merchant_balance`  (
+  `id` bigint NOT NULL AUTO_INCREMENT COMMENT '余额ID',
+  `merchant_id` bigint NOT NULL COMMENT '商家ID',
+  `balance` decimal(10, 2) NOT NULL DEFAULT 0.00 COMMENT '当前余额',
+  `frozen_amount` decimal(10, 2) NOT NULL DEFAULT 0.00 COMMENT '冻结金额',
+  `last_update_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '最后更新时间',
+  PRIMARY KEY (`id`) USING BTREE,
+  UNIQUE INDEX `merchant_id`(`merchant_id` ASC) USING BTREE,
+  CONSTRAINT `merchant_balance_ibfk_1` FOREIGN KEY (`merchant_id`) REFERENCES `merchant` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT
+) ENGINE = InnoDB CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '商家余额表' ROW_FORMAT = Dynamic;
+
+-- ----------------------------
+-- Records of merchant_balance
+-- ----------------------------
+
+-- ----------------------------
 -- Table structure for message
 -- ----------------------------
 DROP TABLE IF EXISTS `message`;
@@ -494,8 +513,8 @@ CREATE TABLE `service`  (
 -- ----------------------------
 -- Records of service
 -- ----------------------------
-INSERT INTO `service` VALUES (1, 1, '平面设计服务', 7, '设计,平面', 200.00, 2, '专业的平面设计服务，包括海报、名片、宣传册等', 'http://localhost:8080/api/files/ebc28507-d892-442a-9ec0-4f4f99705e3d.jpg', 'http://localhost:8080/api/files/68154855-f81c-4876-b324-01047dc9c57e.jpg', 1, 2334, 2, 0.00, 0, '2026-04-12 17:40:38', '2026-04-17 18:37:01', 93, 1);
-INSERT INTO `service` VALUES (2, 1, 'UI设计服务', 8, '设计,UI', 500.00, 3, '专业的UI设计服务，包括APP界面、网站界面等', 'cover2.jpg', NULL, 1, 844, 1, 0.00, 0, '2026-04-12 17:40:38', '2026-04-12 17:40:38', NULL, 0);
+INSERT INTO `service` VALUES (1, 1, '平面设计服务', 7, '设计,平面', 200.00, 2, '专业的平面设计服务，包括海报、名片、宣传册等', 'http://localhost:8080/api/files/ebc28507-d892-442a-9ec0-4f4f99705e3d.jpg', 'http://localhost:8080/api/files/68154855-f81c-4876-b324-01047dc9c57e.jpg', 1, 2341, 2, 0.00, 0, '2026-04-12 17:40:38', '2026-04-17 18:37:01', 93, 1);
+INSERT INTO `service` VALUES (2, 1, 'UI设计服务', 8, '设计,UI', 500.00, 3, '专业的UI设计服务，包括APP界面、网站界面等', 'cover2.jpg', NULL, 1, 847, 1, 0.00, 0, '2026-04-12 17:40:38', '2026-04-12 17:40:38', NULL, 0);
 INSERT INTO `service` VALUES (10, 1, '33', 10, '1', 0.01, 2, '1', NULL, NULL, 0, 5, 0, 0.00, 0, '2026-04-13 15:40:26', '2026-04-16 09:40:58', NULL, 0);
 
 -- ----------------------------
@@ -682,5 +701,29 @@ CREATE TABLE `user_credit`  (
 -- ----------------------------
 INSERT INTO `user_credit` VALUES (2044447459559137282, 3, 55, 1, '2026-04-16 00:07:13', '2026-04-16 08:45:55');
 INSERT INTO `user_credit` VALUES (2044447861209862146, 4, 55, 1, '2026-04-16 00:08:49', '2026-04-16 08:45:55');
+
+-- ----------------------------
+-- Table structure for withdrawal_apply
+-- ----------------------------
+DROP TABLE IF EXISTS `withdrawal_apply`;
+CREATE TABLE `withdrawal_apply`  (
+  `id` bigint NOT NULL AUTO_INCREMENT COMMENT '提现申请ID',
+  `merchant_id` bigint NOT NULL COMMENT '商家ID',
+  `amount` decimal(10, 2) NOT NULL COMMENT '提现金额',
+  `bank_name` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '银行名称',
+  `bank_account` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '银行账号',
+  `account_name` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '账户名称',
+  `status` int NOT NULL DEFAULT 0 COMMENT '状态：0-待处理，1-已通过，2-已拒绝',
+  `processing_notes` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '处理备注',
+  `create_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `update_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  PRIMARY KEY (`id`) USING BTREE,
+  INDEX `merchant_id`(`merchant_id` ASC) USING BTREE,
+  CONSTRAINT `withdrawal_apply_ibfk_1` FOREIGN KEY (`merchant_id`) REFERENCES `merchant` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT
+) ENGINE = InnoDB CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '提现申请表' ROW_FORMAT = Dynamic;
+
+-- ----------------------------
+-- Records of withdrawal_apply
+-- ----------------------------
 
 SET FOREIGN_KEY_CHECKS = 1;

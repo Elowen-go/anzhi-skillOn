@@ -46,7 +46,7 @@
           <el-radio label="year">年</el-radio>
         </el-radio-group>
         <div class="mt-4" style="height: 300px;">
-          <el-chart :option="chartOption" />
+          <div ref="chartRef" style="width: 100%; height: 100%;"></div>
         </div>
       </div>
     </el-card>
@@ -116,6 +116,15 @@
           <el-input-number v-model="withdrawalForm.amount" :min="10" :max="balance" :step="10" placeholder="请输入提现金额" />
           <div class="mt-2 text-gray-500">当前余额：¥{{ balance }}</div>
         </el-form-item>
+        <el-form-item label="银行名称">
+          <el-input v-model="withdrawalForm.bankName" placeholder="请输入银行名称" />
+        </el-form-item>
+        <el-form-item label="银行账号">
+          <el-input v-model="withdrawalForm.bankAccount" placeholder="请输入银行账号" />
+        </el-form-item>
+        <el-form-item label="账户名称">
+          <el-input v-model="withdrawalForm.accountName" placeholder="请输入账户名称" />
+        </el-form-item>
         <el-form-item label="备注">
           <el-input v-model="withdrawalForm.remark" type="textarea" placeholder="请输入备注" />
         </el-form-item>
@@ -131,10 +140,16 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted, computed } from 'vue';
+import { ref, onMounted, computed, watch } from 'vue';
 import { Plus } from '@element-plus/icons-vue';
+import * as echarts from 'echarts';
 import financeApi from '../../api/finance';
+import { withdrawalApi } from '../../api/withdrawal';
 import { ElMessage } from 'element-plus';
+
+// 图表实例
+const chartRef = ref<HTMLElement | null>(null);
+let chartInstance: echarts.ECharts | null = null;
 
 // 类型定义
 interface FinanceStats {
@@ -176,6 +191,9 @@ const pagination = ref({
 const withdrawalDialogVisible = ref(false);
 const withdrawalForm = ref({
   amount: 0,
+  bankName: '',
+  bankAccount: '',
+  accountName: '',
   remark: ''
 });
 
@@ -230,18 +248,42 @@ const getMerchantBalance = async () => {
   try {
     const merchantId = 1; // 这里应该从用户信息中获取
     const response = await financeApi.getMerchantBalance(merchantId) as any;
-    balance.value = response.data?.data || 0;
+    balance.value = response.data || 0;
   } catch (error) {
     ElMessage.error('获取余额失败');
     console.error('获取余额失败:', error);
   }
 };
 
+// 初始化图表
+const initChart = () => {
+  if (chartRef.value) {
+    chartInstance = echarts.init(chartRef.value);
+    updateChart();
+  }
+};
+
+// 更新图表
+const updateChart = () => {
+  if (chartInstance) {
+    chartInstance.setOption(chartOption.value);
+  }
+};
+
+// 监听stats变化，更新图表
+watch(
+  () => stats.value,
+  () => {
+    updateChart();
+  },
+  { deep: true }
+);
+
 const getFinanceStats = async () => {
   try {
     const merchantId = 1; // 这里应该从用户信息中获取
     const response = await financeApi.getFinanceStats(merchantId, period.value) as any;
-    stats.value = response.data?.data || {};
+    stats.value = response.data || {};
   } catch (error) {
     ElMessage.error('获取财务统计失败');
     console.error('获取财务统计失败:', error);
@@ -258,8 +300,8 @@ const getFinanceRecords = async () => {
       filter.value.type,
       filter.value.status
     ) as any;
-    records.value = response.data?.data || [];
-    total.value = response.data?.data?.length || 0;
+    records.value = response.data || [];
+    total.value = response.data?.length || 0;
   } catch (error) {
     ElMessage.error('获取财务记录失败');
     console.error('获取财务记录失败:', error);
@@ -279,6 +321,9 @@ const handleCurrentChange = (current: number) => {
 const handleWithdrawal = () => {
   withdrawalForm.value = {
     amount: 0,
+    bankName: '',
+    bankAccount: '',
+    accountName: '',
     remark: ''
   };
   withdrawalDialogVisible.value = true;
@@ -295,9 +340,31 @@ const submitWithdrawal = async () => {
     return;
   }
   
+  if (!withdrawalForm.value.bankName) {
+    ElMessage.warning('请输入银行名称');
+    return;
+  }
+  
+  if (!withdrawalForm.value.bankAccount) {
+    ElMessage.warning('请输入银行账号');
+    return;
+  }
+  
+  if (!withdrawalForm.value.accountName) {
+    ElMessage.warning('请输入账户名称');
+    return;
+  }
+  
   try {
     const merchantId = 1; // 这里应该从用户信息中获取
-    await financeApi.createWithdrawal(merchantId, withdrawalForm.value.amount, withdrawalForm.value.remark);
+    await withdrawalApi.submitWithdrawalApply({
+      merchantId,
+      amount: withdrawalForm.value.amount,
+      bankName: withdrawalForm.value.bankName,
+      bankAccount: withdrawalForm.value.bankAccount,
+      accountName: withdrawalForm.value.accountName,
+      processingNotes: withdrawalForm.value.remark
+    });
     ElMessage.success('提现申请提交成功');
     withdrawalDialogVisible.value = false;
     getMerchantBalance();
@@ -349,6 +416,10 @@ onMounted(() => {
   getMerchantBalance();
   getFinanceStats();
   getFinanceRecords();
+  // 初始化图表
+  setTimeout(() => {
+    initChart();
+  }, 100);
 });
 </script>
 

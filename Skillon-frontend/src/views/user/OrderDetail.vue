@@ -1,7 +1,7 @@
 <template>
   <div class="order-detail">
     <h1 class="page-title">订单详情</h1>
-    
+
     <el-card class="order-card">
       <template #header>
         <div class="card-header">
@@ -26,9 +26,15 @@
           <span class="order-label">服务时间</span>
           <span class="order-value">{{ order.serviceTime ? formatTime(order.serviceTime) : '未设置' }}</span>
         </div>
+        <div v-if="order.status === 0" class="order-item countdown-item">
+          <span class="order-label">支付倒计时</span>
+          <span class="countdown-value" :class="{ 'countdown-warning': remainingTime < 600, 'countdown-danger': remainingTime < 300 }">
+            {{ countdownText }}
+          </span>
+        </div>
       </div>
     </el-card>
-    
+
     <el-card class="service-card">
       <template #header>
         <div class="card-header">
@@ -43,7 +49,7 @@
         </div>
       </div>
     </el-card>
-    
+
     <el-card class="contact-card">
       <template #header>
         <div class="card-header">
@@ -69,7 +75,7 @@
         </div>
       </div>
     </el-card>
-    
+
     <el-card class="payment-card">
       <template #header>
         <div class="card-header">
@@ -95,12 +101,13 @@
         </div>
       </div>
     </el-card>
-    
+
     <div class="action-buttons">
       <el-button size="large" @click="handleBack">返回</el-button>
       <el-button type="primary" size="large" v-if="order.status === 0" @click="handlePay">立即支付</el-button>
       <el-button type="primary" size="large" v-if="order.status === 6 && !order.isEvaluated" @click="handleEvaluate">评价</el-button>
       <el-button type="info" size="large" v-else-if="order.status === 6 && order.isEvaluated" disabled>已评价</el-button>
+      <el-button type="warning" size="large" v-if="order.status === 5" @click="showRefundDialog">申请退款</el-button>
       <el-button type="danger" size="large" v-if="[1, 2, 3, 4, 5, 6].includes(order.status)" @click="showComplaintDialog">投诉</el-button>
     </div>
 
@@ -146,17 +153,47 @@
         <el-button type="danger" @click="submitComplaint" :loading="submitting">提交投诉</el-button>
       </template>
     </el-dialog>
+
+    <!-- 退款对话框 -->
+    <el-dialog v-model="refundDialogVisible" title="申请退款" width="500px">
+      <el-form :model="refundForm" label-width="100px">
+        <el-form-item label="订单编号">
+          <span>{{ order.orderNo }}</span>
+        </el-form-item>
+        <el-form-item label="服务名称">
+          <span>{{ order.serviceName }}</span>
+        </el-form-item>
+        <el-form-item label="退款金额">
+          <span class="refund-amount">¥{{ order.price.toFixed(2) }}</span>
+        </el-form-item>
+        <el-form-item label="退款原因" required>
+          <el-input
+            v-model="refundForm.reason"
+            type="textarea"
+            :rows="4"
+            placeholder="请详细描述您申请退款的原因..."
+            maxlength="500"
+            show-word-limit
+          />
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="refundDialogVisible = false">取消</el-button>
+        <el-button type="warning" @click="submitRefund" :loading="refundSubmitting">提交退款申请</el-button>
+      </template>
+    </el-dialog>
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted, watch } from 'vue'
+import { ref, onMounted, watch, onUnmounted } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { Plus } from '@element-plus/icons-vue'
 import { orderApi } from '../../api/order'
 import { serviceApi } from '../../api/service'
 import { complaintApi } from '../../api/complaint'
+import { refundApi } from '../../api/refund'
 import request from '../../api/request'
 import { useUserStore } from '../../stores/user'
 
@@ -195,57 +232,83 @@ const complaintForm = ref({
 })
 const submitting = ref(false)
 
-// 加载状态
+// 退款相关
+const refundDialogVisible = ref(false)
+const refundForm = ref({
+  reason: ''
+})
+const refundSubmitting = ref(false)
 
+// 倒计时相关
+const countdownTimer = ref<number | null>(null)
+const remainingTime = ref(30 * 60) // 30分钟
+const countdownText = ref('00:00:00')
+
+// 计算倒计时文本
+const updateCountdown = () => {
+  if (order.value.status === 0) {
+    if (order.value.createTime) {
+      const createTime = new Date(order.value.createTime).getTime()
+      const now = Date.now()
+      const elapsed = Math.floor((now - createTime) / 1000)
+      const totalSeconds = 30 * 60 - elapsed
+      
+      if (totalSeconds > 0) {
+        remainingTime.value = totalSeconds
+        const hours = Math.floor(totalSeconds / 3600)
+        const minutes = Math.floor((totalSeconds % 3600) / 60)
+        const seconds = totalSeconds % 60
+        countdownText.value = `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`
+      } else {
+        remainingTime.value = 0
+        countdownText.value = '已超时'
+        clearInterval(countdownTimer.value!)
+      }
+    }
+  } else {
+    clearInterval(countdownTimer.value!)
+  }
+}
 
 // 加载订单详情
 const loadOrderDetail = async () => {
   try {
-    // 检查用户是否登录
     if (!userStore.userId) {
-      // 尝试从localStorage恢复状态
       userStore.restoreState()
-      
-      // 再次检查用户ID
       if (!userStore.userId) {
-        // 用户未登录，显示默认数据
         ElMessage.info('请先登录以查看订单详情')
         return
       }
     }
-    
+
     const orderId = route.params.id as string
     if (!orderId) {
       ElMessage.error('订单ID不存在')
       router.push('/user/orders')
       return
     }
-    
+
     const orderData = await orderApi.getOrderDetail(orderId) as any
     if (!orderData || !orderData.data) {
       ElMessage.error('订单不存在或已被删除')
       router.push('/user/orders')
       return
     }
-    
+
     const orderInfoData = orderData.data.data || orderData.data
     if (!orderInfoData) {
       ElMessage.error('订单不存在或已被删除')
       router.push('/user/orders')
       return
     }
-    
+
     orderInfo.value = orderInfoData
-    
-    console.log('完整订单数据:', orderInfoData)
-    console.log('merchantId:', orderInfoData.merchantId)
-    console.log('merchant_id:', orderInfoData.merchant_id)
-    
+
     order.value = {
       id: orderInfoData.id?.toString() || '',
       orderNo: orderInfoData.orderNo || '',
       serviceName: orderInfoData.serviceName || '',
-      serviceImage: '', // 后端暂时没有这个字段
+      serviceImage: '',
       price: orderInfoData.price || 0,
       status: orderInfoData.status || 0,
       isEvaluated: orderInfoData.isEvaluated || false,
@@ -258,8 +321,7 @@ const loadOrderDetail = async () => {
       remark: orderInfoData.remark || '',
       paymentMethod: orderInfoData.paymentMethod || 0
     }
-    
-    // 获取服务图片
+
     if (orderInfoData.serviceId) {
       try {
         const serviceData = await serviceApi.getServiceDetail(orderInfoData.serviceId.toString()) as any
@@ -272,6 +334,12 @@ const loadOrderDetail = async () => {
       } catch (error) {
         console.error('加载服务详情失败:', error)
       }
+    }
+
+    // 启动倒计时
+    if (order.value.status === 0) {
+      updateCountdown()
+      countdownTimer.value = window.setInterval(updateCountdown, 1000)
     }
   } catch (error) {
     console.error('加载订单详情失败:', error)
@@ -299,16 +367,16 @@ const getStatusText = (status: number) => {
 // 获取订单状态类型
 const getStatusType = (status: number) => {
   const typeMap: Record<number, string> = {
-    0: 'danger',  // 待支付
-    1: 'success', // 已支付
-    2: 'warning', // 待接单
-    3: 'warning', // 待服务
-    4: 'success', // 服务中
-    5: 'warning', // 待验收
-    6: 'success', // 已完成
-    7: 'danger',  // 售后中
-    8: 'danger',  // 已退款
-    9: 'danger'   // 已取消
+    0: 'danger',
+    1: 'success',
+    2: 'warning',
+    3: 'warning',
+    4: 'success',
+    5: 'warning',
+    6: 'success',
+    7: 'danger',
+    8: 'danger',
+    9: 'danger'
   }
   return typeMap[status] || 'info'
 }
@@ -362,14 +430,7 @@ const submitComplaint = async () => {
 
   try {
     submitting.value = true
-    
-    console.log('orderInfo.value:', orderInfo.value)
-    console.log('orderInfo.value.merchantId:', orderInfo.value?.merchantId)
-    console.log('orderInfo.value.merchant_id:', orderInfo.value?.merchant_id)
-    
-    console.log('订单ID:', order.value.id)
-    console.log('merchantId:', orderInfo.value?.merchantId || orderInfo.value?.merchant_id)
-    
+
     const complaintData = {
       userId: userStore.userId,
       targetUserId: Number(orderInfo.value?.merchantId || orderInfo.value?.merchant_id || 0),
@@ -378,13 +439,9 @@ const submitComplaint = async () => {
       evidence: complaintForm.value.evidenceUrls.join(','),
       status: 0
     }
-    
-    console.log('投诉数据:', complaintData)
-    
-    console.log('投诉数据:', complaintData)
 
     const response = await complaintApi.submitComplaint(complaintData) as any
-    
+
     if (response.data?.code === 200 || response.data?.code === 0 || response.code === 200) {
       ElMessage.success('投诉提交成功，我们会尽快处理')
       complaintDialogVisible.value = false
@@ -396,6 +453,45 @@ const submitComplaint = async () => {
     ElMessage.error('投诉提交失败，请稍后重试')
   } finally {
     submitting.value = false
+  }
+}
+
+// 显示退款对话框
+const showRefundDialog = () => {
+  refundForm.value.reason = ''
+  refundDialogVisible.value = true
+}
+
+// 提交退款申请
+const submitRefund = async () => {
+  if (!refundForm.value.reason.trim()) {
+    ElMessage.warning('请输入退款原因')
+    return
+  }
+
+  try {
+    refundSubmitting.value = true
+
+    const refundData = {
+      userId: userStore.userId,
+      orderId: parseInt(order.value.id),
+      reason: refundForm.value.reason
+    }
+
+    const response = await refundApi.applyForRefund(refundData) as any
+
+    if (response.data?.code === 200 || response.data?.code === 0 || response.code === 200) {
+      ElMessage.success('退款申请提交成功，我们会尽快处理')
+      refundDialogVisible.value = false
+      loadOrderDetail()
+    } else {
+      ElMessage.error(response.data?.message || '退款申请提交失败')
+    }
+  } catch (error) {
+    console.error('提交退款申请失败:', error)
+    ElMessage.error('退款申请提交失败，请稍后重试')
+  } finally {
+    refundSubmitting.value = false
   }
 }
 
@@ -420,14 +516,14 @@ const handleImageUpload = async (options: any) => {
   const { file, onSuccess, onError } = options
   const formData = new FormData()
   formData.append('file', file)
-  
+
   try {
     const response = await request.post('/api/files/upload', formData, {
       headers: {
         'Content-Type': 'multipart/form-data'
       }
     })
-    
+
     const fileUrl = response.data?.data || response.data
     if (fileUrl) {
       complaintForm.value.evidenceUrls.push(fileUrl)
@@ -445,19 +541,38 @@ const handleImageUpload = async (options: any) => {
 }
 
 onMounted(() => {
-  // 从localStorage恢复用户状态
   userStore.restoreState()
-  // 加载订单详情
   loadOrderDetail()
 })
 
-// 监听用户状态变化
+onUnmounted(() => {
+  if (countdownTimer.value) {
+    clearInterval(countdownTimer.value)
+  }
+})
+
 watch(
   () => userStore.isLoggedIn,
   (newValue) => {
     if (newValue) {
-      // 用户登录后，重新加载订单详情
       loadOrderDetail()
+    }
+  }
+)
+
+watch(
+  () => order.value.status,
+  (newStatus) => {
+    if (newStatus === 0) {
+      updateCountdown()
+      if (!countdownTimer.value) {
+        countdownTimer.value = window.setInterval(updateCountdown, 1000)
+      }
+    } else {
+      if (countdownTimer.value) {
+        clearInterval(countdownTimer.value)
+        countdownTimer.value = null
+      }
     }
   }
 )
@@ -504,6 +619,27 @@ watch(
 .order-value {
   font-size: 14px;
   color: #303133;
+}
+
+.countdown-item {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid #f0f0f0;
+}
+
+.countdown-value {
+  font-size: 16px;
+  font-weight: 500;
+  color: #E6A23C;
+}
+
+.countdown-warning {
+  color: #E6A23C !important;
+}
+
+.countdown-danger {
+  color: #F56C6C !important;
+  font-weight: bold !important;
 }
 
 .service-info {
@@ -596,7 +732,6 @@ watch(
   margin-top: 24px;
 }
 
-/* 图片上传样式 */
 .evidence-upload {
   display: flex;
   flex-direction: column;
@@ -613,17 +748,22 @@ watch(
   color: #909399;
 }
 
-/* 响应式设计 */
+.refund-amount {
+  font-size: 18px;
+  font-weight: bold;
+  color: #E6A23C;
+}
+
 @media (max-width: 768px) {
   .page-title {
     font-size: 20px;
   }
-  
+
   .service-info {
     flex-direction: column;
     align-items: flex-start;
   }
-  
+
   .action-buttons {
     flex-direction: column;
   }

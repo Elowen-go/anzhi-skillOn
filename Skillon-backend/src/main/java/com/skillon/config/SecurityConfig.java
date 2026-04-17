@@ -69,6 +69,8 @@ public class SecurityConfig {
                 .requestMatchers("/api/evaluations/**").permitAll()
                 .requestMatchers("/api/files/**").permitAll()
                 .requestMatchers("/files/**").permitAll()
+                .requestMatchers("/api/finance/**").permitAll()
+                .requestMatchers("/finance/**").permitAll()
                 .requestMatchers(HttpMethod.GET, "/collections/**").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/collections/**").permitAll()
                 .requestMatchers(HttpMethod.GET, "/user/**").permitAll()

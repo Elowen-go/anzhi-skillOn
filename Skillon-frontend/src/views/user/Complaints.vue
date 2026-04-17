@@ -96,6 +96,37 @@
         />
       </div>
     </el-card>
+
+    <!-- 投诉详情弹窗 -->
+    <el-dialog v-model="detailDialogVisible" title="投诉详情" width="600px">
+      <div class="complaint-detail" v-if="currentComplaint">
+        <el-descriptions :column="1" border>
+          <el-descriptions-item label="投诉编号">
+            {{ currentComplaint.id }}
+          </el-descriptions-item>
+          <el-descriptions-item label="服务名称">
+            {{ currentComplaint.serviceTitle }}
+          </el-descriptions-item>
+          <el-descriptions-item label="投诉原因">
+            {{ currentComplaint.complaintReason }}
+          </el-descriptions-item>
+          <el-descriptions-item label="投诉状态">
+            <el-tag :type="getStatusType(currentComplaint.status)">
+              {{ getStatusText(currentComplaint.status) }}
+            </el-tag>
+          </el-descriptions-item>
+          <el-descriptions-item label="投诉时间">
+            {{ currentComplaint.createdAt }}
+          </el-descriptions-item>
+          <el-descriptions-item label="处理时间">
+            {{ currentComplaint.updatedAt }}
+          </el-descriptions-item>
+          <el-descriptions-item label="处理备注" v-if="currentComplaint.processingNotes">
+            {{ currentComplaint.processingNotes }}
+          </el-descriptions-item>
+        </el-descriptions>
+      </div>
+    </el-dialog>
   </div>
 </template>
 

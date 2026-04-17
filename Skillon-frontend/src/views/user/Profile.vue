@@ -63,6 +63,10 @@
             <el-icon><Star /></el-icon>
             <span>我的评价</span>
           </li>
+          <li class="nav-item" :class="{ active: activeNav === 'complaints' }" @click="activeNav = 'complaints'">
+            <el-icon><Warning /></el-icon>
+            <span>我的投诉</span>
+          </li>
           <li class="nav-item" :class="{ active: activeNav === 'favorites' }" @click="activeNav = 'favorites'">
             <el-icon><Star /></el-icon>
             <span>我的收藏</span>
@@ -538,6 +542,44 @@
           </div>
         </div>
 
+        <!-- 我的投诉 -->
+        <div v-if="activeNav === 'complaints'" class="content-section">
+          <h3 class="section-title">我的投诉</h3>
+          <div v-if="userComplaints.length === 0" class="empty-state">
+            <el-empty description="暂无投诉记录" />
+          </div>
+          <div v-else class="complaints-list">
+            <el-card
+              v-for="complaint in userComplaints"
+              :key="complaint.id"
+              class="complaint-card"
+              :body-style="{ padding: '15px' }"
+            >
+              <div class="complaint-content">
+                <div class="complaint-header">
+                  <div class="complaint-service">
+                    <h4 class="service-title">{{ complaint.serviceTitle }}</h4>
+                    <el-tag :type="getComplaintStatusType(complaint.status)" size="small">
+                      {{ getComplaintStatusText(complaint.status) }}
+                    </el-tag>
+                  </div>
+                  <span class="complaint-time">{{ complaint.createdAt }}</span>
+                </div>
+                <p class="complaint-reason">
+                  <strong>投诉原因：</strong>{{ complaint.complaintReason }}
+                </p>
+                <p v-if="complaint.processingNotes" class="complaint-notes">
+                  <strong>处理备注：</strong>{{ complaint.processingNotes }}
+                </p>
+                <div class="complaint-footer">
+                  <span class="complaint-id">投诉编号：{{ complaint.id }}</span>
+                  <span class="complaint-update-time">处理时间：{{ complaint.updatedAt || '待处理' }}</span>
+                </div>
+              </div>
+            </el-card>
+          </div>
+        </div>
+
         <!-- 个人资料 -->
         <div v-if="activeNav === 'profile'" class="content-section">
           <h3 class="section-title">个人资料</h3>
@@ -638,7 +680,7 @@
 <script setup lang="ts">
 import { ref, onMounted, watch, computed, onUnmounted } from 'vue'
 import { useRouter } from 'vue-router'
-import { Camera, Edit, Plus, View, Star, User, Message, ShoppingCart, Setting, Medal, InfoFilled } from '@element-plus/icons-vue'
+import { Camera, Edit, Plus, View, Star, User, Message, ShoppingCart, Setting, Medal, InfoFilled, Warning } from '@element-plus/icons-vue'
 import { ElMessage } from 'element-plus'
 import { userApi } from '../../api/user'
 import { serviceApi } from '../../api/service'
@@ -646,6 +688,7 @@ import { skillExchangeApi } from '../../api/skillexchange'
 import { orderApi } from '../../api/order'
 import { collectionApi } from '../../api/collection'
 import { evaluationApi } from '../../api/evaluation'
+import { complaintApi } from '../../api/complaint'
 import { useUserStore } from '../../stores/user'
 import request from '../../api/request'
 
@@ -759,6 +802,9 @@ const activeEvaluationTab = ref('order')
 const orderEvaluations = ref<OrderEvaluation[]>([])
 const skillEvaluations = ref<SkillEvaluation[]>([])
 const loadingEvaluations = ref(false)
+
+// 投诉相关
+const userComplaints = ref<any[]>([])
 
 // 用户数据
 const user = ref<User>({
@@ -915,6 +961,42 @@ const loadEvaluations = async () => {
     console.error('加载评价数据失败:', err)
   } finally {
     loadingEvaluations.value = false
+  }
+}
+
+// 加载投诉数据
+const loadUserComplaints = async () => {
+  try {
+    const userId = userStore.userId
+    if (!userId) {
+      return
+    }
+
+    const response = await complaintApi.getUserComplaints(userId) as any
+    const complaintList = response.data?.data || response.data || []
+
+    // 转换状态
+    userComplaints.value = complaintList.map((complaint: any) => {
+      let statusText = 'pending'
+      switch (complaint.status) {
+        case 0: statusText = 'pending'; break
+        case 1: statusText = 'processing'; break
+        case 2: statusText = 'rejected'; break
+        case 3: statusText = 'resolved'; break
+        default: statusText = 'pending'
+      }
+      return {
+        id: complaint.id,
+        serviceTitle: '服务投诉',
+        complaintReason: complaint.content || '暂无投诉原因',
+        status: statusText,
+        processingNotes: complaint.processingNotes || '',
+        createdAt: complaint.createTime || '',
+        updatedAt: complaint.updateTime || ''
+      }
+    })
+  } catch (err) {
+    console.error('加载投诉数据失败:', err)
   }
 }
 
@@ -1181,6 +1263,9 @@ watch(
     if (newValue === 'evaluations') {
       loadEvaluations()
     }
+    if (newValue === 'complaints') {
+      loadUserComplaints()
+    }
   }
 )
 
@@ -1257,6 +1342,38 @@ const getSkillStatusText = (status: number): string => {
       return '已评价'
     default:
       return '未知状态'
+  }
+}
+
+// 获取投诉状态类型
+const getComplaintStatusType = (status: string): string => {
+  switch (status) {
+    case 'pending':
+      return 'warning'
+    case 'processing':
+      return 'primary'
+    case 'resolved':
+      return 'success'
+    case 'rejected':
+      return 'danger'
+    default:
+      return 'info'
+  }
+}
+
+// 获取投诉状态文本
+const getComplaintStatusText = (status: string): string => {
+  switch (status) {
+    case 'pending':
+      return '待处理'
+    case 'processing':
+      return '处理中'
+    case 'resolved':
+      return '已解决'
+    case 'rejected':
+      return '已驳回'
+    default:
+      return '未知'
   }
 }
 
@@ -2418,6 +2535,144 @@ watch(
   background-color: var(--el-color-white);
   border-radius: var(--el-border-radius-lg);
   box-shadow: 0 2px 12px 0 rgba(0, 0, 0, 0.1);
+}
+
+/* 投诉列表 */
+.complaints-list {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.complaint-card {
+  transition: all 0.3s ease;
+  border: 1px solid var(--el-border-color);
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.complaint-card:hover {
+  transform: translateY(-5px);
+  box-shadow: 0 10px 20px rgba(0, 0, 0, 0.1);
+  border-color: var(--el-color-primary);
+}
+
+.complaint-content {
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+}
+
+.complaint-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.complaint-service {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex: 1;
+}
+
+.complaint-service .service-title {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--el-text-color-primary);
+  flex: 1;
+}
+
+.complaint-service .el-tag {
+  font-size: 12px;
+  padding: 4px 12px;
+  border-radius: 16px;
+  font-weight: 500;
+}
+
+.complaint-time {
+  font-size: 14px;
+  color: var(--el-text-color-secondary);
+  white-space: nowrap;
+}
+
+.complaint-reason {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--el-text-color-primary);
+  padding: 12px;
+  background-color: var(--el-color-primary-light-9);
+  border-radius: 8px;
+  border-left: 4px solid var(--el-color-primary);
+}
+
+.complaint-reason strong {
+  color: var(--el-color-primary);
+  margin-right: 8px;
+}
+
+.complaint-notes {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--el-text-color-primary);
+  padding: 12px;
+  background-color: var(--el-color-success-light-9);
+  border-radius: 8px;
+  border-left: 4px solid var(--el-color-success);
+}
+
+.complaint-notes strong {
+  color: var(--el-color-success);
+  margin-right: 8px;
+}
+
+.complaint-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding-top: 12px;
+  border-top: 1px solid var(--el-border-color);
+  font-size: 12px;
+  color: var(--el-text-color-secondary);
+}
+
+.complaint-id {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.complaint-update-time {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+@media (max-width: 768px) {
+  .complaint-header {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  
+  .complaint-footer {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  
+  .complaint-content {
+    padding: 16px;
+  }
+}
+
+.badge-item {
   transition: all 0.3s ease;
 }
 

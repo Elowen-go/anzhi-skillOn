@@ -49,7 +49,7 @@
         </el-menu-item>
         <el-menu-item index="/merchant/profile">
           <el-icon><User /></el-icon>
-          <template #title>个人中心</template>
+          <template #title>安全中心</template>
         </el-menu-item>
       </el-menu>
     </el-aside>
@@ -109,7 +109,7 @@
             </span>
             <template #dropdown>
               <el-dropdown-menu>
-                <el-dropdown-item @click="handleProfile">个人中心</el-dropdown-item>
+                <el-dropdown-item @click="handleProfile">安全中心</el-dropdown-item>
                 <el-dropdown-item @click="handleLogout">退出登录</el-dropdown-item>
               </el-dropdown-menu>
             </template>
@@ -286,7 +286,7 @@ const updateBreadcrumb = () => {
   } else if (path.includes('/marketing-tool')) {
     breadcrumbArr.push({ title: '营销工具', path: '/merchant/marketing-tool' })
   } else if (path.includes('/profile')) {
-    breadcrumbArr.push({ title: '个人中心', path: '/merchant/profile' })
+    breadcrumbArr.push({ title: '安全中心', path: '/merchant/profile' })
   }
   
   breadcrumb.value = breadcrumbArr

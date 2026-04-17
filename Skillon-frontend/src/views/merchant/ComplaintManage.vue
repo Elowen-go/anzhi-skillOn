@@ -64,6 +64,14 @@
             >
               处理
             </el-button>
+            <el-button
+              v-if="scope.row.status === 'processing'"
+              type="warning"
+              size="small"
+              @click="completeComplaint(scope.row.id)"
+            >
+              已完成处理
+            </el-button>
           </template>
         </el-table-column>
       </el-table>
@@ -179,6 +187,7 @@ const loadComplaints = async () => {
         case 0: status = 'pending'; break
         case 1: status = 'processing'; break
         case 2: status = 'rejected'; break
+        case 3: status = 'resolved'; break
         default: status = 'pending'
       }
       
@@ -262,21 +271,43 @@ const viewComplaintDetail = (id: number) => {
 
 // 处理投诉
 const processComplaint = async (id: number) => {
-  ElMessageBox.prompt('请输入处理备注：', '处理投诉', {
+  ElMessageBox.confirm('确定要处理这个投诉吗？', '提示', {
     confirmButtonText: '确定',
     cancelButtonText: '取消',
-    inputPlaceholder: '请输入处理备注',
+    type: 'success'
+  }).then(async () => {
+    try {
+      // 调用处理投诉的API
+      await complaintApi.processComplaint(id, 1, '正在处理')
+      ElMessage.success('投诉已开始处理')
+      // 重新加载投诉列表
+      loadComplaints()
+    } catch (err: any) {
+      console.error('处理投诉失败:', err)
+      ElMessage.error(err?.message || '处理投诉失败，请稍后重试')
+    }
+  }).catch(() => {
+    // 取消操作
+  })
+}
+
+// 完成投诉处理
+const completeComplaint = async (id: number) => {
+  ElMessageBox.prompt('请输入处理结果说明：', '完成投诉处理', {
+    confirmButtonText: '确定',
+    cancelButtonText: '取消',
+    inputPlaceholder: '请输入处理结果说明',
     inputValidator: (value: string) => {
       if (!value || value.trim() === '') {
-        return '请输入处理备注'
+        return '请输入处理结果说明'
       }
       return true
     }
   }).then(async (action: any) => {
     try {
-      // 调用处理投诉的API
-      await complaintApi.processComplaint(id, 1, action.value)
-      ElMessage.success('投诉已开始处理')
+      // 调用处理投诉的API，状态设为3表示已解决
+      await complaintApi.processComplaint(id, 3, action.value)
+      ElMessage.success('投诉已处理完成')
       // 重新加载投诉列表
       loadComplaints()
     } catch (err: any) {

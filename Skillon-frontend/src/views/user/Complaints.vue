@@ -62,6 +62,7 @@
         </el-table-column>
         <el-table-column prop="createdAt" label="投诉时间" width="180" />
         <el-table-column prop="updatedAt" label="处理时间" width="180" />
+        <el-table-column prop="processingNotes" label="处理备注" min-width="200" show-overflow-tooltip />
         <el-table-column label="操作" width="150">
           <template #default="scope">
             <el-button
@@ -99,9 +100,10 @@
 </template>
 
 <script lang="ts" setup>
-import { ref, computed } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import { Search, Plus } from '@element-plus/icons-vue'
-import { ElMessage } from 'element-plus'
+import { ElMessage, ElMessageBox } from 'element-plus'
+import { complaintApi } from '../../api/complaint'
 
 // 筛选条件
 const complaintStatus = ref('all')
@@ -110,43 +112,53 @@ const dateRange = ref<[Date, Date] | null>(null)
 // 分页
 const currentPage = ref(1)
 const pageSize = ref(10)
-const totalComplaints = ref(50)
+const totalComplaints = ref(0)
 
 // 投诉数据
-const complaints = ref([
-  {
-    id: 'COMP20240115001',
-    serviceTitle: '前端开发服务',
-    complaintReason: '服务质量不符合要求，代码存在多处bug',
-    status: 'pending',
-    createdAt: '2024-01-15 10:30:00',
-    updatedAt: '2024-01-15 10:30:00'
-  },
-  {
-    id: 'COMP20240114002',
-    serviceTitle: '网站设计服务',
-    complaintReason: '设计效果与预期不符，多次修改仍不满意',
-    status: 'processing',
-    createdAt: '2024-01-14 14:20:00',
-    updatedAt: '2024-01-14 16:30:00'
-  },
-  {
-    id: 'COMP20240113003',
-    serviceTitle: '后端开发服务',
-    complaintReason: '服务超时未完成，影响项目进度',
-    status: 'resolved',
-    createdAt: '2024-01-13 09:15:00',
-    updatedAt: '2024-01-14 10:20:00'
-  },
-  {
-    id: 'COMP20240112004',
-    serviceTitle: '前端开发技能交换',
-    complaintReason: '对方技能水平不符合描述',
-    status: 'rejected',
-    createdAt: '2024-01-12 16:45:00',
-    updatedAt: '2024-01-13 09:30:00'
+const complaints = ref<any[]>([])
+
+// 详情弹窗
+const detailDialogVisible = ref(false)
+const currentComplaint = ref<any>(null)
+
+// 加载投诉数据
+const loadComplaints = async () => {
+  try {
+    const userId = localStorage.getItem('userId')
+    if (!userId) {
+      ElMessage.error('请先登录')
+      return
+    }
+
+    const response = await complaintApi.getUserComplaints(parseInt(userId)) as any
+    const complaintList = response.data?.data || response.data || []
+
+    // 转换状态
+    complaints.value = complaintList.map((complaint: any) => {
+      let statusText = 'pending'
+      switch (complaint.status) {
+        case 0: statusText = 'pending'; break
+        case 1: statusText = 'processing'; break
+        case 2: statusText = 'rejected'; break
+        case 3: statusText = 'resolved'; break
+        default: statusText = 'pending'
+      }
+      return {
+        id: complaint.id,
+        serviceTitle: '服务投诉', // TODO: 获取真实服务名称
+        complaintReason: complaint.content || '暂无投诉原因',
+        status: statusText,
+        processingNotes: complaint.processingNotes || '',
+        createdAt: complaint.createTime || '',
+        updatedAt: complaint.updateTime || ''
+      }
+    })
+    totalComplaints.value = complaints.value.length
+  } catch (err) {
+    console.error('加载投诉失败:', err)
+    ElMessage.error('加载投诉失败，请稍后重试')
   }
-])
+}
 
 // 筛选后的投诉列表
 const filteredComplaints = computed(() => {
@@ -195,32 +207,43 @@ const getStatusText = (status: string) => {
   }
 }
 
-// 搜索投诉
-const searchComplaints = () => {
-  // 这里可以实现搜索投诉的逻辑
-  console.log('搜索投诉')
-  ElMessage.success('搜索功能开发中')
+// 查看投诉详情
+const viewComplaintDetail = async (id: number) => {
+  const complaint = complaints.value.find(c => c.id === id)
+  if (complaint) {
+    currentComplaint.value = complaint
+    detailDialogVisible.value = true
+  }
+}
+
+// 取消投诉
+const cancelComplaint = async (id: number) => {
+  ElMessageBox.confirm('确定要取消这个投诉吗？', '提示', {
+    confirmButtonText: '确定',
+    cancelButtonText: '取消',
+    type: 'warning'
+  }).then(async () => {
+    try {
+      await complaintApi.deleteComplaint(id)
+      ElMessage.success('投诉已取消')
+      loadComplaints()
+    } catch (err) {
+      console.error('取消投诉失败:', err)
+      ElMessage.error('取消投诉失败，请稍后重试')
+    }
+  }).catch(() => {
+    // 取消操作
+  })
 }
 
 // 提交投诉
 const createComplaint = () => {
-  // 这里可以实现提交投诉的逻辑
-  console.log('提交投诉')
-  ElMessage.success('提交投诉功能开发中')
+  ElMessage.info('请前往订单详情页提交投诉')
 }
 
-// 查看投诉详情
-const viewComplaintDetail = (id: string) => {
-  // 这里可以实现查看投诉详情的逻辑
-  console.log('查看投诉详情:', id)
-  ElMessage.success('查看投诉详情功能开发中')
-}
-
-// 取消投诉
-const cancelComplaint = (id: string) => {
-  // 这里可以实现取消投诉的逻辑
-  console.log('取消投诉:', id)
-  ElMessage.success('投诉已取消')
+// 搜索投诉
+const searchComplaints = () => {
+  currentPage.value = 1
 }
 
 // 分页处理
@@ -231,6 +254,11 @@ const handleSizeChange = (size: number) => {
 const handleCurrentChange = (current: number) => {
   currentPage.value = current
 }
+
+// 页面加载时获取投诉列表
+onMounted(() => {
+  loadComplaints()
+})
 </script>
 
 <style scoped>

@@ -261,21 +261,27 @@ const viewComplaintDetail = (id: number) => {
 }
 
 // 处理投诉
-const processComplaint = (id: number) => {
-  ElMessageBox.confirm('确定要处理这个投诉吗？', '提示', {
+const processComplaint = async (id: number) => {
+  ElMessageBox.prompt('请输入处理备注：', '处理投诉', {
     confirmButtonText: '确定',
     cancelButtonText: '取消',
-    type: 'success'
-  }).then(() => {
+    inputPlaceholder: '请输入处理备注',
+    inputValidator: (value: string) => {
+      if (!value || value.trim() === '') {
+        return '请输入处理备注'
+      }
+      return true
+    }
+  }).then(async (action: any) => {
     try {
       // 调用处理投诉的API
-      complaintApi.processComplaint(id, 1, '正在处理')
+      await complaintApi.processComplaint(id, 1, action.value)
       ElMessage.success('投诉已开始处理')
       // 重新加载投诉列表
       loadComplaints()
-    } catch (err) {
+    } catch (err: any) {
       console.error('处理投诉失败:', err)
-      ElMessage.error('处理投诉失败，请稍后重试')
+      ElMessage.error(err?.message || '处理投诉失败，请稍后重试')
     }
   }).catch(() => {
     // 取消操作

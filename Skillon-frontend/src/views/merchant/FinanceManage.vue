@@ -56,12 +56,12 @@
         <div class="flex justify-between items-center">
           <h2 class="text-xl font-bold">财务记录</h2>
           <div class="flex gap-2">
-            <el-select v-model="filter.type" placeholder="记录类型" clearable>
+            <el-select v-model="filter.type" placeholder="记录类型" clearable style="width: 120px;">
               <el-option label="收入" value="1" />
               <el-option label="提现" value="2" />
               <el-option label="退款" value="3" />
             </el-select>
-            <el-select v-model="filter.status" placeholder="记录状态" clearable>
+            <el-select v-model="filter.status" placeholder="记录状态" clearable style="width: 120px;">
               <el-option label="待处理" value="1" />
               <el-option label="已完成" value="2" />
               <el-option label="失败" value="3" />

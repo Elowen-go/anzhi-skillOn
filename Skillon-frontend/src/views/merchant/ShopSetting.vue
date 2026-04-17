@@ -128,42 +128,60 @@ const announcementForm = reactive({
 const loadMerchantInfo = async () => {
   try {
     const userId = localStorage.getItem('userId');
+    console.log('店铺设置 - localStorage userId:', userId);
+    console.log('店铺设置 - localStorage数据:', localStorage);
     if (!userId) {
       ElMessage.error('用户未登录');
       return;
     }
-    
+
     const response = await merchantApi.getMerchantByUserId(Number(userId));
-    const merchant = response.data.data;
+    console.log('店铺设置 - API响应:', response);
+    console.log('店铺设置 - response.data:', response.data);
+    console.log('店铺设置 - response.data.data:', response.data?.data);
+
+    // 正确处理响应数据
+    let merchant = response.data?.data || response.data;
+    console.log('店铺设置 - 解析后的merchant:', merchant);
+
     if (merchant) {
-      merchantForm.id = merchant.id;
-      merchantForm.merchantName = merchant.merchantName || '';
+      merchantForm.id = merchant.id || 0;
+      merchantForm.merchantName = merchant.merchantName || merchant.merchant_name || '';
       merchantForm.description = merchant.description || '';
       merchantForm.address = merchant.address || '';
-      merchantForm.contactName = merchant.contactName || '';
-      merchantForm.contactPhone = merchant.contactPhone || '';
-      merchantForm.contactEmail = merchant.contactEmail || '';
+      merchantForm.contactName = merchant.contactName || merchant.contact_name || '';
+      merchantForm.contactPhone = merchant.contactPhone || merchant.contact_phone || '';
+      merchantForm.contactEmail = merchant.contactEmail || merchant.contact_email || '';
       merchantForm.logo = merchant.logo || '';
-      
+
+      console.log('店铺设置 - merchantForm:', merchantForm);
+
       // 加载营业时间
       if (merchant.businessHours) {
         try {
-          const businessHours = JSON.parse(merchant.businessHours);
-          businessHoursForm.days = businessHours;
+          const businessHours = typeof merchant.businessHours === 'string'
+            ? JSON.parse(merchant.businessHours)
+            : merchant.businessHours;
+          if (Array.isArray(businessHours) && businessHours.length > 0) {
+            businessHoursForm.days = businessHours;
+          }
         } catch (e) {
           console.error('解析营业时间失败:', e);
         }
       }
-      
+
       // 加载店铺公告
       if (merchant.announcement) {
         announcementForm.content = merchant.announcement;
         announcementForm.isVisible = true;
       }
+    } else {
+      console.warn('店铺设置 - 未获取到商家信息');
+      ElMessage.warning('未找到商家信息，请先申请成为商家');
     }
   } catch (error) {
-    ElMessage.error('获取店铺信息失败');
     console.error('获取店铺信息失败:', error);
+    ElMessage.error('获取店铺信息失败，请检查网络连接');
   }
 };
 
@@ -171,6 +189,11 @@ const saveBasicInfo = async () => {
   try {
     if (!merchantForm.merchantName) {
       ElMessage.warning('请输入店铺名称');
+      return;
+    }
+    
+    if (!merchantForm.id) {
+      ElMessage.error('未获取到商家ID');
       return;
     }
     
@@ -184,7 +207,9 @@ const saveBasicInfo = async () => {
       logo: merchantForm.logo
     });
     
-    if (response.data.success) {
+    console.log('保存基本信息响应:', response);
+    
+    if (response.data) {
       ElMessage.success('保存成功');
     } else {
       ElMessage.error('保存失败');
@@ -197,13 +222,21 @@ const saveBasicInfo = async () => {
 
 const saveBusinessHours = async () => {
   try {
+    if (!merchantForm.id) {
+      ElMessage.error('未获取到商家ID');
+      return;
+    }
+    
     const businessHours = JSON.stringify(businessHoursForm.days);
+    console.log('保存营业时间数据:', businessHours);
     
     const response = await merchantApi.updateMerchant(merchantForm.id, {
       businessHours: businessHours
     });
     
-    if (response.data.success) {
+    console.log('保存营业时间响应:', response);
+    
+    if (response.data) {
       ElMessage.success('保存成功');
     } else {
       ElMessage.error('保存失败');
@@ -216,11 +249,18 @@ const saveBusinessHours = async () => {
 
 const saveAnnouncement = async () => {
   try {
+    if (!merchantForm.id) {
+      ElMessage.error('未获取到商家ID');
+      return;
+    }
+    
     const response = await merchantApi.updateMerchant(merchantForm.id, {
       announcement: announcementForm.isVisible ? announcementForm.content : ''
     });
     
-    if (response.data.success) {
+    console.log('保存公告响应:', response);
+    
+    if (response.data) {
       ElMessage.success('保存成功');
     } else {
       ElMessage.error('保存失败');

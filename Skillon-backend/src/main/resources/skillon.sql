@@ -11,7 +11,7 @@
  Target Server Version : 80040 (8.0.40)
  File Encoding         : 65001
 
- Date: 17/04/2026 21:10:40
+ Date: 18/04/2026 01:28:12
 */
 
 SET NAMES utf8mb4;
@@ -155,7 +155,7 @@ CREATE TABLE `complaint`  (
   `order_id` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
   `content` varchar(1000) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '投诉内容',
   `evidence` varchar(1000) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '证据（图片或文件链接，逗号分隔）',
-  `status` int NOT NULL DEFAULT 0 COMMENT '状态：0-待处理，1-已处理，2-已驳回',
+  `status` int NOT NULL DEFAULT 0 COMMENT '状态：0-待处理，1-已处理，2-已处理  3-已驳回',
   `processing_notes` varchar(1000) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '处理备注',
   `is_deleted` int NOT NULL DEFAULT 0 COMMENT '逻辑删除：0-未删除，1-已删除',
   `create_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
@@ -166,12 +166,13 @@ CREATE TABLE `complaint`  (
   INDEX `order_id`(`order_id` ASC) USING BTREE,
   CONSTRAINT `complaint_ibfk_1` FOREIGN KEY (`user_id`) REFERENCES `user` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
   CONSTRAINT `complaint_ibfk_2` FOREIGN KEY (`target_user_id`) REFERENCES `user` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT
-) ENGINE = InnoDB AUTO_INCREMENT = 2045108187190894595 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '投诉表' ROW_FORMAT = Dynamic;
+) ENGINE = InnoDB AUTO_INCREMENT = 2045168833974611970 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '投诉表' ROW_FORMAT = Dynamic;
 
 -- ----------------------------
 -- Records of complaint
 -- ----------------------------
-INSERT INTO `complaint` VALUES (2045108187190894594, 3, 1, '2043735430691074049', '测试', 'http://localhost:8080/api/files/a6d23620-17c3-45d3-a8c3-dfb5b35d4d5a.jpg', 0, NULL, 0, '2026-04-17 19:52:43', '2026-04-17 19:52:43');
+INSERT INTO `complaint` VALUES (2045108187190894594, 3, 1, '2043735430691074049', '测试', 'http://localhost:8080/api/files/a6d23620-17c3-45d3-a8c3-dfb5b35d4d5a.jpg', 3, '处理完毕', 0, '2026-04-17 19:52:43', '2026-04-18 00:07:31');
+INSERT INTO `complaint` VALUES (2045168833974611969, 3, 1, '2043735430691074049', '111', '', 0, NULL, 0, '2026-04-17 23:53:42', '2026-04-17 23:53:42');
 
 -- ----------------------------
 -- Table structure for coupon
@@ -263,7 +264,7 @@ CREATE TABLE `evaluation`  (
 -- ----------------------------
 -- Records of evaluation
 -- ----------------------------
-INSERT INTO `evaluation` VALUES (2044810178984468482, 2043735430691074049, 3, 1, 5, '非常好', NULL, 0, '2026-04-17 00:08:32', '2026-04-17 00:08:32', NULL, NULL);
+INSERT INTO `evaluation` VALUES (2044810178984468482, 2043735430691074049, 3, 1, 5, '非常好', NULL, 0, '2026-04-17 00:08:32', '2026-04-17 22:46:45', '感谢认可', '2026-04-17 22:46:45');
 
 -- ----------------------------
 -- Table structure for finance_record
@@ -333,11 +334,12 @@ CREATE TABLE `merchant_balance`  (
   PRIMARY KEY (`id`) USING BTREE,
   UNIQUE INDEX `merchant_id`(`merchant_id` ASC) USING BTREE,
   CONSTRAINT `merchant_balance_ibfk_1` FOREIGN KEY (`merchant_id`) REFERENCES `merchant` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT
-) ENGINE = InnoDB CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '商家余额表' ROW_FORMAT = Dynamic;
+) ENGINE = InnoDB AUTO_INCREMENT = 2 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '商家余额表' ROW_FORMAT = Dynamic;
 
 -- ----------------------------
 -- Records of merchant_balance
 -- ----------------------------
+INSERT INTO `merchant_balance` VALUES (1, 1, 200.00, 0.00, '2026-04-17 21:11:50');
 
 -- ----------------------------
 -- Table structure for message
@@ -358,12 +360,16 @@ CREATE TABLE `message`  (
   INDEX `receiver_id`(`receiver_id` ASC) USING BTREE,
   CONSTRAINT `message_ibfk_1` FOREIGN KEY (`sender_id`) REFERENCES `user` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
   CONSTRAINT `message_ibfk_2` FOREIGN KEY (`receiver_id`) REFERENCES `user` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT
-) ENGINE = InnoDB AUTO_INCREMENT = 2044796799486021635 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '消息表' ROW_FORMAT = Dynamic;
+) ENGINE = InnoDB AUTO_INCREMENT = 2045140947792158722 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '消息表' ROW_FORMAT = Dynamic;
 
 -- ----------------------------
 -- Records of message
 -- ----------------------------
 INSERT INTO `message` VALUES (2044796799486021634, 1, 1, '订单 ORDER1776099472098533AF479 已完成', 2, 0, 0, '2026-04-16 23:15:22', '2026-04-16 23:15:22');
+INSERT INTO `message` VALUES (2045131742293032961, 1, 1, '您有一个新的订单 ORDER17764323787017823B79F 待处理', 2, 0, 0, '2026-04-17 21:26:19', '2026-04-17 21:26:19');
+INSERT INTO `message` VALUES (2045131761494556674, 1, 1, '订单 ORDER17764323787017823B79F 已支付，请及时处理', 2, 0, 0, '2026-04-17 21:26:23', '2026-04-17 21:26:23');
+INSERT INTO `message` VALUES (2045131868176678913, 1, 1, '您有一个新的订单 ORDER1776432408739756ECCB4 待处理', 2, 0, 0, '2026-04-17 21:26:49', '2026-04-17 21:26:49');
+INSERT INTO `message` VALUES (2045140947792158721, 1, 1, '您有一个新的订单 ORDER177643457346254557E0B 待处理', 2, 0, 0, '2026-04-17 22:02:54', '2026-04-17 22:02:54');
 
 -- ----------------------------
 -- Table structure for order
@@ -399,7 +405,7 @@ CREATE TABLE `order`  (
   CONSTRAINT `order_ibfk_1` FOREIGN KEY (`user_id`) REFERENCES `user` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
   CONSTRAINT `order_ibfk_2` FOREIGN KEY (`merchant_id`) REFERENCES `merchant` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
   CONSTRAINT `order_ibfk_3` FOREIGN KEY (`service_id`) REFERENCES `service` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT
-) ENGINE = InnoDB AUTO_INCREMENT = 2043888694686453762 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '订单表' ROW_FORMAT = Dynamic;
+) ENGINE = InnoDB AUTO_INCREMENT = 2045140947737632771 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '订单表' ROW_FORMAT = Dynamic;
 
 -- ----------------------------
 -- Records of order
@@ -407,6 +413,8 @@ CREATE TABLE `order`  (
 INSERT INTO `order` VALUES (2043735430691074049, 'ORDER1776099472098533AF479', 3, 1, 1, 200.00, 6, 2, '2026-04-14 01:02:29', '2026-04-14 00:57:00', NULL, 1, 2, '2', '2', NULL, 0, '2026-04-14 00:57:52', '2026-04-17 00:18:32', '2', '2');
 INSERT INTO `order` VALUES (2043736888870219777, 'ORDER17760998197724581A4EE', 3, 1, 2, 500.00, 5, 2, '2026-04-14 01:03:44', '2026-04-14 01:03:00', '2026-04-16 23:44:06', 0, 2, '1', '1', NULL, 0, '2026-04-14 01:03:40', '2026-04-17 00:18:34', '1', '1');
 INSERT INTO `order` VALUES (2043888694686453761, 'ORDER1776136013075F0E52B06', 3, 1, 1, 200.00, 9, 2, '2026-04-14 11:10:47', '2026-04-14 11:06:00', NULL, 0, 2, '4', '4', NULL, 0, '2026-04-14 11:06:53', '2026-04-17 00:18:35', '4', '4');
+INSERT INTO `order` VALUES (2045131742221729794, 'ORDER17764323787017823B79F', 3, 1, 1, 200.00, 1, 2, '2026-04-17 21:26:23', '2026-04-17 21:26:00', NULL, 0, NULL, '123', '123', NULL, 0, '2026-04-17 21:26:19', '2026-04-17 21:26:23', '123', '123');
+INSERT INTO `order` VALUES (2045140947737632770, 'ORDER177643457346254557E0B', 3, 1, 2, 500.00, 9, NULL, NULL, '2026-04-17 22:02:00', NULL, 0, NULL, '2222222222', '2222222222', NULL, 0, '2026-04-17 22:02:53', '2026-04-17 22:40:03', '2222222', '22222222222');
 
 -- ----------------------------
 -- Table structure for promotion
@@ -513,9 +521,9 @@ CREATE TABLE `service`  (
 -- ----------------------------
 -- Records of service
 -- ----------------------------
-INSERT INTO `service` VALUES (1, 1, '平面设计服务', 7, '设计,平面', 200.00, 2, '专业的平面设计服务，包括海报、名片、宣传册等', 'http://localhost:8080/api/files/ebc28507-d892-442a-9ec0-4f4f99705e3d.jpg', 'http://localhost:8080/api/files/68154855-f81c-4876-b324-01047dc9c57e.jpg', 1, 2341, 2, 0.00, 0, '2026-04-12 17:40:38', '2026-04-17 18:37:01', 93, 1);
-INSERT INTO `service` VALUES (2, 1, 'UI设计服务', 8, '设计,UI', 500.00, 3, '专业的UI设计服务，包括APP界面、网站界面等', 'cover2.jpg', NULL, 1, 847, 1, 0.00, 0, '2026-04-12 17:40:38', '2026-04-12 17:40:38', NULL, 0);
-INSERT INTO `service` VALUES (10, 1, '33', 10, '1', 0.01, 2, '1', NULL, NULL, 0, 5, 0, 0.00, 0, '2026-04-13 15:40:26', '2026-04-16 09:40:58', NULL, 0);
+INSERT INTO `service` VALUES (1, 1, '平面设计服务', 7, '设计,平面', 200.00, 2, '专业的平面设计服务，包括海报、名片、宣传册等', 'http://localhost:8080/api/files/ebc28507-d892-442a-9ec0-4f4f99705e3d.jpg', 'http://localhost:8080/api/files/68154855-f81c-4876-b324-01047dc9c57e.jpg', 1, 2829, 3, 0.00, 0, '2026-04-12 17:40:38', '2026-04-17 18:37:01', 93, 1);
+INSERT INTO `service` VALUES (2, 1, 'UI设计服务', 8, '设计,UI', 500.00, 3, '专业的UI设计服务，包括APP界面、网站界面等', 'http://localhost:8080/api/files/046db07e-f60b-4f17-a953-cb61a3957a9a.jpg', 'http://localhost:8080/api/files/eff4749e-4480-4213-9942-36570bf0bbf0.jpg', 1, 1175, 1, 0.00, 0, '2026-04-12 17:40:38', '2026-04-17 23:10:53', 0, 0);
+INSERT INTO `service` VALUES (10, 1, '33', 10, '1', 0.01, 2, '1', NULL, NULL, 0, 6, 0, 0.00, 0, '2026-04-13 15:40:26', '2026-04-16 09:40:58', NULL, 0);
 
 -- ----------------------------
 -- Table structure for skill_exchange

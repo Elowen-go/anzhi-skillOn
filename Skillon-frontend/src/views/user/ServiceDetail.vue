@@ -116,6 +116,13 @@
             <div class="evaluation-images" v-if="evaluation.images && evaluation.images.length > 0">
               <el-image :src="img" fit="cover" v-for="(img, imgIndex) in evaluation.images" :key="imgIndex" class="eval-image" />
             </div>
+            <div class="merchant-reply" v-if="evaluation.merchantReply">
+              <div class="reply-header">
+                <span class="reply-label">商家回复：</span>
+                <span class="reply-time">{{ evaluation.replyTime }}</span>
+              </div>
+              <div class="reply-content">{{ evaluation.merchantReply }}</div>
+            </div>
           </div>
         </div>
       </el-card>
@@ -165,6 +172,8 @@ const service = ref({
     rating: number
     content: string
     createTime: string
+    merchantReply: string
+    replyTime: string
     images: string[]
   }>
 })
@@ -309,9 +318,43 @@ const loadServiceDetail = async () => {
     }
     
     console.log('Service detail loaded:', service.value)
-    
+
     // 检查服务是否已被收藏
     await checkCollectionStatus()
+
+    // 加载服务评价列表
+    if (service.value.id) {
+      try {
+        const evaluationData = await evaluationApi.getServiceEvaluations(service.value.id) as any
+        console.log('服务评价响应:', evaluationData)
+
+        if (evaluationData && evaluationData.data) {
+          const actualData = evaluationData.data.data || evaluationData.data
+          if (actualData && actualData.list) {
+            service.value.evaluations = actualData.list.map((evalItem: any) => ({
+              id: evalItem.id,
+              username: evalItem.username || '匿名用户',
+              userAvatar: evalItem.userAvatar || '',
+              rating: evalItem.rating || 5,
+              content: evalItem.content || '',
+              createTime: evalItem.createTime || '',
+              merchantReply: evalItem.merchantReply || '',
+              replyTime: evalItem.replyTime || '',
+              images: evalItem.images ? (typeof evalItem.images === 'string' ? evalItem.images.split(',') : evalItem.images) : []
+            }))
+            // 更新评分和评价数量
+            if (actualData.rating) {
+              service.value.rating = actualData.rating
+            }
+            if (actualData.total) {
+              service.value.ratingCount = actualData.total
+            }
+          }
+        }
+      } catch (evalError) {
+        console.error('Failed to load service evaluations:', evalError)
+      }
+    }
   } catch (error) {
     console.error('Failed to load service detail:', error)
     ElMessage.error('加载服务详情失败')
@@ -662,6 +705,37 @@ onMounted(() => {
   width: 80px;
   height: 80px;
   border-radius: 4px;
+}
+
+.merchant-reply {
+  margin-top: 12px;
+  padding: 12px;
+  background-color: #f5f7fa;
+  border-radius: 4px;
+}
+
+.reply-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
+}
+
+.reply-label {
+  font-size: 12px;
+  font-weight: 500;
+  color: #409eff;
+}
+
+.reply-time {
+  font-size: 10px;
+  color: #909399;
+}
+
+.reply-content {
+  font-size: 12px;
+  line-height: 1.5;
+  color: #606266;
 }
 
 /* 响应式设计 */

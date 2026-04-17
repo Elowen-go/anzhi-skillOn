@@ -15,16 +15,16 @@ public class EvaluationController {
 
     @Resource
     private EvaluationService evaluationService;
-    
+
     @Resource
     private SkillExchangeEvaluationService skillExchangeEvaluationService;
-    
+
     @Resource
     private SkillExchangeService skillExchangeService;
-    
+
     @Resource
     private ServiceService serviceService;
-    
+
     @Resource
     private UserService userService;
 
@@ -50,6 +50,65 @@ public class EvaluationController {
     @GetMapping("/merchant/{merchantId}")
     public Response<List<Evaluation>> getMerchantEvaluations(@PathVariable Long merchantId) {
         return Response.success(evaluationService.getByMerchantId(merchantId));
+    }
+
+    /**
+     * 获取服务的评价列表
+     * @param serviceId 服务ID
+     * @param page 页码
+     * @param size 每页数量
+     * @return 评价列表
+     */
+    @GetMapping("/service/{serviceId}")
+    public Response<Map<String, Object>> getServiceEvaluations(@PathVariable Long serviceId,
+                                                                 @RequestParam(defaultValue = "1") int page,
+                                                                 @RequestParam(defaultValue = "10") int size) {
+        List<Evaluation> evaluations = evaluationService.getByServiceId(serviceId);
+        DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
+
+        // 转换评价数据，添加用户名和头像
+        List<Map<String, Object>> evaluationList = new ArrayList<>();
+        for (Evaluation evaluation : evaluations) {
+            Map<String, Object> evalMap = new HashMap<>();
+            evalMap.put("id", evaluation.getId());
+            evalMap.put("serviceId", evaluation.getServiceId());
+            evalMap.put("orderId", evaluation.getOrderId());
+            evalMap.put("rating", evaluation.getRating());
+            evalMap.put("content", evaluation.getContent());
+            evalMap.put("images", evaluation.getImages() != null ? evaluation.getImages() : "");
+            evalMap.put("merchantReply", evaluation.getMerchantReply());
+            evalMap.put("replyTime", evaluation.getReplyTime() != null ? evaluation.getReplyTime().format(formatter) : null);
+            evalMap.put("createTime", evaluation.getCreateTime() != null ? evaluation.getCreateTime().format(formatter) : null);
+
+            // 获取用户信息
+            User user = userService.getById(evaluation.getUserId());
+            if (user != null) {
+                evalMap.put("username", user.getNickname() != null ? user.getNickname() : user.getUsername());
+                evalMap.put("userAvatar", user.getAvatar() != null ? user.getAvatar() : "");
+            } else {
+                evalMap.put("username", "匿名用户");
+                evalMap.put("userAvatar", "");
+            }
+
+            evaluationList.add(evalMap);
+        }
+
+        // 分页处理
+        int start = (page - 1) * size;
+        int end = Math.min(start + size, evaluationList.size());
+        List<Map<String, Object>> pagedList = start < evaluationList.size() ? evaluationList.subList(start, end) : new ArrayList<>();
+
+        Map<String, Object> result = new HashMap<>();
+        result.put("list", pagedList);
+        result.put("total", evaluationList.size());
+        result.put("page", page);
+        result.put("size", size);
+
+        // 获取服务评分
+        Double averageRating = evaluationService.getAverageRatingByServiceId(serviceId);
+        result.put("rating", averageRating != null ? averageRating : 0.0);
+
+        return Response.success(result);
     }
 
     /**
@@ -104,7 +163,7 @@ public class EvaluationController {
     public Response<List<String>> getEvaluationKeywords(@PathVariable Long merchantId, @RequestParam int limit) {
         return Response.success(evaluationService.getEvaluationKeywords(merchantId, limit));
     }
-    
+
     /**
      * 获取用户的评价列表（包含订单评价和技能交换评价）
      * @param userId 用户ID
@@ -114,7 +173,7 @@ public class EvaluationController {
     public Response<Map<String, Object>> getUserEvaluations(@PathVariable Long userId) {
         Map<String, Object> result = new HashMap<>();
         DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
-        
+
         // 获取订单评价
         List<Evaluation> orderEvaluations = evaluationService.getByUserId(userId);
         List<Map<String, Object>> orderEvaluationList = new ArrayList<>();
@@ -124,7 +183,7 @@ public class EvaluationController {
             evalMap.put("type", "order");
             evalMap.put("orderId", evaluation.getOrderId());
             evalMap.put("serviceId", evaluation.getServiceId());
-            
+
             // 获取服务名称
             ServiceEntity service = serviceService.getById(evaluation.getServiceId());
             if (service != null) {
@@ -132,7 +191,7 @@ public class EvaluationController {
             } else {
                 evalMap.put("serviceTitle", "未知服务");
             }
-            
+
             evalMap.put("rating", evaluation.getRating());
             evalMap.put("comment", evaluation.getContent());
             evalMap.put("merchantReply", evaluation.getMerchantReply());
@@ -140,7 +199,7 @@ public class EvaluationController {
             evalMap.put("createTime", evaluation.getCreateTime() != null ? evaluation.getCreateTime().format(formatter) : null);
             orderEvaluationList.add(evalMap);
         }
-        
+
         // 获取技能交换评价
         List<SkillExchangeEvaluation> skillEvaluations = skillExchangeEvaluationService.getByEvaluatorId(userId);
         List<Map<String, Object>> skillEvaluationList = new ArrayList<>();
@@ -151,7 +210,7 @@ public class EvaluationController {
             evalMap.put("skillExchangeId", evaluation.getSkillExchangeId());
             evalMap.put("evaluatorId", evaluation.getEvaluatorId());
             evalMap.put("evaluateeId", evaluation.getEvaluateeId());
-            
+
             // 获取技能交换标题
             SkillExchange skillExchange = skillExchangeService.getById(evaluation.getSkillExchangeId());
             if (skillExchange != null) {
@@ -159,7 +218,7 @@ public class EvaluationController {
             } else {
                 evalMap.put("skillTitle", "未知技能");
             }
-            
+
             // 获取被评价人名称
             User evaluatee = userService.getById(evaluation.getEvaluateeId());
             if (evaluatee != null) {
@@ -167,13 +226,13 @@ public class EvaluationController {
             } else {
                 evalMap.put("evaluateeName", "未知用户");
             }
-            
+
             evalMap.put("rating", evaluation.getRating());
             evalMap.put("comment", evaluation.getComment());
             evalMap.put("createTime", evaluation.getCreateTime() != null ? evaluation.getCreateTime().format(formatter) : null);
             skillEvaluationList.add(evalMap);
         }
-        
+
         result.put("orderEvaluations", orderEvaluationList);
         result.put("skillEvaluations", skillEvaluationList);
         return Response.success(result);

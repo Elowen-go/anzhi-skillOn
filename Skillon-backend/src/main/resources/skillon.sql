@@ -11,7 +11,7 @@
  Target Server Version : 80040 (8.0.40)
  File Encoding         : 65001
 
- Date: 16/04/2026 16:56:53
+ Date: 17/04/2026 20:10:27
 */
 
 SET NAMES utf8mb4;
@@ -79,13 +79,14 @@ CREATE TABLE `chat_conversation`  (
   INDEX `user_id2`(`user_id2` ASC) USING BTREE,
   CONSTRAINT `chat_conversation_ibfk_1` FOREIGN KEY (`user_id1`) REFERENCES `user` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
   CONSTRAINT `chat_conversation_ibfk_2` FOREIGN KEY (`user_id2`) REFERENCES `user` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT
-) ENGINE = InnoDB AUTO_INCREMENT = 2044659629903384579 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '聊天会话表' ROW_FORMAT = Dynamic;
+) ENGINE = InnoDB AUTO_INCREMENT = 2044702851543404547 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '聊天会话表' ROW_FORMAT = Dynamic;
 
 -- ----------------------------
 -- Records of chat_conversation
 -- ----------------------------
-INSERT INTO `chat_conversation` VALUES (2044468067927879681, 3, 4, 1, 0, '2026-04-16 01:29:06', '2026-04-16 08:57:56');
+INSERT INTO `chat_conversation` VALUES (2044468067927879681, 3, 4, 1, 0, '2026-04-16 01:29:06', '2026-04-17 16:01:12');
 INSERT INTO `chat_conversation` VALUES (2044659629903384578, 3, 1, 1, 0, '2026-04-16 14:10:18', '2026-04-16 14:23:42');
+INSERT INTO `chat_conversation` VALUES (2044702851543404546, 3, 2, 1, 0, '2026-04-16 17:02:03', '2026-04-16 17:02:45');
 
 -- ----------------------------
 -- Table structure for chat_message
@@ -109,16 +110,17 @@ CREATE TABLE `chat_message`  (
   CONSTRAINT `chat_message_ibfk_1` FOREIGN KEY (`conversation_id`) REFERENCES `chat_conversation` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
   CONSTRAINT `chat_message_ibfk_2` FOREIGN KEY (`sender_id`) REFERENCES `user` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
   CONSTRAINT `chat_message_ibfk_3` FOREIGN KEY (`receiver_id`) REFERENCES `user` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT
-) ENGINE = InnoDB AUTO_INCREMENT = 2044663000920035330 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '聊天消息表' ROW_FORMAT = Dynamic;
+) ENGINE = InnoDB AUTO_INCREMENT = 2045049926122496002 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '聊天消息表' ROW_FORMAT = Dynamic;
 
 -- ----------------------------
 -- Records of chat_message
 -- ----------------------------
 INSERT INTO `chat_message` VALUES (2044468572708171778, 2044468067927879681, 3, 4, '你好\n', 1, 1, 0, '2026-04-16 01:31:07', '2026-04-16 01:49:41');
-INSERT INTO `chat_message` VALUES (2044471908773695489, 2044468067927879681, 3, 4, 'http://localhost:8080/api/files/4bc784d1-3bc0-4b94-884e-d67440070251.jpg', 2, 1, 0, '2026-04-16 01:44:22', '2026-04-16 01:49:41');
 INSERT INTO `chat_message` VALUES (2044579600779513857, 2044468067927879681, 4, 3, '你好\n', 1, 1, 0, '2026-04-16 08:52:18', '2026-04-16 08:57:33');
 INSERT INTO `chat_message` VALUES (2044581017539907585, 2044468067927879681, 4, 3, '你好\n', 1, 1, 0, '2026-04-16 08:57:56', '2026-04-16 08:58:09');
 INSERT INTO `chat_message` VALUES (2044663000920035329, 2044659629903384578, 3, 1, '你好', 1, 0, 0, '2026-04-16 14:23:42', '2026-04-16 14:23:42');
+INSERT INTO `chat_message` VALUES (2044703028312346625, 2044702851543404546, 3, 2, '你好\n', 1, 1, 0, '2026-04-16 17:02:45', '2026-04-16 17:02:52');
+INSERT INTO `chat_message` VALUES (2045049926122496001, 2044468067927879681, 3, 4, 'http://localhost:8080/api/files/e6808a9e-35f3-4906-8d64-841508442d26.jpg', 2, 0, 0, '2026-04-17 16:01:12', '2026-04-17 16:01:12');
 
 -- ----------------------------
 -- Table structure for collection
@@ -149,8 +151,8 @@ DROP TABLE IF EXISTS `complaint`;
 CREATE TABLE `complaint`  (
   `id` bigint NOT NULL AUTO_INCREMENT COMMENT '投诉ID',
   `user_id` bigint NOT NULL COMMENT '投诉人ID',
-  `target_user_id` bigint NOT NULL COMMENT '被投诉人ID',
-  `order_id` bigint NULL DEFAULT NULL COMMENT '关联订单ID（可选）',
+  `target_user_id` bigint NULL DEFAULT NULL,
+  `order_id` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
   `content` varchar(1000) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '投诉内容',
   `evidence` varchar(1000) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '证据（图片或文件链接，逗号分隔）',
   `status` int NOT NULL DEFAULT 0 COMMENT '状态：0-待处理，1-已处理，2-已驳回',
@@ -163,12 +165,40 @@ CREATE TABLE `complaint`  (
   INDEX `target_user_id`(`target_user_id` ASC) USING BTREE,
   INDEX `order_id`(`order_id` ASC) USING BTREE,
   CONSTRAINT `complaint_ibfk_1` FOREIGN KEY (`user_id`) REFERENCES `user` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
-  CONSTRAINT `complaint_ibfk_2` FOREIGN KEY (`target_user_id`) REFERENCES `user` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
-  CONSTRAINT `complaint_ibfk_3` FOREIGN KEY (`order_id`) REFERENCES `order` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT
-) ENGINE = InnoDB AUTO_INCREMENT = 1 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '投诉表' ROW_FORMAT = Dynamic;
+  CONSTRAINT `complaint_ibfk_2` FOREIGN KEY (`target_user_id`) REFERENCES `user` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT
+) ENGINE = InnoDB AUTO_INCREMENT = 2045108187190894595 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '投诉表' ROW_FORMAT = Dynamic;
 
 -- ----------------------------
 -- Records of complaint
+-- ----------------------------
+INSERT INTO `complaint` VALUES (2045108187190894594, 3, 1, '2043735430691074049', '测试', 'http://localhost:8080/api/files/a6d23620-17c3-45d3-a8c3-dfb5b35d4d5a.jpg', 0, NULL, 0, '2026-04-17 19:52:43', '2026-04-17 19:52:43');
+
+-- ----------------------------
+-- Table structure for coupon
+-- ----------------------------
+DROP TABLE IF EXISTS `coupon`;
+CREATE TABLE `coupon`  (
+  `id` bigint NOT NULL AUTO_INCREMENT COMMENT '优惠券ID',
+  `merchant_id` bigint NOT NULL COMMENT '商家ID',
+  `name` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '优惠券名称',
+  `code` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '优惠券码',
+  `type` int NOT NULL COMMENT '类型：1-满减券, 2-折扣券',
+  `value` decimal(10, 2) NOT NULL COMMENT '满减金额或折扣比例',
+  `min_order_amount` decimal(10, 2) NOT NULL COMMENT '最低订单金额',
+  `quantity` int NOT NULL COMMENT '发放数量',
+  `used_quantity` int NOT NULL DEFAULT 0 COMMENT '已使用数量',
+  `start_time` datetime NOT NULL COMMENT '开始时间',
+  `end_time` datetime NOT NULL COMMENT '结束时间',
+  `status` int NOT NULL COMMENT '状态：1-未开始, 2-进行中, 3-已结束',
+  `create_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `update_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  PRIMARY KEY (`id`) USING BTREE,
+  INDEX `merchant_id`(`merchant_id` ASC) USING BTREE,
+  CONSTRAINT `coupon_ibfk_1` FOREIGN KEY (`merchant_id`) REFERENCES `merchant` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT
+) ENGINE = InnoDB AUTO_INCREMENT = 1 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '优惠券表' ROW_FORMAT = Dynamic;
+
+-- ----------------------------
+-- Records of coupon
 -- ----------------------------
 
 -- ----------------------------
@@ -219,6 +249,8 @@ CREATE TABLE `evaluation`  (
   `is_deleted` int NOT NULL DEFAULT 0 COMMENT '逻辑删除：0-未删除，1-已删除',
   `create_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
   `update_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  `merchant_reply` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL COMMENT '商家回复',
+  `reply_time` datetime NULL DEFAULT NULL COMMENT '回复时间',
   PRIMARY KEY (`id`) USING BTREE,
   INDEX `user_id`(`user_id` ASC) USING BTREE,
   INDEX `order_id`(`order_id` ASC) USING BTREE,
@@ -226,11 +258,36 @@ CREATE TABLE `evaluation`  (
   CONSTRAINT `evaluation_ibfk_1` FOREIGN KEY (`user_id`) REFERENCES `user` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
   CONSTRAINT `evaluation_ibfk_2` FOREIGN KEY (`order_id`) REFERENCES `order` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
   CONSTRAINT `evaluation_ibfk_3` FOREIGN KEY (`service_id`) REFERENCES `service` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT
-) ENGINE = InnoDB AUTO_INCREMENT = 1 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '评价表' ROW_FORMAT = Dynamic;
+) ENGINE = InnoDB AUTO_INCREMENT = 2044810178984468483 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '评价表' ROW_FORMAT = Dynamic;
 
 -- ----------------------------
 -- Records of evaluation
 -- ----------------------------
+INSERT INTO `evaluation` VALUES (2044810178984468482, 2043735430691074049, 3, 1, 5, '非常好', NULL, 0, '2026-04-17 00:08:32', '2026-04-17 00:08:32', NULL, NULL);
+
+-- ----------------------------
+-- Table structure for finance_record
+-- ----------------------------
+DROP TABLE IF EXISTS `finance_record`;
+CREATE TABLE `finance_record`  (
+  `id` bigint NOT NULL AUTO_INCREMENT COMMENT '财务记录ID',
+  `merchant_id` bigint NOT NULL COMMENT '商家ID',
+  `type` int NOT NULL COMMENT '记录类型：1-收入, 2-提现, 3-退款',
+  `amount` decimal(10, 2) NOT NULL COMMENT '金额',
+  `status` int NOT NULL COMMENT '状态：1-待处理, 2-已完成, 3-失败',
+  `order_no` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '订单号',
+  `remark` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '备注',
+  `create_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `update_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  PRIMARY KEY (`id`) USING BTREE,
+  INDEX `merchant_id`(`merchant_id` ASC) USING BTREE,
+  CONSTRAINT `finance_record_ibfk_1` FOREIGN KEY (`merchant_id`) REFERENCES `merchant` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT
+) ENGINE = InnoDB AUTO_INCREMENT = 2044796799393746947 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '财务记录表' ROW_FORMAT = Dynamic;
+
+-- ----------------------------
+-- Records of finance_record
+-- ----------------------------
+INSERT INTO `finance_record` VALUES (2044796799393746946, 1, 1, 200.00, 2, 'ORDER1776099472098533AF479', '订单收入', '2026-04-16 23:15:22', '2026-04-16 23:15:22');
 
 -- ----------------------------
 -- Table structure for merchant
@@ -249,6 +306,10 @@ CREATE TABLE `merchant`  (
   `is_deleted` int NOT NULL DEFAULT 0 COMMENT '逻辑删除：0-未删除，1-已删除',
   `create_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
   `update_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  `business_hours` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '营业时间',
+  `announcement` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL COMMENT '店铺公告',
+  `address` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '店铺地址',
+  `logo` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '店铺logo',
   PRIMARY KEY (`id`) USING BTREE,
   INDEX `user_id`(`user_id` ASC) USING BTREE,
   CONSTRAINT `merchant_ibfk_1` FOREIGN KEY (`user_id`) REFERENCES `user` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT
@@ -257,7 +318,7 @@ CREATE TABLE `merchant`  (
 -- ----------------------------
 -- Records of merchant
 -- ----------------------------
-INSERT INTO `merchant` VALUES (1, 2, '艺术工作室', '张三', '13800138001', 'merchant1@skillon.com', 'license1.jpg', '专业的艺术设计工作室，提供平面设计、UI设计等服务', 1, 0, '2026-04-12 17:40:38', '2026-04-12 17:40:38');
+INSERT INTO `merchant` VALUES (1, 2, '艺术工作室', '张三', '13800138001', 'merchant1@skillon.com', 'license1.jpg', '专业的艺术设计工作室，提供平面设计、UI设计等服务', 1, 0, '2026-04-12 17:40:38', '2026-04-12 17:40:38', NULL, NULL, NULL, NULL);
 
 -- ----------------------------
 -- Table structure for message
@@ -278,11 +339,12 @@ CREATE TABLE `message`  (
   INDEX `receiver_id`(`receiver_id` ASC) USING BTREE,
   CONSTRAINT `message_ibfk_1` FOREIGN KEY (`sender_id`) REFERENCES `user` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
   CONSTRAINT `message_ibfk_2` FOREIGN KEY (`receiver_id`) REFERENCES `user` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT
-) ENGINE = InnoDB AUTO_INCREMENT = 1 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '消息表' ROW_FORMAT = Dynamic;
+) ENGINE = InnoDB AUTO_INCREMENT = 2044796799486021635 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '消息表' ROW_FORMAT = Dynamic;
 
 -- ----------------------------
 -- Records of message
 -- ----------------------------
+INSERT INTO `message` VALUES (2044796799486021634, 1, 1, '订单 ORDER1776099472098533AF479 已完成', 2, 0, 0, '2026-04-16 23:15:22', '2026-04-16 23:15:22');
 
 -- ----------------------------
 -- Table structure for order
@@ -295,10 +357,12 @@ CREATE TABLE `order`  (
   `merchant_id` bigint NOT NULL COMMENT '商家ID',
   `service_id` bigint NOT NULL COMMENT '服务ID',
   `price` decimal(10, 2) NOT NULL COMMENT '订单价格',
-  `status` int NOT NULL DEFAULT 0 COMMENT '状态：0-待支付，1-已支付，2-已完成，3-已取消，4-退款中，5-已退款',
+  `status` int NOT NULL DEFAULT 0 COMMENT '0-待支付，\n1-已支付\n，2-待接单\n，3-待服务\n，4-服务中\n，5-待验收，\n6-已完成，\n7-售后中，\n8-已退款，\n9-已取消',
   `payment_method` int NULL DEFAULT NULL COMMENT '支付方式：1-微信，2-支付宝',
   `payment_time` datetime NULL DEFAULT NULL COMMENT '支付时间',
   `service_time` datetime NULL DEFAULT NULL COMMENT '服务时间',
+  `apply_complete_time` datetime NULL DEFAULT NULL COMMENT '申请完成时间',
+  `is_evaluated` tinyint(1) NULL DEFAULT 0 COMMENT '是否已评价：0-未评价，1-已评价',
   `service_method` int NULL DEFAULT NULL COMMENT '服务方式：1-线上，2-线下',
   `service_address` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '服务地址（线下服务时使用）',
   `remark` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '备注',
@@ -321,9 +385,55 @@ CREATE TABLE `order`  (
 -- ----------------------------
 -- Records of order
 -- ----------------------------
-INSERT INTO `order` VALUES (2043735430691074049, 'ORDER1776099472098533AF479', 3, 1, 1, 200.00, 1, 2, '2026-04-14 01:02:29', '2026-04-14 00:57:00', NULL, '2', '2', NULL, 0, '2026-04-14 00:57:52', '2026-04-14 01:02:29', '2', '2');
-INSERT INTO `order` VALUES (2043736888870219777, 'ORDER17760998197724581A4EE', 3, 1, 2, 500.00, 1, 2, '2026-04-14 01:03:44', '2026-04-14 01:03:00', NULL, '1', '1', NULL, 0, '2026-04-14 01:03:40', '2026-04-14 01:03:44', '1', '1');
-INSERT INTO `order` VALUES (2043888694686453761, 'ORDER1776136013075F0E52B06', 3, 1, 1, 200.00, 1, 2, '2026-04-14 11:10:47', '2026-04-14 11:06:00', NULL, '4', '4', NULL, 0, '2026-04-14 11:06:53', '2026-04-14 11:10:47', '4', '4');
+INSERT INTO `order` VALUES (2043735430691074049, 'ORDER1776099472098533AF479', 3, 1, 1, 200.00, 6, 2, '2026-04-14 01:02:29', '2026-04-14 00:57:00', NULL, 1, 2, '2', '2', NULL, 0, '2026-04-14 00:57:52', '2026-04-17 00:18:32', '2', '2');
+INSERT INTO `order` VALUES (2043736888870219777, 'ORDER17760998197724581A4EE', 3, 1, 2, 500.00, 5, 2, '2026-04-14 01:03:44', '2026-04-14 01:03:00', '2026-04-16 23:44:06', 0, 2, '1', '1', NULL, 0, '2026-04-14 01:03:40', '2026-04-17 00:18:34', '1', '1');
+INSERT INTO `order` VALUES (2043888694686453761, 'ORDER1776136013075F0E52B06', 3, 1, 1, 200.00, 9, 2, '2026-04-14 11:10:47', '2026-04-14 11:06:00', NULL, 0, 2, '4', '4', NULL, 0, '2026-04-14 11:06:53', '2026-04-17 00:18:35', '4', '4');
+
+-- ----------------------------
+-- Table structure for promotion
+-- ----------------------------
+DROP TABLE IF EXISTS `promotion`;
+CREATE TABLE `promotion`  (
+  `id` bigint NOT NULL AUTO_INCREMENT COMMENT '促销活动ID',
+  `merchant_id` bigint NOT NULL COMMENT '商家ID',
+  `name` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '活动名称',
+  `description` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL COMMENT '活动描述',
+  `type` int NOT NULL COMMENT '类型：1-限时折扣, 2-买一送一, 3-满减',
+  `discount` decimal(4, 2) NOT NULL COMMENT '折扣比例',
+  `min_spend` decimal(10, 2) NULL DEFAULT NULL COMMENT '最低消费',
+  `max_discount` decimal(10, 2) NULL DEFAULT NULL COMMENT '最大折扣金额',
+  `start_time` datetime NOT NULL COMMENT '开始时间',
+  `end_time` datetime NOT NULL COMMENT '结束时间',
+  `status` int NOT NULL COMMENT '状态：1-未开始, 2-进行中, 3-已结束',
+  `create_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `update_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  PRIMARY KEY (`id`) USING BTREE,
+  INDEX `merchant_id`(`merchant_id` ASC) USING BTREE,
+  CONSTRAINT `promotion_ibfk_1` FOREIGN KEY (`merchant_id`) REFERENCES `merchant` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT
+) ENGINE = InnoDB AUTO_INCREMENT = 1 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '促销活动表' ROW_FORMAT = Dynamic;
+
+-- ----------------------------
+-- Records of promotion
+-- ----------------------------
+
+-- ----------------------------
+-- Table structure for promotion_service
+-- ----------------------------
+DROP TABLE IF EXISTS `promotion_service`;
+CREATE TABLE `promotion_service`  (
+  `id` bigint NOT NULL AUTO_INCREMENT COMMENT '关联ID',
+  `promotion_id` bigint NOT NULL COMMENT '促销活动ID',
+  `service_id` bigint NOT NULL COMMENT '服务ID',
+  PRIMARY KEY (`id`) USING BTREE,
+  INDEX `promotion_id`(`promotion_id` ASC) USING BTREE,
+  INDEX `service_id`(`service_id` ASC) USING BTREE,
+  CONSTRAINT `promotion_service_ibfk_1` FOREIGN KEY (`promotion_id`) REFERENCES `promotion` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
+  CONSTRAINT `promotion_service_ibfk_2` FOREIGN KEY (`service_id`) REFERENCES `service` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT
+) ENGINE = InnoDB AUTO_INCREMENT = 1 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '促销活动服务关联表' ROW_FORMAT = Dynamic;
+
+-- ----------------------------
+-- Records of promotion_service
+-- ----------------------------
 
 -- ----------------------------
 -- Table structure for refund
@@ -372,6 +482,8 @@ CREATE TABLE `service`  (
   `is_deleted` int NOT NULL DEFAULT 0 COMMENT '逻辑删除：0-未删除，1-已删除',
   `create_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
   `update_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  `stock` int NULL DEFAULT NULL COMMENT '库存数量',
+  `is_limited` tinyint(1) NULL DEFAULT 0 COMMENT '是否限量',
   PRIMARY KEY (`id`) USING BTREE,
   INDEX `merchant_id`(`merchant_id` ASC) USING BTREE,
   INDEX `category_id`(`category_id` ASC) USING BTREE,
@@ -382,9 +494,9 @@ CREATE TABLE `service`  (
 -- ----------------------------
 -- Records of service
 -- ----------------------------
-INSERT INTO `service` VALUES (1, 1, '平面设计服务', 7, '设计,平面', 200.00, 2, '专业的平面设计服务，包括海报、名片、宣传册等', 'cover1.jpg', NULL, 1, 1492, 2, 0.00, 0, '2026-04-12 17:40:38', '2026-04-13 21:35:25');
-INSERT INTO `service` VALUES (2, 1, 'UI设计服务', 8, '设计,UI', 500.00, 3, '专业的UI设计服务，包括APP界面、网站界面等', 'cover2.jpg', NULL, 1, 518, 1, 0.00, 0, '2026-04-12 17:40:38', '2026-04-12 17:40:38');
-INSERT INTO `service` VALUES (10, 1, '33', 10, '1', 0.01, 2, '1', NULL, NULL, 0, 4, 0, 0.00, 0, '2026-04-13 15:40:26', '2026-04-16 09:40:58');
+INSERT INTO `service` VALUES (1, 1, '平面设计服务', 7, '设计,平面', 200.00, 2, '专业的平面设计服务，包括海报、名片、宣传册等', 'http://localhost:8080/api/files/ebc28507-d892-442a-9ec0-4f4f99705e3d.jpg', 'http://localhost:8080/api/files/68154855-f81c-4876-b324-01047dc9c57e.jpg', 1, 2334, 2, 0.00, 0, '2026-04-12 17:40:38', '2026-04-17 18:37:01', 93, 1);
+INSERT INTO `service` VALUES (2, 1, 'UI设计服务', 8, '设计,UI', 500.00, 3, '专业的UI设计服务，包括APP界面、网站界面等', 'cover2.jpg', NULL, 1, 844, 1, 0.00, 0, '2026-04-12 17:40:38', '2026-04-12 17:40:38', NULL, 0);
+INSERT INTO `service` VALUES (10, 1, '33', 10, '1', 0.01, 2, '1', NULL, NULL, 0, 5, 0, 0.00, 0, '2026-04-13 15:40:26', '2026-04-16 09:40:58', NULL, 0);
 
 -- ----------------------------
 -- Table structure for skill_exchange
@@ -418,7 +530,7 @@ CREATE TABLE `skill_exchange`  (
   INDEX `category_id`(`category_id` ASC) USING BTREE,
   CONSTRAINT `skill_exchange_ibfk_1` FOREIGN KEY (`user_id`) REFERENCES `user` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
   CONSTRAINT `skill_exchange_ibfk_2` FOREIGN KEY (`category_id`) REFERENCES `category` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT
-) ENGINE = InnoDB AUTO_INCREMENT = 2043892604985741315 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '技能交换表' ROW_FORMAT = Dynamic;
+) ENGINE = InnoDB AUTO_INCREMENT = 2044759560735436803 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '技能交换表' ROW_FORMAT = Dynamic;
 
 -- ----------------------------
 -- Records of skill_exchange
@@ -427,6 +539,7 @@ INSERT INTO `skill_exchange` VALUES (1, 3, '交换英语学习', '我可以教�
 INSERT INTO `skill_exchange` VALUES (2, 3, '交换编程技能', '我可以教你Python', '我想学习Java', 1, '1', '上海', '希望找到一个Java开发者，互相学习编程技能', 1, 4, 0, 1, 0, '2026-04-12 17:40:38', '2026-04-16 02:05:07', NULL, 1, 1, 1, 1, 1);
 INSERT INTO `skill_exchange` VALUES (3, 3, '学习1111111', '学习1111111', '学习111111', 1, '1', '北京', '1111111111111学习', 1, 4, 0, 1, 0, '2026-04-13 09:07:19', '2026-04-13 12:03:19', NULL, 1, 1, 1, 1, 1);
 INSERT INTO `skill_exchange` VALUES (2043520076790460400, 3, '测试', '测试', '测试', 1, '测试', '北京', '测试', 1, 4, 0, 1, 0, '2026-04-13 10:42:07', '2026-04-16 02:07:47', NULL, 1, 1, 1, 1, 1);
+INSERT INTO `skill_exchange` VALUES (2044759560735436802, 3, '1', '1', '1', 1, '测试', '北京', '111111', 1, 1, 0, 0, 0, '2026-04-16 20:47:23', '2026-04-16 20:47:23', NULL, 0, 0, 0, 0, 0);
 
 -- ----------------------------
 -- Table structure for skill_exchange_apply
@@ -544,7 +657,7 @@ CREATE TABLE `user`  (
 -- ----------------------------
 INSERT INTO `user` VALUES (1, 'admin', '$2a$10$t9XGgYOMNwxBPPO3O75fTeNldJr1/9MWg.EcUtKYA52wtDIGEdCb2', 'admin@skillon.com', '13800138000', NULL, '管理员', NULL, NULL, 1, 1, 0, 0, 0.00, 0, '2026-04-12 17:40:38', '2026-04-12 17:47:12');
 INSERT INTO `user` VALUES (2, 'merchant1', '$2a$10$t9XGgYOMNwxBPPO3O75fTeNldJr1/9MWg.EcUtKYA52wtDIGEdCb2', 'merchant1@skillon.com', '13800138001', NULL, '商家1', NULL, NULL, 2, 1, 0, 0, 0.00, 0, '2026-04-12 17:40:38', '2026-04-12 17:47:14');
-INSERT INTO `user` VALUES (3, 'vayo', '$2a$10$t9XGgYOMNwxBPPO3O75fTeNldJr1/9MWg.EcUtKYA52wtDIGEdCb2', 'user1@skillon.com', '13800138002', 'http://localhost:8080/api/files/5a16a4d6-223e-44dd-987d-fff0f33e4cf4.jpg', 'vayo', '', '', 0, 1, 0, 0, 0.00, 0, '2026-04-12 17:40:38', '2026-04-16 03:20:49');
+INSERT INTO `user` VALUES (3, 'vayo', '$2a$10$t9XGgYOMNwxBPPO3O75fTeNldJr1/9MWg.EcUtKYA52wtDIGEdCb2', 'user1@skillon.com', '13800138002', 'http://localhost:8080/api/files/9232c208-ef5f-4cf4-a132-9f5caf647334.jpg', 'vayo', '', '', 0, 1, 0, 0, 0.00, 0, '2026-04-12 17:40:38', '2026-04-16 20:48:31');
 INSERT INTO `user` VALUES (4, 'user2', '$2a$10$t9XGgYOMNwxBPPO3O75fTeNldJr1/9MWg.EcUtKYA52wtDIGEdCb2', 'user2@skillon.com', '13800138006', 'http://localhost:8080/api/files/f680d6e6-9b42-499b-9a9f-4f72ab06f4d9.jpg', '用户2', '', '', 0, 1, 0, 0, 0.00, 0, '2026-04-14 11:28:38', '2026-04-16 03:25:12');
 INSERT INTO `user` VALUES (5, 'user3', '$2a$10$t9XGgYOMNwxBPPO3O75fTeNldJr1/9MWg.EcUtKYA52wtDIGEdCb2', 'user3@skillon.com', '13800138003', NULL, '用户3', NULL, NULL, 0, 1, 0, 0, 0.00, 0, '2026-04-15 17:38:25', '2026-04-15 17:39:53');
 

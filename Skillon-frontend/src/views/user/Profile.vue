@@ -378,6 +378,10 @@
                   <span>商家已申请完成服务，请您验收</span>
                   <span class="countdown">({{ getRemainingTime(order.applyCompleteTime) }})</span>
                 </div>
+                <div v-if="order.status === 6 && order.isEvaluated" class="order-status-description evaluated">
+                  <el-icon><Star /></el-icon>
+                  <span>您已评价，感谢您的反馈！</span>
+                </div>
                 <div class="order-actions">
                   <el-button type="primary" size="small" @click="viewOrderDetail(order.id)">
                     查看详情
@@ -667,6 +671,7 @@ interface Order {
   serviceName: string
   price: number
   status: number
+  isEvaluated?: boolean
   createTime: string
   applyCompleteTime?: string
 }
@@ -979,6 +984,7 @@ const loadUserData = async () => {
             serviceName: order.serviceName || order.service?.title || order.serviceTitle || '未知服务',
             price: order.price || order.amount || 0,
             status: order.status || 0,
+            isEvaluated: order.isEvaluated || false,
             createTime: order.createTime || order.createdAt || '',
             applyCompleteTime: order.applyCompleteTime || ''
           }))
@@ -2485,6 +2491,15 @@ watch(
 .countdown {
   color: var(--el-color-danger);
   font-weight: 600;
+}
+
+.order-status-description.evaluated {
+  background-color: var(--el-color-success-light-9);
+  color: var(--el-color-success);
+}
+
+.order-status-description.evaluated .el-icon {
+  color: var(--el-color-success);
 }
 
 .order-actions {

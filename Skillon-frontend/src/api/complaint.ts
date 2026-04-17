@@ -11,7 +11,7 @@ export const complaintApi = {
     keyword?: string
   }) => {
     return request({
-      url: `/complaints/merchant/${params.merchantId}`,
+      url: `/api/complaints/merchant/${params.merchantId}`,
       method: 'get'
     })
   },
@@ -19,7 +19,7 @@ export const complaintApi = {
   // 获取用户提交的投诉列表
   getUserComplaints: (userId: number) => {
     return request({
-      url: `/complaints/user/${userId}`,
+      url: `/api/complaints/user/${userId}`,
       method: 'get'
     })
   },
@@ -27,7 +27,7 @@ export const complaintApi = {
   // 获取用户接收的投诉列表
   getTargetComplaints: (targetUserId: number) => {
     return request({
-      url: `/complaints/target/${targetUserId}`,
+      url: `/api/complaints/target/${targetUserId}`,
       method: 'get'
     })
   },
@@ -35,7 +35,7 @@ export const complaintApi = {
   // 获取投诉状态列表
   getComplaintsByStatus: (status: number) => {
     return request({
-      url: `/complaints/status/${status}`,
+      url: `/api/complaints/status/${status}`,
       method: 'get'
     })
   },
@@ -43,7 +43,7 @@ export const complaintApi = {
   // 获取投诉详情
   getComplaintById: (id: number) => {
     return request({
-      url: `/complaints/${id}`,
+      url: `/api/complaints/${id}`,
       method: 'get'
     })
   },
@@ -51,7 +51,7 @@ export const complaintApi = {
   // 提交投诉
   submitComplaint: (data: any) => {
     return request({
-      url: '/complaints',
+      url: '/api/complaints',
       method: 'post',
       data
     })
@@ -60,7 +60,7 @@ export const complaintApi = {
   // 处理投诉
   processComplaint: (id: number, status: number, processingNotes: string) => {
     return request({
-      url: `/complaints/process/${id}`,
+      url: `/api/complaints/process/${id}`,
       method: 'put',
       params: {
         status,
@@ -72,7 +72,7 @@ export const complaintApi = {
   // 删除投诉
   deleteComplaint: (id: number) => {
     return request({
-      url: `/complaints/${id}`,
+      url: `/api/complaints/${id}`,
       method: 'delete'
     })
   }

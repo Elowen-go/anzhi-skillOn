@@ -12,7 +12,7 @@ public class Complaint {
     private Long id;
     private Long userId;
     private Long targetUserId;
-    private Long orderId;
+    private String orderId;
     private String content;
     private String evidence;
     private Integer status;

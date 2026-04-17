@@ -99,8 +99,53 @@
     <div class="action-buttons">
       <el-button size="large" @click="handleBack">返回</el-button>
       <el-button type="primary" size="large" v-if="order.status === 0" @click="handlePay">立即支付</el-button>
-      <el-button type="primary" size="large" v-if="order.status === 2" @click="handleEvaluate">评价</el-button>
+      <el-button type="primary" size="large" v-if="order.status === 6 && !order.isEvaluated" @click="handleEvaluate">评价</el-button>
+      <el-button type="info" size="large" v-else-if="order.status === 6 && order.isEvaluated" disabled>已评价</el-button>
+      <el-button type="danger" size="large" v-if="[1, 2, 3, 4, 5, 6].includes(order.status)" @click="showComplaintDialog">投诉</el-button>
     </div>
+
+    <!-- 投诉对话框 -->
+    <el-dialog v-model="complaintDialogVisible" title="提交投诉" width="500px">
+      <el-form :model="complaintForm" label-width="100px">
+        <el-form-item label="订单编号">
+          <span>{{ order.orderNo }}</span>
+        </el-form-item>
+        <el-form-item label="服务名称">
+          <span>{{ order.serviceName }}</span>
+        </el-form-item>
+        <el-form-item label="投诉原因" required>
+          <el-input
+            v-model="complaintForm.content"
+            type="textarea"
+            :rows="4"
+            placeholder="请详细描述您投诉的原因..."
+            maxlength="500"
+            show-word-limit
+          />
+        </el-form-item>
+        <el-form-item label="证据材料">
+          <div class="evidence-upload">
+            <el-upload
+              v-model:file-list="complaintForm.fileList"
+              action="#"
+              :http-request="handleImageUpload"
+              :before-upload="beforeImageUpload"
+              list-type="picture-card"
+              :limit="5"
+              multiple
+              accept="image/*"
+            >
+              <el-icon class="upload-icon"><Plus /></el-icon>
+            </el-upload>
+            <div class="upload-tip">最多上传5张图片，支持JPG、PNG格式</div>
+          </div>
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="complaintDialogVisible = false">取消</el-button>
+        <el-button type="danger" @click="submitComplaint" :loading="submitting">提交投诉</el-button>
+      </template>
+    </el-dialog>
   </div>
 </template>
 
@@ -108,8 +153,11 @@
 import { ref, onMounted, watch } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { ElMessage } from 'element-plus'
+import { Plus } from '@element-plus/icons-vue'
 import { orderApi } from '../../api/order'
 import { serviceApi } from '../../api/service'
+import { complaintApi } from '../../api/complaint'
+import request from '../../api/request'
 import { useUserStore } from '../../stores/user'
 
 const router = useRouter()
@@ -124,6 +172,7 @@ const order = ref({
   serviceImage: '',
   price: 0,
   status: 0,
+  isEvaluated: false,
   createTime: '',
   payTime: '',
   serviceTime: '',
@@ -133,6 +182,18 @@ const order = ref({
   remark: '',
   paymentMethod: 0
 })
+
+// 订单完整信息（包含merchantId等）
+const orderInfo = ref<any>(null)
+
+// 投诉相关
+const complaintDialogVisible = ref(false)
+const complaintForm = ref({
+  content: '',
+  fileList: [] as any[],
+  evidenceUrls: [] as string[]
+})
+const submitting = ref(false)
 
 // 加载状态
 
@@ -167,34 +228,41 @@ const loadOrderDetail = async () => {
       return
     }
     
-    const orderInfo = orderData.data.data || orderData.data
-    if (!orderInfo) {
+    const orderInfoData = orderData.data.data || orderData.data
+    if (!orderInfoData) {
       ElMessage.error('订单不存在或已被删除')
       router.push('/user/orders')
       return
     }
     
+    orderInfo.value = orderInfoData
+    
+    console.log('完整订单数据:', orderInfoData)
+    console.log('merchantId:', orderInfoData.merchantId)
+    console.log('merchant_id:', orderInfoData.merchant_id)
+    
     order.value = {
-      id: orderInfo.id?.toString() || '',
-      orderNo: orderInfo.orderNo || '',
-      serviceName: orderInfo.serviceName || '',
+      id: orderInfoData.id?.toString() || '',
+      orderNo: orderInfoData.orderNo || '',
+      serviceName: orderInfoData.serviceName || '',
       serviceImage: '', // 后端暂时没有这个字段
-      price: orderInfo.price || 0,
-      status: orderInfo.status || 0,
-      createTime: orderInfo.createTime || orderInfo.createdAt || '',
-      payTime: orderInfo.paymentTime || '',
-      serviceTime: orderInfo.serviceTime || '',
-      contactName: orderInfo.contactName || '',
-      contactPhone: orderInfo.contactPhone || '',
-      serviceAddress: orderInfo.serviceAddress || '',
-      remark: orderInfo.remark || '',
-      paymentMethod: orderInfo.paymentMethod || 0
+      price: orderInfoData.price || 0,
+      status: orderInfoData.status || 0,
+      isEvaluated: orderInfoData.isEvaluated || false,
+      createTime: orderInfoData.createTime || orderInfoData.createdAt || '',
+      payTime: orderInfoData.paymentTime || '',
+      serviceTime: orderInfoData.serviceTime || '',
+      contactName: orderInfoData.contactName || '',
+      contactPhone: orderInfoData.contactPhone || '',
+      serviceAddress: orderInfoData.serviceAddress || '',
+      remark: orderInfoData.remark || '',
+      paymentMethod: orderInfoData.paymentMethod || 0
     }
     
     // 获取服务图片
-    if (orderInfo.serviceId) {
+    if (orderInfoData.serviceId) {
       try {
-        const serviceData = await serviceApi.getServiceDetail(orderInfo.serviceId.toString()) as any
+        const serviceData = await serviceApi.getServiceDetail(orderInfoData.serviceId.toString()) as any
         if (serviceData && serviceData.data) {
           const serviceInfo = serviceData.data.data || serviceData.data
           if (serviceInfo) {
@@ -275,6 +343,105 @@ const handleEvaluate = () => {
 // 返回
 const handleBack = () => {
   router.push('/user/orders')
+}
+
+// 显示投诉对话框
+const showComplaintDialog = () => {
+  complaintForm.value.content = ''
+  complaintForm.value.fileList = []
+  complaintForm.value.evidenceUrls = []
+  complaintDialogVisible.value = true
+}
+
+// 提交投诉
+const submitComplaint = async () => {
+  if (!complaintForm.value.content.trim()) {
+    ElMessage.warning('请输入投诉原因')
+    return
+  }
+
+  try {
+    submitting.value = true
+    
+    console.log('orderInfo.value:', orderInfo.value)
+    console.log('orderInfo.value.merchantId:', orderInfo.value?.merchantId)
+    console.log('orderInfo.value.merchant_id:', orderInfo.value?.merchant_id)
+    
+    console.log('订单ID:', order.value.id)
+    console.log('merchantId:', orderInfo.value?.merchantId || orderInfo.value?.merchant_id)
+    
+    const complaintData = {
+      userId: userStore.userId,
+      targetUserId: Number(orderInfo.value?.merchantId || orderInfo.value?.merchant_id || 0),
+      orderId: order.value.id,
+      content: complaintForm.value.content,
+      evidence: complaintForm.value.evidenceUrls.join(','),
+      status: 0
+    }
+    
+    console.log('投诉数据:', complaintData)
+    
+    console.log('投诉数据:', complaintData)
+
+    const response = await complaintApi.submitComplaint(complaintData) as any
+    
+    if (response.data?.code === 200 || response.data?.code === 0 || response.code === 200) {
+      ElMessage.success('投诉提交成功，我们会尽快处理')
+      complaintDialogVisible.value = false
+    } else {
+      ElMessage.error(response.data?.message || '投诉提交失败')
+    }
+  } catch (error) {
+    console.error('提交投诉失败:', error)
+    ElMessage.error('投诉提交失败，请稍后重试')
+  } finally {
+    submitting.value = false
+  }
+}
+
+// 图片上传前的验证
+const beforeImageUpload = (file: any) => {
+  const isJPG = file.type === 'image/jpeg' || file.type === 'image/png' || file.type === 'image/jpg'
+  const isLt5M = file.size / 1024 / 1024 < 5
+
+  if (!isJPG) {
+    ElMessage.error('只能上传JPG/PNG格式的图片!')
+    return false
+  }
+  if (!isLt5M) {
+    ElMessage.error('图片大小不能超过5MB!')
+    return false
+  }
+  return true
+}
+
+// 处理图片上传
+const handleImageUpload = async (options: any) => {
+  const { file, onSuccess, onError } = options
+  const formData = new FormData()
+  formData.append('file', file)
+  
+  try {
+    const response = await request.post('/api/files/upload', formData, {
+      headers: {
+        'Content-Type': 'multipart/form-data'
+      }
+    })
+    
+    const fileUrl = response.data?.data || response.data
+    if (fileUrl) {
+      complaintForm.value.evidenceUrls.push(fileUrl)
+      onSuccess(response)
+      ElMessage.success('图片上传成功')
+    } else {
+      onError(new Error('图片上传失败'))
+      ElMessage.error('图片上传失败')
+    }
+  } catch (error) {
+    console.error('图片上传失败:', error)
+    onError(error)
+    ElMessage.error('图片上传失败')
+  }
 }
 
 onMounted(() => {
@@ -427,6 +594,23 @@ watch(
   justify-content: flex-end;
   gap: 12px;
   margin-top: 24px;
+}
+
+/* 图片上传样式 */
+.evidence-upload {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.upload-icon {
+  font-size: 24px;
+  color: #909399;
+}
+
+.upload-tip {
+  font-size: 12px;
+  color: #909399;
 }
 
 /* 响应式设计 */

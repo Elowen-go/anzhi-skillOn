@@ -260,8 +260,12 @@ const loadServiceDetail = async () => {
         }
         
         if (actualMerchantData) {
-          service.value.merchantName = actualMerchantData.name || ''
-          service.value.merchantAvatar = actualMerchantData.avatar || ''
+          service.value.merchantName = actualMerchantData.merchantName || actualMerchantData.name || ''
+          let avatarUrl = actualMerchantData.logo || actualMerchantData.avatar || ''
+          if (avatarUrl && !avatarUrl.startsWith('http')) {
+            avatarUrl = '/api' + avatarUrl
+          }
+          service.value.merchantAvatar = avatarUrl
           service.value.merchantJoinTime = actualMerchantData.createTime || ''
         }
         

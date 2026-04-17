@@ -21,8 +21,48 @@
               <span class="stat-item">入驻时间: {{ merchant.joinTime }}</span>
             </div>
             <div class="merchant-description">{{ merchant.description }}</div>
+            
+            <!-- 店铺地址 -->
+            <div class="merchant-address" v-if="merchant.address">
+              <el-icon><Location /></el-icon>
+              <span>{{ merchant.address }}</span>
+            </div>
+            
+            <!-- 营业时间直接放在商家信息里 -->
+            <div class="merchant-business-hours" v-if="merchant.businessHours && merchant.businessHours.length > 0">
+              <div class="hours-title-inline">
+                <el-icon><Clock /></el-icon>
+                营业时间
+              </div>
+              <div class="business-hours-inline">
+                <div class="hours-item-inline" v-for="(day, index) in merchant.businessHours" :key="index">
+                  <span class="day-name-inline">{{ day.name }}</span>
+                  <span class="hours-content-inline">
+                    <el-tag :type="day.isOpen ? 'success' : 'info'" size="small">
+                      {{ day.isOpen ? '营业' : '休息' }}
+                    </el-tag>
+                    <span class="time-range-inline" v-if="day.isOpen">
+                      {{ day.startTime }} - {{ day.endTime }}
+                    </span>
+                  </span>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
+      </el-card>
+      
+      <!-- 店铺公告 -->
+      <el-card class="announcement-card" v-if="merchant.announcement">
+        <template #header>
+          <div class="card-header">
+            <span class="announcement-title">
+              <el-icon><Bell /></el-icon>
+              店铺公告
+            </span>
+          </div>
+        </template>
+        <div class="announcement-content">{{ merchant.announcement }}</div>
       </el-card>
       
       <!-- 服务列表 -->
@@ -60,6 +100,7 @@
 import { ref, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
+import { Bell, Clock, Location } from '@element-plus/icons-vue'
 import { merchantApi } from '../../api/merchant'
 import { serviceApi } from '../../api/service'
 import { evaluationApi } from '../../api/evaluation'
@@ -75,7 +116,15 @@ const merchant = ref({
   description: '',
   serviceCount: 0,
   rating: 0,
-  joinTime: ''
+  joinTime: '',
+  announcement: '',
+  address: '',
+  businessHours: [] as Array<{
+    name: string
+    startTime: string
+    endTime: string
+    isOpen: boolean
+  }>
 })
 
 // 服务列表
@@ -100,14 +149,37 @@ const loadMerchantInfo = async () => {
         actualMerchantData = actualMerchantData.data
       }
       
+      // 处理商家头像
+      let avatarUrl = actualMerchantData.logo || actualMerchantData.avatar || ''
+      if (avatarUrl && !avatarUrl.startsWith('http')) {
+        avatarUrl = '/api' + avatarUrl
+      }
+      
+      // 处理营业时间
+      let businessHours = []
+      if (actualMerchantData.businessHours) {
+        try {
+          if (typeof actualMerchantData.businessHours === 'string') {
+            businessHours = JSON.parse(actualMerchantData.businessHours)
+          } else if (Array.isArray(actualMerchantData.businessHours)) {
+            businessHours = actualMerchantData.businessHours
+          }
+        } catch (e) {
+          console.error('解析营业时间失败:', e)
+        }
+      }
+      
       merchant.value = {
         id: actualMerchantData.id?.toString() || '',
-        name: actualMerchantData.name || '',
-        avatar: actualMerchantData.avatar || '',
+        name: actualMerchantData.merchantName || actualMerchantData.name || '',
+        avatar: avatarUrl,
         description: actualMerchantData.description || '',
         serviceCount: 0, // 稍后计算
         rating: 0, // 稍后计算
-        joinTime: actualMerchantData.createTime || ''
+        joinTime: actualMerchantData.createTime || '',
+        announcement: actualMerchantData.announcement || '',
+        address: actualMerchantData.address || '',
+        businessHours: businessHours
       }
     }
     
@@ -226,9 +298,65 @@ onMounted(() => {
 .merchant-description {
   line-height: 1.6;
   color: #303133;
+  margin-bottom: 12px;
 }
 
-.services-card {
+.merchant-address {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #606266;
+  font-size: 14px;
+  margin-bottom: 12px;
+}
+
+.merchant-business-hours {
+  border-top: 1px solid #e8e8e8;
+  padding-top: 16px;
+}
+
+.hours-title-inline {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 500;
+  color: #303133;
+  font-size: 14px;
+  margin-bottom: 8px;
+}
+
+.business-hours-inline {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 4px;
+}
+
+.hours-item-inline {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 2px 0;
+}
+
+.day-name-inline {
+  width: 40px;
+  font-weight: 500;
+  color: #303133;
+  font-size: 13px;
+}
+
+.hours-content-inline {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.time-range-inline {
+  color: #606266;
+  font-size: 12px;
+}
+
+.announcement-card {
   margin-bottom: 24px;
 }
 
@@ -236,6 +364,26 @@ onMounted(() => {
   display: flex;
   justify-content: space-between;
   align-items: center;
+}
+
+.announcement-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 500;
+  color: #303133;
+}
+
+.announcement-content {
+  padding: 12px;
+  background-color: #f5f7fa;
+  border-radius: 4px;
+  line-height: 1.6;
+  color: #606266;
+}
+
+.services-card {
+  margin-bottom: 24px;
 }
 
 .services-list {
@@ -311,6 +459,14 @@ onMounted(() => {
   
   .merchant-stats {
     justify-content: center;
+  }
+  
+  .merchant-address {
+    justify-content: center;
+  }
+  
+  .business-hours-inline {
+    grid-template-columns: 1fr;
   }
   
   .services-list {

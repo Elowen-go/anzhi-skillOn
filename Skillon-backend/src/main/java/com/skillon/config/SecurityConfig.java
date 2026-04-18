@@ -88,6 +88,8 @@ public class SecurityConfig {
                 .requestMatchers("/api/skill-exchange/**").permitAll()
                 .requestMatchers("/statistics/**").permitAll()
                 .requestMatchers("/api/statistics/**").permitAll()
+                .requestMatchers("/system/**").permitAll()
+                .requestMatchers("/api/system/**").permitAll()
                 .requestMatchers(HttpMethod.GET, "/merchants/**").permitAll()
                 .requestMatchers(HttpMethod.POST, "/merchants/**").permitAll()
                 .requestMatchers(HttpMethod.PUT, "/merchants/**").permitAll()

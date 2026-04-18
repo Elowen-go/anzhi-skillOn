@@ -9,15 +9,27 @@
           <span>系统信息</span>
         </div>
       </template>
-      <el-descriptions :column="2" border>
-        <el-descriptions-item label="系统名称">Skillon 技能交易平台</el-descriptions-item>
-        <el-descriptions-item label="版本">v1.0.0</el-descriptions-item>
-        <el-descriptions-item label="运行环境">生产环境</el-descriptions-item>
-        <el-descriptions-item label="服务器地址">http://localhost:8080</el-descriptions-item>
-        <el-descriptions-item label="数据库状态">正常</el-descriptions-item>
-        <el-descriptions-item label="缓存状态">正常</el-descriptions-item>
-        <el-descriptions-item label="最后更新">2026-04-12 12:00:00</el-descriptions-item>
-        <el-descriptions-item label="系统状态">运行中</el-descriptions-item>
+      <el-descriptions :column="2" border v-loading="systemInfoLoading">
+        <el-descriptions-item label="系统名称">{{ systemInfo.systemName }}</el-descriptions-item>
+        <el-descriptions-item label="版本">{{ systemInfo.version }}</el-descriptions-item>
+        <el-descriptions-item label="运行环境">{{ systemInfo.environment }}</el-descriptions-item>
+        <el-descriptions-item label="服务器地址">{{ systemInfo.serverAddress }}</el-descriptions-item>
+        <el-descriptions-item label="数据库状态">
+          <el-tag :type="systemInfo.databaseStatus === 'online' ? 'success' : 'danger'">
+            {{ systemInfo.databaseStatus === 'online' ? '正常' : '异常' }}
+          </el-tag>
+        </el-descriptions-item>
+        <el-descriptions-item label="缓存状态">
+          <el-tag :type="systemInfo.cacheStatus === 'online' ? 'success' : 'danger'">
+            {{ systemInfo.cacheStatus === 'online' ? '正常' : '异常' }}
+          </el-tag>
+        </el-descriptions-item>
+        <el-descriptions-item label="最后更新">{{ systemInfo.lastUpdate || '-' }}</el-descriptions-item>
+        <el-descriptions-item label="系统状态">
+          <el-tag :type="systemInfo.status === 'running' ? 'success' : 'danger'">
+            {{ systemInfo.status === 'running' ? '运行中' : '停止' }}
+          </el-tag>
+        </el-descriptions-item>
       </el-descriptions>
     </el-card>
     
@@ -30,7 +42,7 @@
       </template>
       <el-tabs v-model="activeTab">
         <el-tab-pane label="基础配置" name="basic">
-          <el-form :model="basicConfig" label-width="120px">
+          <el-form :model="basicConfig" label-width="120px" v-loading="loading">
             <el-form-item label="系统名称">
               <el-input v-model="basicConfig.systemName" />
             </el-form-item>
@@ -44,12 +56,12 @@
               <el-input v-model="basicConfig.copyright" />
             </el-form-item>
             <el-form-item>
-              <el-button type="primary" @click="saveBasicConfig">保存配置</el-button>
+              <el-button type="primary" @click="saveBasicConfig" :loading="saving">保存配置</el-button>
             </el-form-item>
           </el-form>
         </el-tab-pane>
         <el-tab-pane label="邮件配置" name="email">
-          <el-form :model="emailConfig" label-width="120px">
+          <el-form :model="emailConfig" label-width="120px" v-loading="loading">
             <el-form-item label="SMTP服务器">
               <el-input v-model="emailConfig.smtpServer" />
             </el-form-item>
@@ -63,12 +75,12 @@
               <el-input v-model="emailConfig.senderPassword" type="password" />
             </el-form-item>
             <el-form-item>
-              <el-button type="primary" @click="saveEmailConfig">保存配置</el-button>
+              <el-button type="primary" @click="saveEmailConfig" :loading="saving">保存配置</el-button>
             </el-form-item>
           </el-form>
         </el-tab-pane>
         <el-tab-pane label="支付配置" name="payment">
-          <el-form :model="paymentConfig" label-width="120px">
+          <el-form :model="paymentConfig" label-width="120px" v-loading="loading">
             <el-form-item label="微信支付商户ID">
               <el-input v-model="paymentConfig.wechatMerchantId" />
             </el-form-item>
@@ -82,7 +94,7 @@
               <el-input v-model="paymentConfig.alipayAppId" />
             </el-form-item>
             <el-form-item>
-              <el-button type="primary" @click="savePaymentConfig">保存配置</el-button>
+              <el-button type="primary" @click="savePaymentConfig" :loading="saving">保存配置</el-button>
             </el-form-item>
           </el-form>
         </el-tab-pane>
@@ -96,11 +108,11 @@
           <span>操作日志</span>
         </div>
       </template>
-      <el-table :data="logList" stripe style="width: 100%">
+      <el-table :data="logList" stripe style="width: 100%" v-loading="logLoading">
         <el-table-column prop="id" label="日志ID" width="100"></el-table-column>
         <el-table-column prop="username" label="操作用户" width="120"></el-table-column>
         <el-table-column prop="operation" label="操作内容"></el-table-column>
-        <el-table-column prop="ip" label="IP地址" width="150"></el-table-column>
+        <el-table-column prop="ipAddress" label="IP地址" width="150"></el-table-column>
         <el-table-column prop="createTime" label="操作时间" width="180"></el-table-column>
       </el-table>
       
@@ -123,96 +135,175 @@
 <script setup lang="ts">
 import { ref, reactive, onMounted } from 'vue'
 import { ElMessage } from 'element-plus'
+import { systemApi } from '@/api/system'
 
 // 标签页
 const activeTab = ref('basic')
+const loading = ref(false)
+const saving = ref(false)
+const systemInfoLoading = ref(false)
+const logLoading = ref(false)
+
+// 系统信息
+const systemInfo = reactive({
+  systemName: '',
+  version: '',
+  environment: '',
+  serverAddress: '',
+  databaseStatus: '',
+  cacheStatus: '',
+  lastUpdate: '',
+  status: ''
+})
 
 // 基础配置
 const basicConfig = reactive({
-  systemName: 'Skillon 技能交易平台',
-  systemDescription: '技能交易与交换平台',
-  contact: 'contact@skillon.com',
-  copyright: '© 2026 Skillon. All rights reserved.'
+  systemName: '',
+  systemDescription: '',
+  contact: '',
+  copyright: ''
 })
 
 // 邮件配置
 const emailConfig = reactive({
-  smtpServer: 'smtp.example.com',
-  smtpPort: 587,
-  senderEmail: 'noreply@skillon.com',
-  senderPassword: 'password'
+  smtpServer: '',
+  smtpPort: '',
+  senderEmail: '',
+  senderPassword: ''
 })
 
 // 支付配置
 const paymentConfig = reactive({
-  wechatMerchantId: '1234567890',
-  wechatApiKey: 'wechat_api_key',
-  alipayMerchantId: '2088123456789012',
-  alipayAppId: '2021000000000000'
+  wechatMerchantId: '',
+  wechatApiKey: '',
+  alipayMerchantId: '',
+  alipayAppId: ''
 })
 
 // 操作日志
-const logList = ref([
-  {
-    id: 1,
-    username: 'admin',
-    operation: '登录系统',
-    ip: '127.0.0.1',
-    createTime: '2026-04-12 10:30:00'
-  },
-  {
-    id: 2,
-    username: 'admin',
-    operation: '修改用户状态',
-    ip: '127.0.0.1',
-    createTime: '2026-04-12 10:15:00'
-  },
-  {
-    id: 3,
-    username: 'admin',
-    operation: '审核商家',
-    ip: '127.0.0.1',
-    createTime: '2026-04-12 09:45:00'
-  }
-])
+const logList = ref([])
 
 // 分页
 const currentPage = ref(1)
 const pageSize = ref(10)
-const total = ref(3)
+const total = ref(0)
+
+// 加载系统信息
+const loadSystemInfo = async () => {
+  systemInfoLoading.value = true
+  try {
+    const res = await systemApi.getSystemInfo()
+    if (res.data) {
+      Object.assign(systemInfo, res.data)
+    }
+  } catch (err) {
+    console.error('加载系统信息失败:', err)
+  } finally {
+    systemInfoLoading.value = false
+  }
+}
+
+// 加载配置
+const loadConfigs = async () => {
+  loading.value = true
+  try {
+    const [basicRes, emailRes, paymentRes] = await Promise.all([
+      systemApi.getBasicConfig(),
+      systemApi.getEmailConfig(),
+      systemApi.getPaymentConfig()
+    ])
+    
+    if (basicRes.data) {
+      Object.assign(basicConfig, basicRes.data)
+    }
+    if (emailRes.data) {
+      Object.assign(emailConfig, emailRes.data)
+    }
+    if (paymentRes.data) {
+      Object.assign(paymentConfig, paymentRes.data)
+    }
+  } catch (err) {
+    console.error('加载配置失败:', err)
+    ElMessage.error('加载配置失败')
+  } finally {
+    loading.value = false
+  }
+}
+
+// 加载操作日志
+const loadLogs = async () => {
+  logLoading.value = true
+  try {
+    const res = await systemApi.getLogs(currentPage.value, pageSize.value)
+    if (res.data) {
+      logList.value = res.data.records || []
+      total.value = res.data.total || 0
+    }
+  } catch (err) {
+    console.error('加载操作日志失败:', err)
+  } finally {
+    logLoading.value = false
+  }
+}
 
 // 保存基础配置
-const saveBasicConfig = () => {
-  console.log('保存基础配置:', basicConfig)
-  ElMessage.success('保存成功')
+const saveBasicConfig = async () => {
+  saving.value = true
+  try {
+    await systemApi.updateBasicConfig(basicConfig)
+    ElMessage.success('保存成功')
+    loadSystemInfo()
+  } catch (err) {
+    console.error('保存基础配置失败:', err)
+    ElMessage.error('保存失败')
+  } finally {
+    saving.value = false
+  }
 }
 
 // 保存邮件配置
-const saveEmailConfig = () => {
-  console.log('保存邮件配置:', emailConfig)
-  ElMessage.success('保存成功')
+const saveEmailConfig = async () => {
+  saving.value = true
+  try {
+    await systemApi.updateEmailConfig(emailConfig)
+    ElMessage.success('保存成功')
+  } catch (err) {
+    console.error('保存邮件配置失败:', err)
+    ElMessage.error('保存失败')
+  } finally {
+    saving.value = false
+  }
 }
 
 // 保存支付配置
-const savePaymentConfig = () => {
-  console.log('保存支付配置:', paymentConfig)
-  ElMessage.success('保存成功')
+const savePaymentConfig = async () => {
+  saving.value = true
+  try {
+    await systemApi.updatePaymentConfig(paymentConfig)
+    ElMessage.success('保存成功')
+  } catch (err) {
+    console.error('保存支付配置失败:', err)
+    ElMessage.error('保存失败')
+  } finally {
+    saving.value = false
+  }
 }
 
 // 分页
 const handleSizeChange = (size: number) => {
   pageSize.value = size
-  // 模拟分页
+  loadLogs()
 }
 
 const handleCurrentChange = (current: number) => {
   currentPage.value = current
-  // 模拟分页
+  loadLogs()
 }
 
 onMounted(() => {
-  // 模拟数据加载
-  console.log('System loaded')
+  loadSystemInfo()
+  loadConfigs()
+  loadLogs()
 })
 </script>
 

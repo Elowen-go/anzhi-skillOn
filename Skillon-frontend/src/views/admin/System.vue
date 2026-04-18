@@ -135,7 +135,7 @@
 <script setup lang="ts">
 import { ref, reactive, onMounted } from 'vue'
 import { ElMessage } from 'element-plus'
-import { systemApi } from '@/api/system'
+import { systemApi } from '../../api/system'
 
 // 标签页
 const activeTab = ref('basic')

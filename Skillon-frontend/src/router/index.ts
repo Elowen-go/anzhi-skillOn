@@ -16,6 +16,30 @@ const router = createRouter({
       meta: { title: '注册' }
     },
     {
+      path: '/about',
+      name: 'About',
+      component: () => import('../views/About.vue'),
+      meta: { title: '关于我们' }
+    },
+    {
+      path: '/terms',
+      name: 'Terms',
+      component: () => import('../views/Terms.vue'),
+      meta: { title: '服务条款' }
+    },
+    {
+      path: '/privacy',
+      name: 'Privacy',
+      component: () => import('../views/Privacy.vue'),
+      meta: { title: '隐私政策' }
+    },
+    {
+      path: '/contact',
+      name: 'Contact',
+      component: () => import('../views/Contact.vue'),
+      meta: { title: '联系我们' }
+    },
+    {
       path: '/admin',
       name: 'Admin',
       component: () => import('../views/admin/Layout.vue'),

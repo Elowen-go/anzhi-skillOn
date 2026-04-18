@@ -49,13 +49,13 @@
     <footer class="footer">
       <div class="footer-container">
         <div class="footer-links">
-          <a href="#" class="footer-link">关于我们</a>
-          <a href="#" class="footer-link">服务条款</a>
-          <a href="#" class="footer-link">隐私政策</a>
-          <a href="#" class="footer-link">联系我们</a>
+          <router-link to="/about" class="footer-link">关于我们</router-link>
+          <router-link to="/terms" class="footer-link">服务条款</router-link>
+          <router-link to="/privacy" class="footer-link">隐私政策</router-link>
+          <router-link to="/contact" class="footer-link">联系我们</router-link>
         </div>
         <div class="footer-copyright">
-          © 2026 Skillon 技能交易平台. All rights reserved.
+          {{ basicConfig.copyright || '© 2026 Skillon. All rights reserved.' }}
         </div>
       </div>
     </footer>
@@ -63,14 +63,51 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { useUserStore } from '../../stores/user'
 import { BellFilled } from '@element-plus/icons-vue'
+import { systemApi } from '../../api/system'
 
 const router = useRouter()
 const route = useRoute()
 const userStore = useUserStore()
+
+// 基础配置
+const basicConfig = ref({
+  systemName: 'Skillon',
+  copyright: '© 2026 Skillon. All rights reserved.'
+})
+
+// 加载系统配置
+const loadSystemConfig = async () => {
+  try {
+    const res = await systemApi.getBasicConfig()
+    if (res.data) {
+      basicConfig.value = { ...basicConfig.value, ...res.data }
+    }
+  } catch (err) {
+    console.error('加载系统配置失败:', err)
+  }
+}
+
+// 动态设置浏览器标题
+const updateDocumentTitle = () => {
+  const systemName = basicConfig.value.systemName || 'Skillon'
+  const pageTitles: Record<string, string> = {
+    '/user/home': '首页',
+    '/user/services': '服务',
+    '/user/skill-exchange': '技能交换',
+    '/user/orders': '我的订单',
+    '/user/profile': '个人中心',
+    '/about': '关于我们',
+    '/terms': '服务条款',
+    '/privacy': '隐私政策',
+    '/contact': '联系我们'
+  }
+  const pageTitle = pageTitles[route.path] || ''
+  document.title = pageTitle ? `${pageTitle} - ${systemName}` : systemName
+}
 
 const isLoggedIn = computed(() => userStore.isLoggedIn)
 const username = computed(() => {
@@ -121,6 +158,9 @@ onMounted(() => {
   // 从localStorage恢复用户状态
   userStore.restoreState()
   
+  // 加载系统配置
+  loadSystemConfig()
+  
   // 模拟有未读消息
   if (userStore.isLoggedIn) {
     // 这里可以调用API检查是否有未读消息
@@ -139,6 +179,24 @@ onMounted(() => {
     }
   })
 })
+
+// 监听路由变化，更新浏览器标题
+watch(
+  () => route.path,
+  () => {
+    updateDocumentTitle()
+  },
+  { immediate: true }
+)
+
+// 监听配置变化，更新浏览器标题
+watch(
+  () => basicConfig.value,
+  () => {
+    updateDocumentTitle()
+  },
+  { deep: true }
+)
 </script>
 
 <style scoped>

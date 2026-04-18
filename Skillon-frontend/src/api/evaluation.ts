@@ -50,5 +50,19 @@ export const evaluationApi = {
   // 获取用户的评价列表（包含订单评价和技能交换评价）
   getUserEvaluations: async (userId: string) => {
     return request.get(`/api/evaluations/user/${userId}`)
+  },
+
+  // 获取所有评价列表（管理员使用）
+  getAllEvaluations: async (page: number = 1, size: number = 10, rating?: number) => {
+    const params: any = { page, size }
+    if (rating !== undefined) {
+      params.rating = rating
+    }
+    return request.get('/api/evaluations/all', { params })
+  },
+
+  // 删除评价（管理员使用）
+  deleteEvaluation: async (id: string) => {
+    return request.delete(`/api/evaluations/${id}`)
   }
 }

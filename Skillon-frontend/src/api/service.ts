@@ -46,7 +46,7 @@ export const serviceApi = {
   // 获取所有服务列表（包括各种状态）
   getAllServices: async (params?: {
     keyword?: string
-    status?: string
+    status?: string | number
   }) => {
     return request.get(`/service/all`, { params })
   },
@@ -73,7 +73,7 @@ export const serviceApi = {
   
   // 上架/下架服务
   updateServiceStatus: async (id: number, status: string) => {
-    return request.put(`/service/status/${id}`, { status: status === 'active' ? 1 : 0 })
+    return request.put(`/service/status/${id}`, null, { params: { status: status === 'active' ? 1 : 0 } })
   },
   
   // 更新服务库存
@@ -94,5 +94,15 @@ export const serviceApi = {
   // 根据用户ID获取服务列表
   getServicesByUserId: async (userId: number) => {
     return request.get(`/service/user/${userId}`)
+  },
+
+  // 审核通过服务
+  approveService: async (id: number) => {
+    return request.put(`/service/audit/${id}/approve`)
+  },
+
+  // 审核拒绝服务
+  rejectService: async (id: number, reason: string) => {
+    return request.put(`/service/audit/${id}/reject`, null, { params: { reason } })
   }
 }

@@ -25,6 +25,17 @@
         </el-select>
       </el-form-item>
       
+      <el-form-item v-if="isAdminMode" label="所属商家" prop="merchantId">
+        <el-select v-model="serviceForm.merchantId" placeholder="请选择商家" :disabled="isViewMode">
+          <el-option
+            v-for="merchant in merchants"
+            :key="merchant.id"
+            :label="merchant.merchantName || merchant.name"
+            :value="merchant.id"
+          />
+        </el-select>
+      </el-form-item>
+      
       <el-form-item label="服务价格" prop="price">
         <el-input-number
           v-model="serviceForm.price"
@@ -142,6 +153,7 @@ const props = defineProps<{
   isEdit: boolean
   serviceId?: number
   currentServiceId?: number
+  isAdmin?: boolean
 }>()
 
 // Emits
@@ -164,14 +176,21 @@ const isViewMode = computed(() => {
   return props.currentServiceId && !props.isEdit
 })
 
+// 是否为管理端模式
+const isAdminMode = computed(() => props.isAdmin || false)
+
 // 分类列表
 const categories = ref<any[]>([])
+
+// 商家列表
+const merchants = ref<any[]>([])
 
 // 服务表单
 const serviceForm = reactive({
   id: 0,
   title: '',
   categoryId: 0,
+  merchantId: 0,
   price: 0,
   duration: 1,
   description: '',
@@ -217,6 +236,16 @@ const loadCategories = async () => {
   }
 }
 
+// 加载商家列表（管理端使用）
+const loadMerchants = async () => {
+  try {
+    const response = await merchantApi.getMerchantList({ page: 1, size: 1000 }) as any
+    merchants.value = response.data?.data || []
+  } catch (err) {
+    console.error('加载商家列表失败:', err)
+  }
+}
+
 // 加载服务详情
 const loadServiceDetail = async (id: number) => {
   try {
@@ -226,6 +255,7 @@ const loadServiceDetail = async (id: number) => {
       serviceForm.id = service.id
       serviceForm.title = service.title
       serviceForm.categoryId = service.categoryId
+      serviceForm.merchantId = service.merchantId || 0
       serviceForm.price = service.price
       serviceForm.duration = service.duration
       serviceForm.description = service.description
@@ -342,27 +372,35 @@ const submitForm = async () => {
   await formRef.value.validate(async (valid: boolean) => {
     if (valid) {
       try {
-        // 从localStorage获取用户ID
-        const userId = localStorage.getItem('userId')
-        if (!userId) {
-          ElMessage.error('请先登录')
-          return
-        }
+        let merchantId = serviceForm.merchantId
         
-        // 获取商家信息
-        let merchantId = null
-        try {
-          const merchantResponse = await merchantApi.getMerchantByUserId(parseInt(userId)) as any
-          const merchant = merchantResponse.data || merchantResponse
-          if (merchant && merchant.id) {
-            merchantId = merchant.id
-          } else {
-            ElMessage.error('您还不是商家，请先申请成为商家')
+        // 如果是商家端模式，需要获取当前用户的商家信息
+        if (!isAdminMode.value) {
+          // 从localStorage获取用户ID
+          const userId = localStorage.getItem('userId')
+          if (!userId) {
+            ElMessage.error('请先登录')
             return
           }
-        } catch (err) {
-          console.error('获取商家信息失败:', err)
-          ElMessage.error('获取商家信息失败，请稍后重试')
+          
+          // 获取商家信息
+          try {
+            const merchantResponse = await merchantApi.getMerchantByUserId(parseInt(userId)) as any
+            const merchant = merchantResponse.data || merchantResponse
+            if (merchant && merchant.id) {
+              merchantId = merchant.id
+            } else {
+              ElMessage.error('您还不是商家，请先申请成为商家')
+              return
+            }
+          } catch (err) {
+            console.error('获取商家信息失败:', err)
+            ElMessage.error('获取商家信息失败，请稍后重试')
+            return
+          }
+        } else if (!merchantId) {
+          // 管理端模式需要选择商家
+          ElMessage.error('请选择商家')
           return
         }
         
@@ -396,16 +434,28 @@ watch(() => props.serviceId, (newId) => {
   }
 })
 
+// 监听当前服务ID变化（查看模式）
+watch(() => props.currentServiceId, (newId) => {
+  if (newId) {
+    loadServiceDetail(newId)
+  }
+})
+
 // 监听可见性变化
-watch(() => props.visible, (newVisible) => {
+watch(() => props.visible, async (newVisible) => {
   if (newVisible) {
     loadCategories()
-    if (!props.isEdit) {
+    if (isAdminMode.value) {
+      loadMerchants()
+    }
+    // 只有新增模式才重置表单，查看和编辑模式都不重置
+    if (!props.isEdit && !props.currentServiceId) {
       // 重置表单
       Object.assign(serviceForm, {
         id: 0,
         title: '',
         categoryId: 0,
+        merchantId: 0,
         price: 0,
         duration: 1,
         description: '',
@@ -417,6 +467,12 @@ watch(() => props.visible, (newVisible) => {
       })
       // 重置详情图片列表
       detailImagesList.value = []
+    } else if (props.currentServiceId) {
+      // 查看模式，加载服务详情
+      await loadServiceDetail(props.currentServiceId)
+    } else if (props.isEdit && props.serviceId) {
+      // 编辑模式，加载服务详情
+      await loadServiceDetail(props.serviceId)
     }
   }
 })
@@ -424,7 +480,14 @@ watch(() => props.visible, (newVisible) => {
 onMounted(() => {
   if (props.visible) {
     loadCategories()
-    if (props.isEdit && props.serviceId) {
+    if (isAdminMode.value) {
+      loadMerchants()
+    }
+    if (props.currentServiceId) {
+      // 查看模式
+      loadServiceDetail(props.currentServiceId)
+    } else if (props.isEdit && props.serviceId) {
+      // 编辑模式
       loadServiceDetail(props.serviceId)
     }
   }

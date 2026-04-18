@@ -4,30 +4,34 @@
     
     <!-- 搜索和筛选 -->
     <el-card class="search-card">
-      <el-form :model="searchForm" layout="inline">
-        <el-form-item label="服务名称">
-          <el-input v-model="searchForm.serviceName" placeholder="请输入服务名称" />
-        </el-form-item>
-        <el-form-item label="用户">
-          <el-input v-model="searchForm.username" placeholder="请输入用户名" />
-        </el-form-item>
-        <el-form-item label="商家">
-          <el-input v-model="searchForm.merchantName" placeholder="请输入商家名称" />
-        </el-form-item>
-        <el-form-item label="评分">
-          <el-select v-model="searchForm.score" placeholder="请选择评分">
-            <el-option label="全部" value="" />
-            <el-option label="5星" value="5" />
-            <el-option label="4星" value="4" />
-            <el-option label="3星" value="3" />
-            <el-option label="2星" value="2" />
-            <el-option label="1星" value="1" />
-          </el-select>
-        </el-form-item>
-        <el-form-item>
+      <el-form :model="searchForm" class="search-form">
+        <div class="search-row">
+          <el-form-item label="服务名称" class="form-item">
+            <el-input v-model="searchForm.serviceName" placeholder="请输入服务名称" />
+          </el-form-item>
+          <el-form-item label="用户" class="form-item">
+            <el-input v-model="searchForm.username" placeholder="请输入用户名" />
+          </el-form-item>
+        </div>
+        <div class="search-row">
+          <el-form-item label="商家" class="form-item">
+            <el-input v-model="searchForm.merchantName" placeholder="请输入商家名称" />
+          </el-form-item>
+          <el-form-item label="评分" class="form-item">
+            <el-select v-model="searchForm.score" placeholder="请选择评分">
+              <el-option label="全部" value="" />
+              <el-option label="5星" value="5" />
+              <el-option label="4星" value="4" />
+              <el-option label="3星" value="3" />
+              <el-option label="2星" value="2" />
+              <el-option label="1星" value="1" />
+            </el-select>
+          </el-form-item>
+        </div>
+        <div class="search-actions">
           <el-button type="primary" @click="handleSearch">搜索</el-button>
           <el-button @click="resetForm">重置</el-button>
-        </el-form-item>
+        </div>
       </el-form>
     </el-card>
     
@@ -39,7 +43,7 @@
         </div>
       </template>
       
-      <el-table :data="evaluationList" stripe style="width: 100%">
+      <el-table :data="paginatedEvaluationList" stripe style="width: 100%" v-loading="loading">
         <el-table-column type="index" label="序号" width="80"></el-table-column>
         <el-table-column prop="id" label="评价ID" width="100"></el-table-column>
         <el-table-column prop="serviceName" label="服务名称"></el-table-column>
@@ -52,16 +56,24 @@
             </div>
           </template>
         </el-table-column>
-        <el-table-column prop="content" label="评价内容"></el-table-column>
-        <el-table-column prop="createTime" label="评价时间" width="180"></el-table-column>
-        <el-table-column label="操作" width="120">
+        <el-table-column prop="content" label="评价内容" show-overflow-tooltip></el-table-column>
+        <el-table-column prop="merchantReply" label="商家回复" show-overflow-tooltip>
           <template #default="scope">
-            <el-button type="primary" size="small" @click="handleView(scope.row)">
-              查看
-            </el-button>
-            <el-button type="danger" size="small" @click="handleDelete(scope.row.id)">
-              删除
-            </el-button>
+            <span v-if="scope.row.merchantReply" :style="{ color: '#666' }">{{ scope.row.merchantReply }}</span>
+            <span v-else style="color: #999">暂无回复</span>
+          </template>
+        </el-table-column>
+        <el-table-column prop="createTime" label="评价时间" width="180"></el-table-column>
+        <el-table-column label="操作" width="160">
+          <template #default="scope">
+            <div class="action-buttons">
+              <el-button type="primary" size="small" @click="handleView(scope.row)">
+                查看
+              </el-button>
+              <el-button type="danger" size="small" @click="handleDelete(scope.row)">
+                删除
+              </el-button>
+            </div>
           </template>
         </el-table-column>
       </el-table>
@@ -79,12 +91,44 @@
         />
       </div>
     </el-card>
+
+    <!-- 查看评价详情对话框 -->
+    <el-dialog
+      v-model="detailDialogVisible"
+      title="评价详情"
+      width="600px"
+    >
+      <el-descriptions :column="1" border v-if="currentEvaluation">
+        <el-descriptions-item label="评价ID">{{ currentEvaluation.id }}</el-descriptions-item>
+        <el-descriptions-item label="服务名称">{{ currentEvaluation.serviceName }}</el-descriptions-item>
+        <el-descriptions-item label="用户">{{ currentEvaluation.username }}</el-descriptions-item>
+        <el-descriptions-item label="商家">{{ currentEvaluation.merchantName }}</el-descriptions-item>
+        <el-descriptions-item label="评分">
+          <el-rate v-model="currentEvaluation.score" disabled :max="5" />
+        </el-descriptions-item>
+        <el-descriptions-item label="评价内容">{{ currentEvaluation.content || '无内容' }}</el-descriptions-item>
+        <el-descriptions-item label="商家回复">{{ currentEvaluation.merchantReply || '暂无回复' }}</el-descriptions-item>
+        <el-descriptions-item label="评价时间">{{ currentEvaluation.createTime }}</el-descriptions-item>
+        <el-descriptions-item label="回复时间">{{ currentEvaluation.replyTime || '暂无' }}</el-descriptions-item>
+      </el-descriptions>
+      <template #footer>
+        <span class="dialog-footer">
+          <el-button @click="detailDialogVisible = false">关闭</el-button>
+          <el-button type="danger" @click="handleDelete(currentEvaluation)" v-if="currentEvaluation">
+            删除
+          </el-button>
+        </span>
+      </template>
+    </el-dialog>
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, onMounted } from 'vue'
+import { ref, reactive, onMounted, computed } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
+import { evaluationApi } from '../../api/evaluation'
+
+const loading = ref(false)
 
 // 搜索表单
 const searchForm = reactive({
@@ -95,45 +139,82 @@ const searchForm = reactive({
 })
 
 // 评价列表
-const evaluationList = ref([
-  {
-    id: 1,
-    serviceName: 'Java编程辅导',
-    username: 'user1',
-    merchantName: '编程学院',
-    score: 5,
-    content: '老师很专业，讲解很详细，非常满意！',
-    createTime: '2026-04-12 10:30:00'
-  },
-  {
-    id: 2,
-    serviceName: 'UI设计服务',
-    username: 'user2',
-    merchantName: '设计工作室',
-    score: 4,
-    content: '设计效果不错，沟通也很顺畅。',
-    createTime: '2026-04-12 09:15:00'
-  },
-  {
-    id: 3,
-    serviceName: '英语口语培训',
-    username: 'user3',
-    merchantName: '语言培训中心',
-    score: 3,
-    content: '课程内容还可以，希望能更系统一些。',
-    createTime: '2026-04-12 08:45:00'
-  }
-])
+const evaluationList = ref<any[]>([])
+const allEvaluations = ref<any[]>([])
 
 // 分页
 const currentPage = ref(1)
 const pageSize = ref(10)
-const total = ref(3)
+const total = ref(0)
+
+// 详情对话框
+const detailDialogVisible = ref(false)
+const currentEvaluation = ref<any>(null)
+
+// 加载评价列表
+const loadEvaluations = async () => {
+  loading.value = true
+  try {
+    const params: any = {
+      page: currentPage.value,
+      size: pageSize.value
+    }
+    
+    if (searchForm.score !== '') {
+      params.rating = parseInt(searchForm.score)
+    }
+    
+    const response: any = await evaluationApi.getAllEvaluations(
+      params.page,
+      params.size,
+      params.rating
+    )
+    
+    const evaluations = response.data?.list || response.data || []
+    allEvaluations.value = evaluations
+    
+    // 本地筛选
+    let filteredEvaluations = [...evaluations]
+    
+    if (searchForm.serviceName) {
+      filteredEvaluations = filteredEvaluations.filter(evalItem => 
+        evalItem.serviceName?.toLowerCase().includes(searchForm.serviceName.toLowerCase())
+      )
+    }
+    
+    if (searchForm.username) {
+      filteredEvaluations = filteredEvaluations.filter(evalItem => 
+        evalItem.username?.toLowerCase().includes(searchForm.username.toLowerCase())
+      )
+    }
+    
+    if (searchForm.merchantName) {
+      filteredEvaluations = filteredEvaluations.filter(evalItem => 
+        evalItem.merchantName?.toLowerCase().includes(searchForm.merchantName.toLowerCase())
+      )
+    }
+    
+    evaluationList.value = filteredEvaluations
+    total.value = filteredEvaluations.length || (response.data?.total || 0)
+  } catch (error) {
+    console.error('加载评价列表失败:', error)
+    ElMessage.error('加载评价列表失败')
+  } finally {
+    loading.value = false
+  }
+}
+
+// 分页后的评价列表
+const paginatedEvaluationList = computed(() => {
+  const start = (currentPage.value - 1) * pageSize.value
+  const end = start + pageSize.value
+  return evaluationList.value.slice(start, end)
+})
 
 // 搜索
 const handleSearch = () => {
-  console.log('搜索:', searchForm)
-  // 模拟搜索
+  currentPage.value = 1
+  loadEvaluations()
 }
 
 // 重置
@@ -142,23 +223,31 @@ const resetForm = () => {
   searchForm.username = ''
   searchForm.merchantName = ''
   searchForm.score = ''
+  currentPage.value = 1
+  loadEvaluations()
 }
 
 // 查看
 const handleView = (row: any) => {
-  console.log('查看评价:', row)
-  // 跳转到评价详情页
+  currentEvaluation.value = row
+  detailDialogVisible.value = true
 }
 
 // 删除
-const handleDelete = (_id: number) => {
+const handleDelete = (row: any) => {
   ElMessageBox.confirm('确定要删除这个评价吗？', '提示', {
     confirmButtonText: '确定',
     cancelButtonText: '取消',
     type: 'warning'
-  }).then(() => {
-    // 模拟删除
-    ElMessage.success('删除成功')
+  }).then(async () => {
+    try {
+      await evaluationApi.deleteEvaluation(row.id)
+      ElMessage.success('删除成功')
+      detailDialogVisible.value = false
+      loadEvaluations()
+    } catch (error) {
+      ElMessage.error('删除失败')
+    }
   }).catch(() => {
     // 取消删除
   })
@@ -167,17 +256,16 @@ const handleDelete = (_id: number) => {
 // 分页
 const handleSizeChange = (size: number) => {
   pageSize.value = size
-  // 模拟分页
+  loadEvaluations()
 }
 
 const handleCurrentChange = (current: number) => {
   currentPage.value = current
-  // 模拟分页
+  loadEvaluations()
 }
 
 onMounted(() => {
-  // 模拟数据加载
-  console.log('EvaluationManage loaded')
+  loadEvaluations()
 })
 </script>
 
@@ -197,6 +285,34 @@ onMounted(() => {
   margin-bottom: 24px;
 }
 
+.search-form {
+  width: 100%;
+}
+
+.search-row {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  margin-bottom: 16px;
+}
+
+.search-row:last-of-type {
+  margin-bottom: 0;
+}
+
+.form-item {
+  flex: 1;
+  min-width: 200px;
+  margin-bottom: 0;
+}
+
+.search-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 16px;
+}
+
 .card-header {
   display: flex;
   justify-content: space-between;
@@ -209,10 +325,23 @@ onMounted(() => {
   justify-content: center;
 }
 
+.action-buttons {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  white-space: nowrap;
+}
+
 .pagination {
   margin-top: 24px;
   display: flex;
   justify-content: flex-end;
+}
+
+.dialog-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
 }
 
 /* 响应式设计 */
@@ -223,6 +352,15 @@ onMounted(() => {
   
   .search-card {
     margin-bottom: 16px;
+  }
+  
+  .search-row {
+    flex-direction: column;
+    gap: 12px;
+  }
+  
+  .form-item {
+    width: 100%;
   }
   
   .pagination {

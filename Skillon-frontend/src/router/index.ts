@@ -58,6 +58,12 @@ const router = createRouter({
           meta: { title: '服务管理' }
         },
         {
+          path: 'service-audit',
+          name: 'ServiceAudit',
+          component: () => import('../views/admin/ServiceAudit.vue'),
+          meta: { title: '服务审核' }
+        },
+        {
           path: 'order-manage',
           name: 'OrderManage',
           component: () => import('../views/admin/OrderManage.vue'),
@@ -80,6 +86,12 @@ const router = createRouter({
           name: 'Statistics',
           component: () => import('../views/admin/Statistics.vue'),
           meta: { title: '数据统计' }
+        },
+        {
+          path: 'category',
+          name: 'CategoryManage',
+          component: () => import('../views/admin/CategoryManage.vue'),
+          meta: { title: '分类管理' }
         },
         {
           path: 'system',

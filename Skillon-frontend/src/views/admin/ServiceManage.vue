@@ -4,24 +4,29 @@
     
     <!-- 搜索和筛选 -->
     <el-card class="search-card">
-      <el-form :model="searchForm" layout="inline">
-        <el-form-item label="服务名称">
-          <el-input v-model="searchForm.title" placeholder="请输入服务名称" />
-        </el-form-item>
-        <el-form-item label="商家">
-          <el-input v-model="searchForm.merchantName" placeholder="请输入商家名称" />
-        </el-form-item>
-        <el-form-item label="状态">
-          <el-select v-model="searchForm.status" placeholder="请选择状态">
-            <el-option label="全部" value="" />
-            <el-option label="上架" value="1" />
-            <el-option label="下架" value="0" />
-          </el-select>
-        </el-form-item>
-        <el-form-item>
+      <el-form :model="searchForm" class="search-form">
+        <div class="search-row">
+          <el-form-item label="服务名称" class="form-item">
+            <el-input v-model="searchForm.title" placeholder="请输入服务名称" />
+          </el-form-item>
+          <el-form-item label="商家" class="form-item">
+            <el-input v-model="searchForm.merchantName" placeholder="请输入商家名称" />
+          </el-form-item>
+        </div>
+        <div class="search-row">
+          <el-form-item label="状态" class="form-item">
+            <el-select v-model="searchForm.status" placeholder="请选择状态">
+              <el-option label="全部" value="" />
+              <el-option label="上架" value="1" />
+              <el-option label="下架" value="0" />
+            </el-select>
+          </el-form-item>
+          <div class="form-item-placeholder"></div>
+        </div>
+        <div class="search-actions">
           <el-button type="primary" @click="handleSearch">搜索</el-button>
           <el-button @click="resetForm">重置</el-button>
-        </el-form-item>
+        </div>
       </el-form>
     </el-card>
     
@@ -34,7 +39,7 @@
         </div>
       </template>
       
-      <el-table :data="serviceList" stripe style="width: 100%">
+      <el-table :data="paginatedServiceList" stripe style="width: 100%" v-loading="loading">
         <el-table-column type="index" label="序号" width="80"></el-table-column>
         <el-table-column prop="id" label="服务ID" width="100"></el-table-column>
         <el-table-column prop="title" label="服务名称" width="200"></el-table-column>
@@ -56,17 +61,19 @@
           </template>
         </el-table-column>
         <el-table-column prop="createTime" label="创建时间" width="180"></el-table-column>
-        <el-table-column label="操作" width="200">
+        <el-table-column label="操作" width="240">
           <template #default="scope">
-            <el-button type="primary" size="small" @click="handleEdit(scope.row)">
-              编辑
-            </el-button>
-            <el-button type="danger" size="small" @click="handleDelete(scope.row.id)">
-              删除
-            </el-button>
-            <el-button type="info" size="small" @click="handleView(scope.row)">
-              查看
-            </el-button>
+            <div class="action-buttons">
+              <el-button type="info" size="small" @click="handleView(scope.row)">
+                查看
+              </el-button>
+              <el-button type="primary" size="small" @click="handleEdit(scope.row)">
+                编辑
+              </el-button>
+              <el-button type="danger" size="small" @click="handleDelete(scope.row.id)">
+                删除
+              </el-button>
+            </div>
           </template>
         </el-table-column>
       </el-table>
@@ -84,13 +91,26 @@
         />
       </div>
     </el-card>
+    
+    <!-- 服务表单弹窗 -->
+    <ServiceForm
+      v-model:visible="serviceDialogVisible"
+      :is-edit="isEditMode"
+      :service-id="isEditMode ? currentServiceId : undefined"
+      :current-service-id="!isEditMode && currentServiceId ? currentServiceId : undefined"
+      :is-admin="true"
+      @refresh="loadServices"
+    />
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, onMounted } from 'vue'
+import { ref, reactive, onMounted, computed } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { serviceApi } from '../../api/service'
+import { merchantApi } from '../../api/merchant'
+import router from '../../router'
+import ServiceForm from '../../components/ServiceForm.vue'
 
 
 // 搜索表单
@@ -115,31 +135,73 @@ const total = ref(0)
 // 商家名称映射
 const merchantNames = ref<Map<number, string>>(new Map())
 
+// 服务表单相关状态
+const serviceDialogVisible = ref(false)
+const isEditMode = ref(false)
+const currentServiceId = ref<number | undefined>(undefined)
+
 // 加载商家名称
 const loadMerchantNames = async () => {
   try {
-    // 这里需要一个获取所有商家的API
-    // 暂时使用模拟数据
+    const response = await merchantApi.getMerchantList({ page: 1, size: 1000 }) as any
+    const merchants = response.data?.data || []
+    merchantNames.value = new Map()
+    merchants.forEach((merchant: any) => {
+      merchantNames.value.set(merchant.id, merchant.merchantName || merchant.name || '未知商家')
+    })
+  } catch (err) {
+    console.error('加载商家名称失败:', err)
+    // 加载失败时使用模拟数据
     merchantNames.value.set(1, '编程学院')
     merchantNames.value.set(2, '设计工作室')
     merchantNames.value.set(3, '语言培训中心')
-  } catch (err) {
-    console.error('加载商家名称失败:', err)
   }
 }
+
+// 分页后的服务列表
+const paginatedServiceList = computed(() => {
+  const start = (currentPage.value - 1) * pageSize.value
+  const end = start + pageSize.value
+  return serviceList.value.slice(start, end)
+})
 
 // 加载服务列表
 const loadServices = async () => {
   loading.value = true
   try {
-    const response = await serviceApi.getAllServices() as any
-    const services = response.data || response || []
+    const response = await serviceApi.getAllServices({
+      status: searchForm.status ? parseInt(searchForm.status) : undefined
+    }) as any
+    
+    let services = response.data?.data || response.data || response || []
+    
+    // 确保services是数组
+    if (!Array.isArray(services)) {
+      services = services?.data || []
+    }
+    
+    // 根据搜索条件过滤服务
+    services = services.filter((service: any) => {
+      // 服务名称过滤
+      if (searchForm.title && !service.title?.includes(searchForm.title)) {
+        return false
+      }
+      // 商家名称过滤
+      if (searchForm.merchantName) {
+        const merchantName = merchantNames.value.get(service.merchantId) || ''
+        if (!merchantName.includes(searchForm.merchantName)) {
+          return false
+        }
+      }
+      return true
+    })
     
     // 转换服务数据，添加商家名称
     serviceList.value = services.map((service: any) => ({
       ...service,
       merchantName: merchantNames.value.get(service.merchantId) || '未知商家',
-      createTime: service.createTime || service.createdAt
+      createTime: service.createTime || service.createdAt,
+      status: !!service.status // 将状态转换为布尔值，确保 1 对应 true，0 对应 false
     }))
     
     total.value = serviceList.value.length
@@ -153,9 +215,7 @@ const loadServices = async () => {
 
 // 搜索
 const handleSearch = () => {
-  console.log('搜索:', searchForm)
-  // 这里可以根据搜索条件过滤服务
-  // 暂时重新加载所有服务
+  currentPage.value = 1
   loadServices()
 }
 
@@ -164,19 +224,24 @@ const resetForm = () => {
   searchForm.title = ''
   searchForm.merchantName = ''
   searchForm.status = ''
+  currentPage.value = 1
   loadServices()
 }
 
 // 新增
 const handleAdd = () => {
   console.log('新增服务')
-  // 跳转到新增服务页面
+  isEditMode.value = false
+  currentServiceId.value = undefined
+  serviceDialogVisible.value = true
 }
 
 // 编辑
 const handleEdit = (row: any) => {
   console.log('编辑服务:', row)
-  // 跳转到编辑服务页面
+  isEditMode.value = true
+  currentServiceId.value = row.id
+  serviceDialogVisible.value = true
 }
 
 // 删除
@@ -202,13 +267,15 @@ const handleDelete = async (id: number) => {
 // 查看
 const handleView = (row: any) => {
   console.log('查看服务:', row)
-  // 跳转到服务详情页
+  isEditMode.value = false
+  currentServiceId.value = row.id
+  serviceDialogVisible.value = true
 }
 
 // 状态变更
 const handleStatusChange = async (row: any) => {
   try {
-    await serviceApi.updateServiceStatus(row.id, row.status)
+    await serviceApi.updateServiceStatus(row.id, row.status ? 'active' : 'inactive')
     ElMessage.success(row.status ? '上架成功' : '下架成功')
   } catch (err) {
     ElMessage.error('操作失败，请稍后重试')
@@ -253,6 +320,45 @@ onMounted(async () => {
   margin-bottom: 24px;
 }
 
+.search-form {
+  width: 100%;
+}
+
+.search-row {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  margin-bottom: 16px;
+}
+
+.search-row:last-of-type {
+  margin-bottom: 0;
+}
+
+.form-item {
+  flex: 1;
+  min-width: 200px;
+  margin-bottom: 0;
+}
+
+.form-item-placeholder {
+  flex: 1;
+}
+
+.search-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.action-buttons {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  white-space: nowrap;
+}
+
 .card-header {
   display: flex;
   justify-content: space-between;
@@ -273,6 +379,19 @@ onMounted(async () => {
   
   .search-card {
     margin-bottom: 16px;
+  }
+  
+  .search-row {
+    flex-direction: column;
+    gap: 12px;
+  }
+  
+  .form-item {
+    width: 100%;
+  }
+  
+  .form-item-placeholder {
+    display: none;
   }
   
   .pagination {

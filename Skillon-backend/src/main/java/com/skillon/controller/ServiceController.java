@@ -237,4 +237,27 @@ public class ServiceController {
         
         return Response.success(response);
     }
+
+    /**
+     * 审核通过服务
+     * @param id 服务ID
+     * @return 是否审核通过成功
+     */
+    @PutMapping("/audit/{id}/approve")
+    public Response<Boolean> approveService(@PathVariable Long id) {
+        boolean result = serviceService.updateServiceStatus(id, 1);
+        return Response.success(result);
+    }
+
+    /**
+     * 审核拒绝服务
+     * @param id 服务ID
+     * @param reason 拒绝原因
+     * @return 是否审核拒绝成功
+     */
+    @PutMapping("/audit/{id}/reject")
+    public Response<Boolean> rejectService(@PathVariable Long id, @RequestParam(required = false) String reason) {
+        boolean result = serviceService.updateServiceStatus(id, 2);
+        return Response.success(result);
+    }
 }

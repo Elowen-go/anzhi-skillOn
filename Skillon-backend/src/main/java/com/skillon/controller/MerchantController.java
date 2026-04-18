@@ -9,6 +9,7 @@ import com.skillon.service.MerchantService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 
@@ -103,6 +104,42 @@ public class MerchantController {
     @PutMapping("/status/{id}")
     public Response<Boolean> updateStatus(@PathVariable Long id, @RequestParam Integer isEnabled) {
         boolean result = merchantService.updateMerchantStatus(id, isEnabled);
+        return Response.success(result);
+    }
+    
+    /**
+     * 审核商家通过
+     * @param id 商户ID
+     * @return 是否审核成功
+     */
+    @PutMapping("/audit/{id}/approve")
+    public Response<Boolean> approveMerchant(@PathVariable Long id) {
+        Merchant merchant = merchantService.getById(id);
+        if (merchant == null) {
+            return Response.error("商家不存在");
+        }
+        merchant.setStatus(1); // 1-已通过
+        merchant.setUpdateTime(LocalDateTime.now());
+        boolean result = merchantService.updateById(merchant);
+        return Response.success(result);
+    }
+    
+    /**
+     * 审核商家拒绝
+     * @param id 商户ID
+     * @param reason 拒绝原因
+     * @return 是否审核成功
+     */
+    @PutMapping("/audit/{id}/reject")
+    public Response<Boolean> rejectMerchant(@PathVariable Long id, @RequestParam String reason) {
+        Merchant merchant = merchantService.getById(id);
+        if (merchant == null) {
+            return Response.error("商家不存在");
+        }
+        merchant.setStatus(2); // 2-已拒绝
+        // 这里可以添加拒绝原因字段，需要在Merchant实体中添加
+        merchant.setUpdateTime(LocalDateTime.now());
+        boolean result = merchantService.updateById(merchant);
         return Response.success(result);
     }
 

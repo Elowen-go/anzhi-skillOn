@@ -7,6 +7,7 @@ import org.springframework.web.bind.annotation.*;
 import jakarta.annotation.Resource;
 import java.time.format.DateTimeFormatter;
 import java.util.*;
+import java.util.stream.Collectors;
 
 @RestController
 @RequestMapping("/api/evaluations")
@@ -26,6 +27,9 @@ public class EvaluationController {
 
     @Resource
     private UserService userService;
+
+    @Resource
+    private MerchantService merchantService;
 
     /**
      * 创建评价
@@ -234,6 +238,97 @@ public class EvaluationController {
 
         result.put("orderEvaluations", orderEvaluationList);
         result.put("skillEvaluations", skillEvaluationList);
+        return Response.success(result);
+    }
+
+    /**
+     * 获取所有评价列表（管理员使用）
+     * @param page 页码
+     * @param size 每页大小
+     * @param rating 评分筛选（可选）
+     * @return 评价列表
+     */
+    @GetMapping("/all")
+    public Response<Map<String, Object>> getAllEvaluations(@RequestParam(defaultValue = "1") int page,
+                                                          @RequestParam(defaultValue = "10") int size,
+                                                          @RequestParam(required = false) Integer rating) {
+        List<Evaluation> evaluations = evaluationService.list();
+        DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
+
+        // 筛选
+        List<Evaluation> filteredEvaluations = evaluations;
+        if (rating != null) {
+            filteredEvaluations = evaluations.stream()
+                    .filter(evaluation -> evaluation.getRating() != null && evaluation.getRating().equals(rating))
+                    .collect(Collectors.toList());
+        }
+
+        // 转换评价数据，添加用户名、服务名称、商家名称等
+        List<Map<String, Object>> evaluationList = new ArrayList<>();
+        for (Evaluation evaluation : filteredEvaluations) {
+            Map<String, Object> evalMap = new HashMap<>();
+            evalMap.put("id", evaluation.getId());
+            evalMap.put("orderId", evaluation.getOrderId());
+            evalMap.put("serviceId", evaluation.getServiceId());
+            evalMap.put("userId", evaluation.getUserId());
+            evalMap.put("score", evaluation.getRating());
+            evalMap.put("content", evaluation.getContent());
+            evalMap.put("images", evaluation.getImages() != null ? evaluation.getImages() : "");
+            evalMap.put("merchantReply", evaluation.getMerchantReply());
+            evalMap.put("replyTime", evaluation.getReplyTime() != null ? evaluation.getReplyTime().format(formatter) : null);
+            evalMap.put("createTime", evaluation.getCreateTime() != null ? evaluation.getCreateTime().format(formatter) : null);
+
+            // 获取用户信息
+            User user = userService.getById(evaluation.getUserId());
+            if (user != null) {
+                evalMap.put("username", user.getNickname() != null ? user.getNickname() : user.getUsername());
+            } else {
+                evalMap.put("username", "匿名用户");
+            }
+
+            // 获取服务信息
+            ServiceEntity service = serviceService.getById(evaluation.getServiceId());
+            if (service != null) {
+                evalMap.put("serviceName", service.getTitle());
+                evalMap.put("merchantId", service.getMerchantId());
+                
+                // 获取商家信息（从Merchant表获取）
+                Merchant merchant = merchantService.getById(service.getMerchantId());
+                if (merchant != null) {
+                    evalMap.put("merchantName", merchant.getMerchantName() != null ? merchant.getMerchantName() : "未知商家");
+                } else {
+                    evalMap.put("merchantName", "未知商家");
+                }
+            } else {
+                evalMap.put("serviceName", "未知服务");
+                evalMap.put("merchantName", "未知商家");
+            }
+
+            evaluationList.add(evalMap);
+        }
+
+        // 分页处理
+        int start = (page - 1) * size;
+        int end = Math.min(start + size, evaluationList.size());
+        List<Map<String, Object>> pagedList = start < evaluationList.size() ? evaluationList.subList(start, end) : new ArrayList<>();
+
+        Map<String, Object> result = new HashMap<>();
+        result.put("list", pagedList);
+        result.put("total", evaluationList.size());
+        result.put("page", page);
+        result.put("size", size);
+
+        return Response.success(result);
+    }
+
+    /**
+     * 删除评价（管理员使用）
+     * @param id 评价ID
+     * @return 是否删除成功
+     */
+    @DeleteMapping("/{id}")
+    public Response<Boolean> deleteEvaluation(@PathVariable Long id) {
+        boolean result = evaluationService.removeById(id);
         return Response.success(result);
     }
 }

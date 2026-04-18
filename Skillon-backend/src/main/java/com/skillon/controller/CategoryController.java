@@ -1,11 +1,13 @@
 package com.skillon.controller;
 
+import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.skillon.entity.Category;
 import com.skillon.entity.Response;
 import com.skillon.service.CategoryService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
 /**
@@ -20,14 +22,17 @@ public class CategoryController {
 
     /**
      * 获取所有分类
-     * @param pageNum 页码
-     * @param pageSize 每页数量
-     * @param pageSize 搜索关键词
+     * @param name 分类名称（可选，用于搜索）
      * @return 分类实体列表或错误信息
      */
     @GetMapping
-    public Response<List<Category>> getAllCategories() {
-        List<Category> categories = categoryService.list();
+    public Response<List<Category>> getAllCategories(@RequestParam(required = false) String name) {
+        QueryWrapper<Category> queryWrapper = new QueryWrapper<>();
+        if (name != null && !name.isEmpty()) {
+            queryWrapper.like("name", name);
+        }
+        queryWrapper.orderByAsc("sort");
+        List<Category> categories = categoryService.list(queryWrapper);
         return Response.success(categories);
     }
 
@@ -40,5 +45,49 @@ public class CategoryController {
     public Response<Category> getCategoryById(@PathVariable Long id) {
         Category category = categoryService.getById(id);
         return Response.success(category);
+    }
+
+    /**
+     * 创建分类
+     * @param category 分类实体
+     * @return 创建后的分类实体
+     */
+    @PostMapping
+    public Response<Category> createCategory(@RequestBody Category category) {
+        category.setCreateTime(LocalDateTime.now());
+        category.setUpdateTime(LocalDateTime.now());
+        boolean result = categoryService.save(category);
+        if (result) {
+            return Response.success(category);
+        }
+        return Response.error("创建分类失败");
+    }
+
+    /**
+     * 更新分类
+     * @param id 分类ID
+     * @param category 分类实体
+     * @return 更新后的分类实体
+     */
+    @PutMapping("/{id}")
+    public Response<Category> updateCategory(@PathVariable Long id, @RequestBody Category category) {
+        category.setId(id);
+        category.setUpdateTime(LocalDateTime.now());
+        boolean result = categoryService.updateById(category);
+        if (result) {
+            return Response.success(category);
+        }
+        return Response.error("更新分类失败");
+    }
+
+    /**
+     * 删除分类
+     * @param id 分类ID
+     * @return 是否删除成功
+     */
+    @DeleteMapping("/{id}")
+    public Response<Boolean> deleteCategory(@PathVariable Long id) {
+        boolean result = categoryService.removeById(id);
+        return Response.success(result);
     }
 }

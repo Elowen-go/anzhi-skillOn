@@ -40,4 +40,15 @@ public class UserController {
         userService.updateById(user);
         return Response.success(user);
     }
+
+    /**
+     * 修改密码
+     * @param request 修改密码请求
+     * @return 修改结果
+     */
+    @PostMapping("/change-password")
+    public Response<Boolean> changePassword(@RequestBody ChangePasswordRequest request) {
+        boolean result = userService.changePassword(request.getOldPassword(), request.getNewPassword());
+        return Response.success(result);
+    }
 }

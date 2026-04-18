@@ -12,6 +12,7 @@ import org.springframework.stereotype.Service;
 
 import java.io.Serializable;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.core.context.SecurityContextHolder;
 
 @Service
 public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements UserService {
@@ -86,6 +87,22 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
             loadUserCredit(user);
         }
         return user;
+    }
+    
+    @Override
+    public boolean changePassword(String oldPassword, String newPassword) {
+        // 从SecurityContextHolder获取当前用户
+        Object principal = SecurityContextHolder.getContext().getAuthentication().getPrincipal();
+        if (principal instanceof User) {
+            User user = (User) principal;
+            // 验证旧密码
+            if (passwordEncoder.matches(oldPassword, user.getPassword())) {
+                // 更新密码
+                user.setPassword(passwordEncoder.encode(newPassword));
+                return updateById(user);
+            }
+        }
+        return false;
     }
     
     /**

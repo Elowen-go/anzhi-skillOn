@@ -581,6 +581,7 @@ const getPaymentMethodText = (method: number) => {
   switch (method) {
     case 1: return '微信支付'
     case 2: return '支付宝支付'
+    case 3: return '银行卡支付'
     default: return '未知'
   }
 }

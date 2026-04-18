@@ -9,4 +9,5 @@ public interface UserService extends IService<User> {
     User getByUsername(String username);
     User getByEmail(String email);
     User getByPhone(String phone);
+    boolean changePassword(String oldPassword, String newPassword);
 }

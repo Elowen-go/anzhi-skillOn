@@ -34,24 +34,30 @@
           <span>支付方式</span>
         </div>
       </template>
-      <div class="payment-methods">
+      <div class="payment-methods" v-loading="loadingPaymentMethods">
         <el-radio-group v-model="paymentMethod">
-          <el-radio label="1">
+          <el-radio 
+            v-for="method in paymentMethods" 
+            :key="method.id" 
+            :label="method.type?.toString() || '1'"
+          >
             <div class="payment-option">
-              <el-icon class="payment-icon"><CreditCard /></el-icon>
-              <span>银行卡支付</span>
+              <el-icon class="payment-icon">
+                <CreditCard v-if="method.type === 3" />
+                <Wallet v-else-if="method.type === 1" />
+                <Shop v-else-if="method.type === 2" />
+              </el-icon>
+              <div class="payment-info">
+                <span class="payment-name">{{ method.name }}</span>
+                <span class="payment-type">{{ getPaymentTypeText(method.type) }}</span>
+                <span class="bank-name" v-if="method.bankName">{{ method.bankName }}</span>
+              </div>
             </div>
           </el-radio>
-          <el-radio label="2">
+          <el-radio v-if="paymentMethods.length === 0" label="1">
             <div class="payment-option">
               <el-icon class="payment-icon"><Wallet /></el-icon>
               <span>微信支付</span>
-            </div>
-          </el-radio>
-          <el-radio label="3">
-            <div class="payment-option">
-              <el-icon class="payment-icon"><Shop /></el-icon>
-              <span>支付宝</span>
             </div>
           </el-radio>
         </el-radio-group>
@@ -71,6 +77,7 @@ import { useRouter, useRoute } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { CreditCard, Wallet, Shop } from '@element-plus/icons-vue'
 import { orderApi } from '../../api/order'
+import { paymentMethodApi } from '../../api/payment'
 
 const router = useRouter()
 const route = useRoute()
@@ -81,11 +88,14 @@ const order = ref({
   orderNo: '',
   serviceName: '',
   price: 0,
-  createTime: ''
+  createTime: '',
+  merchantId: 0
 })
 
 // 支付方式
 const paymentMethod = ref('1')
+const paymentMethods = ref<any[]>([])
+const loadingPaymentMethods = ref(false)
 
 // 加载状态
 const loading = ref(false)
@@ -119,11 +129,63 @@ const loadOrderDetail = async () => {
       orderNo: actualOrderData.orderNo || '',
       serviceName: actualOrderData.serviceName || '',
       price: actualOrderData.price || 0,
-      createTime: actualOrderData.createTime || actualOrderData.createdAt || ''
+      createTime: actualOrderData.createTime || actualOrderData.createdAt || '',
+      merchantId: actualOrderData.merchantId || 0
+    }
+    
+    // 加载商家支付方式
+    if (order.value.merchantId) {
+      await loadMerchantPaymentMethods()
     }
   } catch (error) {
     console.error('加载订单详情失败:', error)
     ElMessage.error('加载订单详情失败')
+  }
+}
+
+// 加载商家支付方式
+const loadMerchantPaymentMethods = async () => {
+  if (!order.value.merchantId) {
+    return
+  }
+  
+  loadingPaymentMethods.value = true
+  try {
+    const response = await paymentMethodApi.getPaymentMethods(order.value.merchantId) as any
+    console.log('支付方式响应:', response)
+    
+    if (response?.data) {
+      let actualData = response.data.data || response.data
+      
+      if (Array.isArray(actualData)) {
+        // 只筛选启用的支付方式
+        paymentMethods.value = actualData.filter((method: any) => method.status === 1)
+        console.log('可用支付方式:', paymentMethods.value)
+        
+        // 默认选择第一个支付方式
+        if (paymentMethods.value.length > 0) {
+          paymentMethod.value = paymentMethods.value[0].type?.toString() || '1'
+        }
+      }
+    }
+  } catch (error) {
+    console.error('加载支付方式失败:', error)
+  } finally {
+    loadingPaymentMethods.value = false
+  }
+}
+
+// 获取支付类型文本
+const getPaymentTypeText = (type: number) => {
+  switch (type) {
+    case 1:
+      return '微信支付'
+    case 2:
+      return '支付宝'
+    case 3:
+      return '银行卡'
+    default:
+      return '其他'
   }
 }
 
@@ -251,6 +313,30 @@ onMounted(() => {
 .payment-icon {
   font-size: 24px;
   color: #409EFF;
+  flex-shrink: 0;
+}
+
+.payment-info {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.payment-name {
+  font-size: 14px;
+  font-weight: 500;
+  color: #303133;
+}
+
+.payment-type {
+  font-size: 12px;
+  color: #606266;
+}
+
+.bank-name {
+  font-size: 12px;
+  color: #909399;
 }
 
 .action-buttons {

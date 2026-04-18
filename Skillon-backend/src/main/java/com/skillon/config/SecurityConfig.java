@@ -54,7 +54,17 @@ public class SecurityConfig {
                 })
             )
             .authorizeHttpRequests(authorize -> authorize
-                // 公开API
+                // 公开API - 支付方式相关（Vite代理会去掉/api前缀，所以需要同时配置两个路径）
+                .requestMatchers(HttpMethod.GET, "/api/payment-methods/**").permitAll()
+                .requestMatchers(HttpMethod.GET, "/payment-methods/**").permitAll()
+                .requestMatchers(HttpMethod.POST, "/api/payment-methods/**").authenticated()
+                .requestMatchers(HttpMethod.POST, "/payment-methods/**").authenticated()
+                .requestMatchers(HttpMethod.PUT, "/api/payment-methods/**").authenticated()
+                .requestMatchers(HttpMethod.PUT, "/payment-methods/**").authenticated()
+                .requestMatchers(HttpMethod.DELETE, "/api/payment-methods/**").authenticated()
+                .requestMatchers(HttpMethod.DELETE, "/payment-methods/**").authenticated()
+
+                // 公开API - 其他
                 .requestMatchers("/auth/**").permitAll()
                 .requestMatchers("/service/**").permitAll()
                 .requestMatchers("/api/service/**").permitAll()
@@ -69,6 +79,7 @@ public class SecurityConfig {
                 .requestMatchers("/api/evaluations/**").permitAll()
                 .requestMatchers("/api/files/**").permitAll()
                 .requestMatchers("/files/**").permitAll()
+                .requestMatchers("/api/withdrawal-accounts/**").permitAll()
                 .requestMatchers(HttpMethod.POST, "/api/files/**").permitAll()
                 .requestMatchers(HttpMethod.POST, "/files/**").permitAll()
                 .requestMatchers("/api/finance/**").permitAll()
@@ -81,19 +92,19 @@ public class SecurityConfig {
                 .requestMatchers("/api/coupons/**").permitAll()
                 .requestMatchers(HttpMethod.GET, "/user-coupons/**").permitAll()
                 .requestMatchers("/api/user-coupons/**").permitAll()
-                
-                // 需要认证的API
-                .requestMatchers("/order/**").authenticated()
+
+                .requestMatchers(HttpMethod.POST, "/user/change-password").permitAll()
                 .requestMatchers(HttpMethod.POST, "/user/**").authenticated()
                 .requestMatchers(HttpMethod.PUT, "/user/**").authenticated()
                 .requestMatchers(HttpMethod.DELETE, "/user/**").authenticated()
+                .requestMatchers("/order/**").authenticated()
                 .requestMatchers("/complaints/**").authenticated()
                 .requestMatchers(HttpMethod.POST, "/collections").authenticated()
                 .requestMatchers(HttpMethod.DELETE, "/collections").authenticated()
-                
+
                 // 管理员权限
                 .requestMatchers("/merchants/status/**").hasRole("ADMIN")
-                
+
                 // 其他所有请求需要认证
                 .anyRequest().authenticated()
             )

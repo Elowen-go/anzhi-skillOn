@@ -34,6 +34,12 @@ const router = createRouter({
           meta: { title: '用户管理' }
         },
         {
+          path: 'user-role',
+          name: 'UserRole',
+          component: () => import('../views/admin/RoleManage.vue'),
+          meta: { title: '角色管理' }
+        },
+        {
           path: 'merchant-manage',
           name: 'MerchantManage',
           component: () => import('../views/admin/MerchantManage.vue'),

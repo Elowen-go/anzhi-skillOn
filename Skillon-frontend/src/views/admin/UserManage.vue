@@ -1,30 +1,30 @@
 <template>
   <div class="user-manage">
     <h1 class="page-title">用户管理</h1>
-    
+
     <!-- 搜索和筛选 -->
     <el-card class="search-card">
-      <el-form :model="searchForm" layout="inline">
-        <el-form-item label="用户名">
-          <el-input v-model="searchForm.username" placeholder="请输入用户名" />
+      <el-form :model="searchForm" layout="inline" class="search-form">
+        <el-form-item label="用户名" style="flex: 1; min-width: 200px;">
+          <el-input v-model="searchForm.username" placeholder="请输入用户名" style="width: 100%;" />
         </el-form-item>
-        <el-form-item label="手机号">
-          <el-input v-model="searchForm.phone" placeholder="请输入手机号" />
+        <el-form-item label="手机号" style="flex: 1; min-width: 200px;">
+          <el-input v-model="searchForm.phone" placeholder="请输入手机号" style="width: 100%;" />
         </el-form-item>
-        <el-form-item label="状态">
-          <el-select v-model="searchForm.status" placeholder="请选择状态">
+        <el-form-item label="状态" style="flex: 1; min-width: 150px;">
+          <el-select v-model="searchForm.status" placeholder="请选择状态" style="width: 100%;">
             <el-option label="全部" value="" />
             <el-option label="启用" value="1" />
             <el-option label="禁用" value="0" />
           </el-select>
         </el-form-item>
-        <el-form-item>
+        <el-form-item style="flex: 0 0 auto;">
           <el-button type="primary" @click="handleSearch">搜索</el-button>
-          <el-button @click="resetForm">重置</el-button>
+          <el-button @click="resetForm" style="margin-left: 8px;">重置</el-button>
         </el-form-item>
       </el-form>
     </el-card>
-    
+
     <!-- 用户列表 -->
     <el-card class="list-card">
       <template #header>
@@ -33,14 +33,15 @@
           <el-button type="primary" @click="handleAdd">新增用户</el-button>
         </div>
       </template>
-      
-      <el-table :data="userList" stripe style="width: 100%">
+
+      <el-table :data="userList" stripe style="width: 100%" v-loading="loading">
         <el-table-column type="index" label="序号" width="80"></el-table-column>
         <el-table-column prop="id" label="用户ID" width="100"></el-table-column>
         <el-table-column prop="username" label="用户名" width="120"></el-table-column>
         <el-table-column prop="nickname" label="昵称" width="120"></el-table-column>
         <el-table-column prop="phone" label="手机号" width="150"></el-table-column>
         <el-table-column prop="email" label="邮箱" width="200"></el-table-column>
+
         <el-table-column prop="role" label="角色" width="100">
           <template #default="scope">
             <el-tag :type="getRoleType(scope.row.role)">
@@ -51,10 +52,13 @@
         <el-table-column prop="status" label="状态" width="100">
           <template #default="scope">
             <el-switch
-              v-model="scope.row.status"
+              :model-value="scope.row.status === 1"
+              @update:model-value="(value: boolean) => {
+                scope.row.status = value ? 1 : 0;
+                handleStatusChange(scope.row);
+              }"
               active-text="启用"
               inactive-text="禁用"
-              @change="handleStatusChange(scope.row)"
             />
           </template>
         </el-table-column>
@@ -73,7 +77,7 @@
           </template>
         </el-table-column>
       </el-table>
-      
+
       <!-- 分页 -->
       <div class="pagination">
         <el-pagination
@@ -87,7 +91,7 @@
         />
       </div>
     </el-card>
-    
+
     <!-- 新增/编辑用户对话框 -->
     <el-dialog
       v-model="dialogVisible"
@@ -110,15 +114,16 @@
         <el-form-item prop="password" label="密码" v-if="!form.id">
           <el-input v-model="form.password" type="password" placeholder="请输入密码" />
         </el-form-item>
+
         <el-form-item prop="role" label="角色">
           <el-select v-model="form.role" placeholder="请选择角色">
-            <el-option label="普通用户" value="0" />
-            <el-option label="商家" value="1" />
-            <el-option label="管理员" value="2" />
+            <el-option label="普通用户" :value="0" />
+            <el-option label="商家" :value="1" />
+            <el-option label="管理员" :value="2" />
           </el-select>
         </el-form-item>
         <el-form-item prop="status" label="状态">
-          <el-switch v-model="form.status" active-text="启用" inactive-text="禁用" />
+          <el-switch v-model="formStatus" active-text="启用" inactive-text="禁用" />
         </el-form-item>
       </el-form>
       <template #footer>
@@ -128,85 +133,58 @@
         </span>
       </template>
     </el-dialog>
+
+    <!-- 查看用户详情对话框 -->
+    <el-dialog
+      v-model="detailDialogVisible"
+      title="用户详情"
+      width="500px"
+    >
+      <el-descriptions :column="1" border>
+        <el-descriptions-item label="用户ID">{{ currentUser?.id }}</el-descriptions-item>
+        <el-descriptions-item label="用户名">{{ currentUser?.username }}</el-descriptions-item>
+        <el-descriptions-item label="昵称">{{ currentUser?.nickname }}</el-descriptions-item>
+        <el-descriptions-item label="手机号">{{ currentUser?.phone }}</el-descriptions-item>
+        <el-descriptions-item label="邮箱">{{ currentUser?.email }}</el-descriptions-item>
+
+        <el-descriptions-item label="角色">{{ currentUser ? getRoleText(currentUser.role) : '' }}</el-descriptions-item>
+        <el-descriptions-item label="状态">{{ currentUser ? (currentUser.status === 1 ? '启用' : '禁用') : '' }}</el-descriptions-item>
+        <el-descriptions-item label="创建时间">{{ currentUser?.createTime }}</el-descriptions-item>
+        <el-descriptions-item label="更新时间">{{ currentUser?.updateTime }}</el-descriptions-item>
+      </el-descriptions>
+      <template #footer>
+        <span class="dialog-footer">
+          <el-button @click="detailDialogVisible = false">关闭</el-button>
+        </span>
+      </template>
+    </el-dialog>
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, onMounted } from 'vue'
+import { ref, reactive, onMounted, computed } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
+import { userApi } from '../../api/user'
 
-// 搜索表单
+const loading = ref(false)
+
 const searchForm = reactive({
   username: '',
   phone: '',
   status: ''
 })
 
-// 用户列表
-const userList = ref([
-  {
-    id: 1,
-    username: 'admin',
-    nickname: '管理员',
-    phone: '13800138000',
-    email: 'admin@example.com',
-    role: 2,
-    status: 1,
-    createTime: '2026-04-01 00:00:00'
-  },
-  {
-    id: 2,
-    username: 'merchant1',
-    nickname: '商家1',
-    phone: '13800138001',
-    email: 'merchant1@example.com',
-    role: 1,
-    status: 1,
-    createTime: '2026-04-02 00:00:00'
-  },
-  {
-    id: 3,
-    username: 'user1',
-    nickname: '用户1',
-    phone: '13800138002',
-    email: 'user1@example.com',
-    role: 0,
-    status: 1,
-    createTime: '2026-04-03 00:00:00'
-  },
-  {
-    id: 4,
-    username: 'user2',
-    nickname: '用户2',
-    phone: '13800138003',
-    email: 'user2@example.com',
-    role: 0,
-    status: 1,
-    createTime: '2026-04-04 00:00:00'
-  },
-  {
-    id: 5,
-    username: 'user3',
-    nickname: '用户3',
-    phone: '13800138004',
-    email: 'user3@example.com',
-    role: 0,
-    status: 0,
-    createTime: '2026-04-05 00:00:00'
-  }
-])
+const userList = ref<any[]>([])
 
-// 分页
 const currentPage = ref(1)
 const pageSize = ref(10)
-const total = ref(5)
+const total = ref(0)
 
-// 对话框
 const dialogVisible = ref(false)
+const detailDialogVisible = ref(false)
 const dialogTitle = ref('新增用户')
 const formRef = ref()
 
-// 表单数据
 const form = reactive({
   id: '',
   username: '',
@@ -214,11 +192,17 @@ const form = reactive({
   phone: '',
   email: '',
   password: '',
-  role: 0,
-  status: 1
+  role: 0 as number,
+  status: 1 as number
 })
 
-// 表单规则
+const currentUser = ref<any>(null)
+
+const formStatus = computed({
+  get: () => form.status === 1,
+  set: (val: boolean) => { form.status = val ? 1 : 0 }
+})
+
 const rules = {
   username: [
     { required: true, message: '请输入用户名', trigger: 'blur' }
@@ -241,7 +225,8 @@ const rules = {
   ]
 }
 
-// 获取角色文本
+
+
 const getRoleText = (role: number) => {
   const roleMap: Record<number, string> = {
     0: '普通用户',
@@ -251,7 +236,6 @@ const getRoleText = (role: number) => {
   return roleMap[role] || '未知'
 }
 
-// 获取角色类型
 const getRoleType = (role: number) => {
   const typeMap: Record<number, string> = {
     0: 'info',
@@ -261,20 +245,42 @@ const getRoleType = (role: number) => {
   return typeMap[role] || 'info'
 }
 
-// 搜索
-const handleSearch = () => {
-  console.log('搜索:', searchForm)
-  // 模拟搜索
+const loadUsers = async () => {
+  loading.value = true
+  try {
+    const params: any = {
+      page: currentPage.value,
+      size: pageSize.value
+    }
+    if (searchForm.username) params.username = searchForm.username
+    if (searchForm.phone) params.phone = searchForm.phone
+    if (searchForm.status) params.status = parseInt(searchForm.status)
+
+    const res: any = await userApi.getUserList(params)
+    if (res.code === 200 && res.data) {
+      userList.value = res.data.data || []
+      total.value = res.data.total || 0
+    }
+  } catch (error) {
+    console.error('加载用户列表失败:', error)
+    ElMessage.error('加载用户列表失败')
+  } finally {
+    loading.value = false
+  }
 }
 
-// 重置
+const handleSearch = () => {
+  currentPage.value = 1
+  loadUsers()
+}
+
 const resetForm = () => {
   searchForm.username = ''
   searchForm.phone = ''
   searchForm.status = ''
+  handleSearch()
 }
 
-// 新增
 const handleAdd = () => {
   dialogTitle.value = '新增用户'
   Object.assign(form, {
@@ -290,69 +296,103 @@ const handleAdd = () => {
   dialogVisible.value = true
 }
 
-// 编辑
 const handleEdit = (row: any) => {
   dialogTitle.value = '编辑用户'
-  Object.assign(form, row)
+  Object.assign(form, {
+    id: row.id,
+    username: row.username,
+    nickname: row.nickname,
+    phone: row.phone,
+    email: row.email,
+    password: '',
+    role: row.role,
+    status: row.status
+  })
   dialogVisible.value = true
 }
 
-// 删除
-const handleDelete = (_id: number) => {
-  ElMessageBox.confirm('确定要删除这个用户吗？', '提示', {
-    confirmButtonText: '确定',
-    cancelButtonText: '取消',
-    type: 'warning'
-  }).then(() => {
-    // 模拟删除
+const handleDelete = async (id: number) => {
+  try {
+    await ElMessageBox.confirm('确定要删除这个用户吗？', '提示', {
+      confirmButtonText: '确定',
+      cancelButtonText: '取消',
+      type: 'warning'
+    })
+    await userApi.deleteUser(id)
     ElMessage.success('删除成功')
-  }).catch(() => {
-    // 取消删除
-  })
+    loadUsers()
+  } catch (error: any) {
+    if (error !== 'cancel') {
+      ElMessage.error('删除失败')
+    }
+  }
 }
 
-// 查看
 const handleView = (row: any) => {
-  console.log('查看用户:', row)
-  // 跳转到用户详情页
+  currentUser.value = { ...row }
+  detailDialogVisible.value = true
 }
 
-// 状态变更
-const handleStatusChange = (row: any) => {
-  console.log('状态变更:', row)
-  // 模拟状态变更
-  ElMessage.success(row.status ? '启用成功' : '禁用成功')
+const handleStatusChange = async (row: any) => {
+  try {
+    await userApi.updateUserStatus(row.id, row.status)
+    ElMessage.success(row.status ? '启用成功' : '禁用成功')
+  } catch (error) {
+    ElMessage.error('状态变更失败')
+    loadUsers()
+  }
 }
 
-// 提交
 const handleSubmit = async () => {
   if (!formRef.value) return
-  
+
   await formRef.value.validate(async (valid: boolean) => {
     if (valid) {
-      // 模拟提交
-      setTimeout(() => {
+      try {
+        if (form.id) {
+          await userApi.updateUser({
+            id: form.id,
+            username: form.username,
+            nickname: form.nickname,
+            phone: form.phone,
+            email: form.email,
+            role: form.role,
+            status: form.status
+          })
+          ElMessage.success('编辑成功')
+        } else {
+          await userApi.addUser({
+            username: form.username,
+            nickname: form.nickname,
+            phone: form.phone,
+            email: form.email,
+            password: form.password,
+            role: form.role,
+            status: form.status
+          })
+          ElMessage.success('新增成功')
+        }
         dialogVisible.value = false
-        ElMessage.success(form.id ? '编辑成功' : '新增成功')
-      }, 1000)
+        loadUsers()
+      } catch (error) {
+        ElMessage.error('操作失败')
+      }
     }
   })
 }
 
-// 分页
 const handleSizeChange = (size: number) => {
   pageSize.value = size
-  // 模拟分页
+  loadUsers()
 }
 
 const handleCurrentChange = (current: number) => {
   currentPage.value = current
-  // 模拟分页
+  loadUsers()
 }
 
 onMounted(() => {
-  // 模拟数据加载
-  console.log('UserManage loaded')
+  loadUsers()
 })
 </script>
 
@@ -369,8 +409,19 @@ onMounted(() => {
 }
 
 .search-card {
-  margin-bottom: 24px;
-}
+    margin-bottom: 24px;
+  }
+
+  .search-form {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+
+  .search-form .el-form-item {
+    margin-right: 0;
+  }
 
 .card-header {
   display: flex;
@@ -384,16 +435,15 @@ onMounted(() => {
   justify-content: flex-end;
 }
 
-/* 响应式设计 */
 @media (max-width: 768px) {
   .page-title {
     font-size: 20px;
   }
-  
+
   .search-card {
     margin-bottom: 16px;
   }
-  
+
   .pagination {
     margin-top: 16px;
   }

@@ -1,5 +1,8 @@
 package com.skillon.controller;
 
+import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
+import com.baomidou.mybatisplus.core.metadata.IPage;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.skillon.entity.Merchant;
 import com.skillon.entity.Response;
 import com.skillon.service.MerchantService;
@@ -7,6 +10,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.Map;
 
 /**
  * 商户控制器
@@ -52,14 +56,53 @@ public class MerchantController {
     }
 
     /**
+     * 获取商户列表（管理端）
+     * @param page 页码
+     * @param size 每页大小
+     * @param name 商家名称
+     * @param phone 手机号
+     * @param status 状态
+     * @return 商户分页列表
+     */
+    @GetMapping("/list")
+    public Response<Map<String, Object>> getMerchantList(
+            @RequestParam(defaultValue = "1") int page,
+            @RequestParam(defaultValue = "10") int size,
+            @RequestParam(required = false) String name,
+            @RequestParam(required = false) String phone,
+            @RequestParam(required = false) Integer status) {
+
+        IPage<Merchant> merchantPage = new Page<>(page, size);
+        QueryWrapper<Merchant> queryWrapper = new QueryWrapper<>();
+
+        if (name != null && !name.isEmpty()) {
+            queryWrapper.like("name", name);
+        }
+        if (phone != null && !phone.isEmpty()) {
+            queryWrapper.eq("phone", phone);
+        }
+        if (status != null) {
+            queryWrapper.eq("status", status);
+        }
+
+        queryWrapper.orderByDesc("create_time");
+        IPage<Merchant> result = merchantService.page(merchantPage, queryWrapper);
+
+        return Response.success(Map.of(
+                "data", result.getRecords(),
+                "total", result.getTotal()
+        ));
+    }
+
+    /**
      * 更新商户状态
      * @param id 商户ID或错误信息
-     * @param status 商户状态或错误信息
+     * @param isEnabled 是否启用
      * @return 是否更新成功
      */
     @PutMapping("/status/{id}")
-    public Response<Boolean> updateStatus(@PathVariable Long id, @RequestParam Integer status) {
-        boolean result = merchantService.updateMerchantStatus(id, status);
+    public Response<Boolean> updateStatus(@PathVariable Long id, @RequestParam Integer isEnabled) {
+        boolean result = merchantService.updateMerchantStatus(id, isEnabled);
         return Response.success(result);
     }
 
@@ -97,7 +140,7 @@ public class MerchantController {
         boolean result = merchantService.removeById(id);
         return Response.success(result);
     }
-    
+
     /**
      * 获取商家总数
      * @return 商家总数

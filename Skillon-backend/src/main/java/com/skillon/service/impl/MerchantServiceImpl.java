@@ -34,10 +34,10 @@ public class MerchantServiceImpl extends ServiceImpl<MerchantMapper, Merchant> i
     }
 
     @Override
-    public boolean updateMerchantStatus(Long id, Integer status) {
+    public boolean updateMerchantStatus(Long id, Integer isEnabled) {
         Merchant merchant = new Merchant();
         merchant.setId(id);
-        merchant.setStatus(status);
+        merchant.setIsEnabled(isEnabled);
         merchant.setUpdateTime(LocalDateTime.now());
         return updateById(merchant);
     }

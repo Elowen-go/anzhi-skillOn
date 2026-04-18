@@ -22,6 +22,7 @@ public class Merchant {
     private String address; // 店铺地址
     private String logo; // 店铺 logo
     private Integer status;
+    private Integer isEnabled; // 是否启用：1-启用，0-禁用
     @TableLogic
     private Integer isDeleted;
     private LocalDateTime createTime;

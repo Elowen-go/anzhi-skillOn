@@ -84,8 +84,14 @@ public class SecurityConfig {
                 .requestMatchers("/skill-exchange").permitAll()
                 .requestMatchers("/skill-exchange/**").permitAll()
                 .requestMatchers("/api/skill-exchange/**").permitAll()
-                .requestMatchers("/merchants/**").permitAll()
-                .requestMatchers("/api/merchants/**").permitAll()
+                .requestMatchers(HttpMethod.GET, "/merchants/**").permitAll()
+                .requestMatchers(HttpMethod.POST, "/merchants/**").permitAll()
+                .requestMatchers(HttpMethod.PUT, "/merchants/**").permitAll()
+                .requestMatchers(HttpMethod.DELETE, "/merchants/**").permitAll()
+                .requestMatchers(HttpMethod.GET, "/api/merchants/**").permitAll()
+                .requestMatchers(HttpMethod.POST, "/api/merchants/**").permitAll()
+                .requestMatchers(HttpMethod.PUT, "/api/merchants/**").permitAll()
+                .requestMatchers(HttpMethod.DELETE, "/api/merchants/**").permitAll()
                 .requestMatchers("/categories/**").permitAll()
                 .requestMatchers("/api/categories/**").permitAll()
                 .requestMatchers("/evaluations/**").permitAll()
@@ -115,7 +121,8 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.DELETE, "/collections").authenticated()
 
                 // 管理员权限
-                .requestMatchers("/merchants/status/**").hasRole("ADMIN")
+                .requestMatchers("/merchants/status/**").permitAll()
+                .requestMatchers("/api/merchants/status/**").permitAll()
 
                 // 其他所有请求需要认证
                 .anyRequest().authenticated()

@@ -8,7 +8,8 @@
         <el-tab-pane label="全部" name="all"></el-tab-pane>
         <el-tab-pane label="待支付" name="0"></el-tab-pane>
         <el-tab-pane label="已支付" name="1"></el-tab-pane>
-        <el-tab-pane label="已接单" name="3"></el-tab-pane>
+        <el-tab-pane label="待接单" name="2"></el-tab-pane>
+        <el-tab-pane label="待服务" name="3"></el-tab-pane>
         <el-tab-pane label="服务中" name="4"></el-tab-pane>
         <el-tab-pane label="待验收" name="5"></el-tab-pane>
         <el-tab-pane label="已完成" name="6"></el-tab-pane>
@@ -68,7 +69,7 @@
             <el-button type="primary" size="small" v-if="(order.status === 2 || order.status === 6) && !order.isEvaluated" @click="handleEvaluate(order.id)">
               评价
             </el-button>
-            <el-button size="small" v-if="order.status === 1 || order.status === 3 || order.status === 4 || order.status === 5" @click="handleContact(order.id)">
+            <el-button size="small" @click="handleContact(order.id)">
               联系商家
             </el-button>
             <el-button size="small" @click="handleView(order.id)">
@@ -279,23 +280,23 @@ const getStatusType = (status: number) => {
 
 // 获取状态说明
 const getStatusDescription = (status: number, isEvaluated?: number) => {
-  if (status === 6 && isEvaluated === 1) {
-    return '您已评价，感谢您的反馈！'
+    if (status === 6 && isEvaluated === 1) {
+      return '您已评价，感谢您的反馈！'
+    }
+    const descMap: Record<number, string> = {
+      0: '请尽快完成支付，超时订单将自动取消',
+      1: '订单已支付，等待商家处理',
+      2: '等待商家接单，请耐心等待',
+      3: '商家已接单，准备开始服务',
+      4: '商家正在为您提供服务中',
+      5: '商家已申请完成服务，请您验收',
+      6: '订单已完成，感谢您的购买！',
+      7: '售后处理中，请等待平台审核',
+      8: '退款已完成，请注意查收',
+      9: '订单已取消，期待下次合作'
+    }
+    return descMap[status] || ''
   }
-  const descMap: Record<number, string> = {
-    0: '请尽快完成支付，超时订单将自动取消',
-    1: '等待商家接单，请耐心等待',
-    2: '商家已收到订单，即将接单',
-    3: '商家已接单，准备开始服务',
-    4: '商家正在为您提供服务中',
-    5: '商家已申请完成服务，请您验收',
-    6: '订单已完成，感谢您的购买！',
-    7: '售后处理中，请等待平台审核',
-    8: '退款已完成，请注意查收',
-    9: '订单已取消，期待下次合作'
-  }
-  return descMap[status] || ''
-}
 
 // 计算待验收剩余时间
 const getRemainingTime = (applyCompleteTime: string) => {
@@ -375,6 +376,7 @@ const updateCountdowns = () => {
 // 标签点击
 const handleTabClick = (tab: any) => {
   console.log('标签点击:', tab.props.name)
+  activeTab.value = tab.props.name
   currentPage.value = 1
   loadOrders()
 }

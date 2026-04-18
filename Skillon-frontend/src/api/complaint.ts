@@ -77,11 +77,18 @@ export const complaintApi = {
     })
   },
   
-  // 获取所有投诉列表
-  getAllComplaints: () => {
+  // 获取所有投诉列表（管理端）
+  getAllComplaints: (params: {
+    page?: number
+    size?: number
+    status?: number
+    complaintType?: number
+    keyword?: string
+  }) => {
     return request({
       url: '/complaints/all',
-      method: 'get'
+      method: 'get',
+      params
     })
   },
   

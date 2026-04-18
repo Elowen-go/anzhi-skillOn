@@ -1,12 +1,21 @@
 package com.skillon.controller;
 
+import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.skillon.entity.Complaint;
+import com.skillon.entity.Merchant;
+import com.skillon.entity.Order;
 import com.skillon.entity.Response;
+import com.skillon.entity.User;
 import com.skillon.service.ComplaintService;
+import com.skillon.service.MerchantService;
+import com.skillon.service.OrderService;
+import com.skillon.service.UserService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.List;
+import java.time.format.DateTimeFormatter;
+import java.util.*;
+import java.util.stream.Collectors;
 
 /**
  * 投诉控制器
@@ -18,6 +27,15 @@ public class ComplaintController {
     @Autowired
     private ComplaintService complaintService;
 
+    @Autowired
+    private UserService userService;
+
+    @Autowired
+    private OrderService orderService;
+
+    @Autowired
+    private MerchantService merchantService;
+
     /**
      * 提交投诉
      * @param complaint 投诉实体
@@ -25,6 +43,40 @@ public class ComplaintController {
      */
     @PostMapping
     public Response<Boolean> submitComplaint(@RequestBody Complaint complaint) {
+        // 根据订单ID获取商家ID
+        if (complaint.getOrderId() != null) {
+            Order order = null;
+            // 先尝试通过订单号查询
+            QueryWrapper<Order> orderQuery = new QueryWrapper<>();
+            orderQuery.eq("order_no", complaint.getOrderId()).last("LIMIT 1");
+            order = orderService.getOne(orderQuery);
+            
+            // 如果没找到，尝试通过订单ID查询
+            if (order == null) {
+                try {
+                    Long orderIdLong = Long.parseLong(complaint.getOrderId());
+                    order = orderService.getById(orderIdLong);
+                } catch (NumberFormatException e) {
+                    // 不是数字ID，忽略
+                }
+            }
+            
+            if (order != null) {
+                complaint.setMerchantId(order.getMerchantId());
+            }
+        }
+        
+        // 如果没有通过订单获取到商家ID，尝试通过targetUserId获取
+        if (complaint.getMerchantId() == null && complaint.getTargetUserId() != null) {
+            // 检查targetUserId是否是商家
+            QueryWrapper<Merchant> merchantQuery = new QueryWrapper<>();
+            merchantQuery.eq("user_id", complaint.getTargetUserId()).last("LIMIT 1");
+            Merchant merchant = merchantService.getOne(merchantQuery);
+            if (merchant != null) {
+                complaint.setMerchantId(merchant.getId());
+            }
+        }
+        
         boolean result = complaintService.submitComplaint(complaint);
         return Response.success(result);
     }
@@ -109,13 +161,209 @@ public class ComplaintController {
     }
     
     /**
-     * 获取所有投诉列表
-     * @return 投诉实体列表
+     * 获取所有投诉列表（管理端）
+     * @param page 页码
+     * @param size 每页大小
+     * @param status 状态筛选（可选）
+     * @param complaintType 投诉类型筛选（可选）
+     * @param keyword 关键词搜索（可选）
+     * @return 投诉列表
      */
     @GetMapping("/all")
-    public Response<List<Complaint>> getAllComplaints() {
+    public Response<Map<String, Object>> getAllComplaints(
+            @RequestParam(defaultValue = "1") int page,
+            @RequestParam(defaultValue = "10") int size,
+            @RequestParam(required = false) Integer status,
+            @RequestParam(required = false) Integer complaintType,
+            @RequestParam(required = false) String keyword) {
+        
         List<Complaint> complaints = complaintService.list();
-        return Response.success(complaints);
+        DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
+        
+        // 筛选
+        List<Complaint> filteredComplaints = new ArrayList<>(complaints);
+        if (status != null) {
+            filteredComplaints = filteredComplaints.stream()
+                    .filter(c -> c.getStatus().equals(status))
+                    .collect(Collectors.toList());
+        }
+        if (complaintType != null) {
+            filteredComplaints = filteredComplaints.stream()
+                    .filter(c -> c.getComplaintType().equals(complaintType))
+                    .collect(Collectors.toList());
+        }
+        if (keyword != null && !keyword.isEmpty()) {
+            filteredComplaints = filteredComplaints.stream()
+                    .filter(c -> {
+                        // 获取投诉人信息
+                        User complainant = userService.getById(c.getUserId());
+                        String complainantName = complainant != null ? 
+                            (complainant.getNickname() != null ? complainant.getNickname() : complainant.getUsername()) : "";
+                        
+                        // 获取被投诉人信息
+                        String targetName = "未知";
+                        
+                        if (c.getComplaintType() == 0 || c.getComplaintType() == 1) {
+                            // 服务投诉或对商家的投诉，优先使用merchantId获取商家信息
+                            if (c.getMerchantId() != null) {
+                                Merchant merchant = merchantService.getById(c.getMerchantId());
+                                if (merchant != null) {
+                                    targetName = merchant.getMerchantName() != null ? merchant.getMerchantName() : "未知商家";
+                                }
+                            }
+                            
+                            // 如果merchantId没找到，尝试通过订单获取
+                            if ("未知".equals(targetName) && c.getOrderId() != null) {
+                                Order order = null;
+                                QueryWrapper<Order> orderQuery = new QueryWrapper<>();
+                                orderQuery.eq("order_no", c.getOrderId()).last("LIMIT 1");
+                                order = orderService.getOne(orderQuery);
+                                
+                                if (order == null) {
+                                    try {
+                                        Long orderIdLong = Long.parseLong(c.getOrderId());
+                                        order = orderService.getById(orderIdLong);
+                                    } catch (NumberFormatException e) {
+                                        // 忽略
+                                    }
+                                }
+                                
+                                if (order != null && order.getMerchantId() != null) {
+                                    Merchant merchant = merchantService.getById(order.getMerchantId());
+                                    if (merchant != null) {
+                                        targetName = merchant.getMerchantName() != null ? merchant.getMerchantName() : "未知商家";
+                                    }
+                                }
+                            }
+                            
+                            // 如果通过订单也没找到，尝试通过targetUserId查找
+                            if ("未知".equals(targetName) && c.getTargetUserId() != null) {
+                                User targetUser = userService.getById(c.getTargetUserId());
+                                if (targetUser != null) {
+                                    QueryWrapper<Merchant> merchantQuery = new QueryWrapper<>();
+                                    merchantQuery.eq("user_id", c.getTargetUserId()).last("LIMIT 1");
+                                    Merchant merchant = merchantService.getOne(merchantQuery);
+                                    if (merchant != null) {
+                                        targetName = merchant.getMerchantName() != null ? merchant.getMerchantName() : "未知商家";
+                                    } else {
+                                        targetName = targetUser.getNickname() != null ? targetUser.getNickname() : targetUser.getUsername();
+                                    }
+                                }
+                            }
+                        } else {
+                            // 其他类型的投诉，获取用户信息
+                            User targetUser = userService.getById(c.getTargetUserId());
+                            if (targetUser != null) {
+                                targetName = targetUser.getNickname() != null ? targetUser.getNickname() : targetUser.getUsername();
+                            }
+                        }
+                        
+                        return complainantName.toLowerCase().contains(keyword.toLowerCase()) ||
+                               targetName.toLowerCase().contains(keyword.toLowerCase()) ||
+                               (c.getContent() != null && c.getContent().toLowerCase().contains(keyword.toLowerCase()));
+                    })
+                    .collect(Collectors.toList());
+        }
+        
+        // 转换投诉数据，添加用户信息
+        List<Map<String, Object>> complaintList = new ArrayList<>();
+        for (Complaint complaint : filteredComplaints) {
+            Map<String, Object> cMap = new HashMap<>();
+            cMap.put("id", complaint.getId());
+            cMap.put("userId", complaint.getUserId());
+            cMap.put("targetUserId", complaint.getTargetUserId());
+            cMap.put("orderId", complaint.getOrderId());
+            cMap.put("content", complaint.getContent());
+            cMap.put("evidence", complaint.getEvidence());
+            cMap.put("status", complaint.getStatus());
+            cMap.put("complaintType", complaint.getComplaintType());
+            cMap.put("processingNotes", complaint.getProcessingNotes());
+            cMap.put("createTime", complaint.getCreateTime() != null ? complaint.getCreateTime().format(formatter) : null);
+            cMap.put("updateTime", complaint.getUpdateTime() != null ? complaint.getUpdateTime().format(formatter) : null);
+            
+            // 获取投诉人信息
+            User complainant = userService.getById(complaint.getUserId());
+            if (complainant != null) {
+                cMap.put("complainantName", complainant.getNickname() != null ? complainant.getNickname() : complainant.getUsername());
+            } else {
+                cMap.put("complainantName", "未知用户");
+            }
+            
+            // 获取被投诉人信息
+            String targetUserName = "未知";
+            
+            if (complaint.getComplaintType() == 0 || complaint.getComplaintType() == 1) {
+                // 服务投诉或对商家的投诉，优先使用merchantId获取商家信息
+                if (complaint.getMerchantId() != null) {
+                    Merchant merchant = merchantService.getById(complaint.getMerchantId());
+                    if (merchant != null) {
+                        targetUserName = merchant.getMerchantName() != null ? merchant.getMerchantName() : "未知商家";
+                    }
+                }
+                
+                // 如果merchantId没找到，尝试通过订单获取
+                if ("未知".equals(targetUserName) && complaint.getOrderId() != null) {
+                    Order order = null;
+                    QueryWrapper<Order> orderQuery = new QueryWrapper<>();
+                    orderQuery.eq("order_no", complaint.getOrderId()).last("LIMIT 1");
+                    order = orderService.getOne(orderQuery);
+                    
+                    if (order == null) {
+                        try {
+                            Long orderIdLong = Long.parseLong(complaint.getOrderId());
+                            order = orderService.getById(orderIdLong);
+                        } catch (NumberFormatException e) {
+                            // 忽略
+                        }
+                    }
+                    
+                    if (order != null && order.getMerchantId() != null) {
+                        Merchant merchant = merchantService.getById(order.getMerchantId());
+                        if (merchant != null) {
+                            targetUserName = merchant.getMerchantName() != null ? merchant.getMerchantName() : "未知商家";
+                        }
+                    }
+                }
+                
+                // 如果通过订单也没找到，尝试通过targetUserId查找
+                if ("未知".equals(targetUserName) && complaint.getTargetUserId() != null) {
+                    User targetUser = userService.getById(complaint.getTargetUserId());
+                    if (targetUser != null) {
+                        QueryWrapper<Merchant> merchantQuery = new QueryWrapper<>();
+                        merchantQuery.eq("user_id", complaint.getTargetUserId()).last("LIMIT 1");
+                        Merchant merchant = merchantService.getOne(merchantQuery);
+                        if (merchant != null) {
+                            targetUserName = merchant.getMerchantName() != null ? merchant.getMerchantName() : "未知商家";
+                        } else {
+                            targetUserName = targetUser.getNickname() != null ? targetUser.getNickname() : targetUser.getUsername();
+                        }
+                    }
+                }
+            } else {
+                // 其他类型的投诉，获取用户信息
+                User targetUser = userService.getById(complaint.getTargetUserId());
+                if (targetUser != null) {
+                    targetUserName = targetUser.getNickname() != null ? targetUser.getNickname() : targetUser.getUsername();
+                }
+            }
+            cMap.put("targetUserName", targetUserName);
+            
+            complaintList.add(cMap);
+        }
+        
+        // 分页处理
+        int total = complaintList.size();
+        int start = (page - 1) * size;
+        int end = Math.min(start + size, complaintList.size());
+        List<Map<String, Object>> pagedList = start < complaintList.size() ? complaintList.subList(start, end) : new ArrayList<>();
+        
+        Map<String, Object> result = new HashMap<>();
+        result.put("list", pagedList);
+        result.put("total", total);
+        result.put("page", page);
+        result.put("size", size);
+        
+        return Response.success(result);
     }
     
     /**

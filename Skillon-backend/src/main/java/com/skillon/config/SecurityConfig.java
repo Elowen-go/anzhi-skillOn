@@ -108,7 +108,9 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.PUT, "/user/**").authenticated()
                 .requestMatchers(HttpMethod.DELETE, "/user/**").authenticated()
                 .requestMatchers("/order/**").authenticated()
+                .requestMatchers("/api/order/**").authenticated()
                 .requestMatchers("/complaints/**").authenticated()
+                .requestMatchers("/api/complaints/**").authenticated()
                 .requestMatchers(HttpMethod.POST, "/collections").authenticated()
                 .requestMatchers(HttpMethod.DELETE, "/collections").authenticated()
 

@@ -11,7 +11,7 @@ export const complaintApi = {
     keyword?: string
   }) => {
     return request({
-      url: `/api/complaints/merchant/${params.merchantId}`,
+      url: `/complaints/merchant/${params.merchantId}`,
       method: 'get'
     })
   },
@@ -19,7 +19,7 @@ export const complaintApi = {
   // 获取用户提交的投诉列表
   getUserComplaints: (userId: number) => {
     return request({
-      url: `/api/complaints/user/${userId}`,
+      url: `/complaints/user/${userId}`,
       method: 'get'
     })
   },
@@ -27,7 +27,7 @@ export const complaintApi = {
   // 获取用户接收的投诉列表
   getTargetComplaints: (targetUserId: number) => {
     return request({
-      url: `/api/complaints/target/${targetUserId}`,
+      url: `/complaints/target/${targetUserId}`,
       method: 'get'
     })
   },
@@ -35,7 +35,7 @@ export const complaintApi = {
   // 获取投诉状态列表
   getComplaintsByStatus: (status: number) => {
     return request({
-      url: `/api/complaints/status/${status}`,
+      url: `/complaints/status/${status}`,
       method: 'get'
     })
   },
@@ -43,7 +43,7 @@ export const complaintApi = {
   // 获取投诉详情
   getComplaintById: (id: number) => {
     return request({
-      url: `/api/complaints/${id}`,
+      url: `/complaints/${id}`,
       method: 'get'
     })
   },
@@ -51,7 +51,7 @@ export const complaintApi = {
   // 提交投诉
   submitComplaint: (data: any) => {
     return request({
-      url: '/api/complaints',
+      url: '/complaints',
       method: 'post',
       data
     })
@@ -60,7 +60,7 @@ export const complaintApi = {
   // 处理投诉
   processComplaint: (id: number, status: number, processingNotes: string) => {
     return request({
-      url: `/api/complaints/process/${id}`,
+      url: `/complaints/process/${id}`,
       method: 'put',
       params: {
         status,
@@ -72,8 +72,32 @@ export const complaintApi = {
   // 删除投诉
   deleteComplaint: (id: number) => {
     return request({
-      url: `/api/complaints/${id}`,
+      url: `/complaints/${id}`,
       method: 'delete'
+    })
+  },
+  
+  // 获取所有投诉列表
+  getAllComplaints: () => {
+    return request({
+      url: '/complaints/all',
+      method: 'get'
+    })
+  },
+  
+  // 获取待处理投诉数量
+  getPendingComplaintCount: () => {
+    return request({
+      url: '/complaints/pending/count',
+      method: 'get'
+    })
+  },
+  
+  // 按投诉类型获取投诉列表
+  getComplaintsByType: (complaintType: number) => {
+    return request({
+      url: `/complaints/type/${complaintType}`,
+      method: 'get'
     })
   }
 }

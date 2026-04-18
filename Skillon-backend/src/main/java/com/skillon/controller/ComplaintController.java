@@ -12,7 +12,7 @@ import java.util.List;
  * 投诉控制器
  */
 @RestController
-@RequestMapping("/api/complaints")
+@RequestMapping("/complaints")
 public class ComplaintController {
 
     @Autowired

@@ -21,6 +21,15 @@ export const orderApi = {
     throw new Error('必须提供 customerId、userId 或 merchantId')
   },
   
+  // 获取所有订单（管理员使用）
+  getAllOrders: async (params?: {
+    page?: number
+    size?: number
+    status?: number
+  }) => {
+    return request.get('/order/all', { params })
+  },
+  
   // 获取订单详情
   getOrderDetail: async (id: string) => {
     return request.get(`/order/${id}`)

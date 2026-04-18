@@ -14,5 +14,10 @@ export const merchantApi = {
   // 更新商家信息
   updateMerchant: async (merchantId: number, data: any) => {
     return request.put(`/merchants/${merchantId}`, data)
+  },
+  
+  // 获取商家总数
+  getMerchantCount: async () => {
+    return request.get('/merchants/count')
   }
 }

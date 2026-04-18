@@ -150,7 +150,7 @@
           <el-list-item v-for="complaint in pendingComplaintList" :key="complaint.id">
             <template #default>
               <div class="task-item">
-                <div class="task-title">{{ complaint.reason }}</div>
+                <div class="task-title">{{ complaint.content }}</div>
                 <div class="task-info">{{ complaint.createTime }}</div>
               </div>
             </template>
@@ -177,6 +177,9 @@ import {
 } from '@element-plus/icons-vue'
 import { serviceApi } from '../../api/service'
 import { orderApi } from '../../api/order'
+import { merchantApi } from '../../api/merchant'
+import { userApi } from '../../api/user'
+import { complaintApi } from '../../api/complaint'
 
 const router = useRouter()
 
@@ -237,7 +240,7 @@ interface Service {
 // 投诉类型定义
 interface Complaint {
   id: number
-  reason: string
+  content: string
   createTime: string
 }
 
@@ -283,59 +286,66 @@ const viewAllOrders = () => {
 // 查看订单详情
 const viewOrder = (id: number) => {
   console.log('查看订单:', id)
-  // 跳转到订单详情页
+  // 跳转到订单管理页面，带订单ID参数
+  router.push(`/admin/order-manage?id=${id}`)
 }
 
 // 审核商家
 const auditMerchant = (id: number) => {
   console.log('审核商家:', id)
-  // 跳转到商家审核页
+  // 跳转到商家管理页面，带商家ID参数
+  router.push(`/admin/merchant-manage?id=${id}`)
 }
 
 // 审核服务
 const auditService = (id: number) => {
   console.log('审核服务:', id)
-  // 跳转到服务审核页
+  // 跳转到服务管理页面，带服务ID参数
+  router.push(`/admin/service-manage?id=${id}`)
 }
 
 // 加载仪表盘数据
 const loadDashboardData = async () => {
   loading.value = true
   try {
+    // 获取用户总数
+    const userCountResponse = await userApi.getUserCount() as any
+    totalUsers.value = userCountResponse.data || 0
+    
+    // 获取商家总数
+    const merchantCountResponse = await merchantApi.getMerchantCount() as any
+    totalMerchants.value = merchantCountResponse.data || 0
+    
     // 获取服务数据
-    const servicesResponse = await serviceApi.getServices() as any
-    totalServices.value = servicesResponse.total || 0
+    const servicesResponse = await serviceApi.getAllServices() as any
+    totalServices.value = servicesResponse.data.total || 0
     
     // 获取订单数据
-    const ordersResponse = await orderApi.getOrders() as any
-    totalOrders.value = ordersResponse.total || 0
+    const ordersResponse = await orderApi.getAllOrders() as any
+    totalOrders.value = ordersResponse.data.total || 0
     
     // 获取最近订单
-    recentOrders.value = (ordersResponse.data || []).slice(0, 5)
+    recentOrders.value = (ordersResponse.data.data || []).slice(0, 5)
     
-    // 模拟其他数据（实际项目中应该从对应的API获取）
-    totalUsers.value = 1000
-    totalMerchants.value = 100
-    pendingMerchants.value = 5
-    pendingServices.value = 12
-    pendingComplaints.value = 3
+    // 获取待审核商家
+    const pendingMerchantsResponse = await fetch('/api/merchants/status/0')
+    const pendingMerchantsData = await pendingMerchantsResponse.json()
+    pendingMerchants.value = pendingMerchantsData.data ? pendingMerchantsData.data.length : 0
+    pendingMerchantList.value = (pendingMerchantsData.data || []).slice(0, 2)
     
-    // 模拟待审核商家数据
-    pendingMerchantList.value = [
-      { id: 1, name: '编程学院', createTime: '2026-04-12 10:00:00' },
-      { id: 2, name: '设计工作室', createTime: '2026-04-12 09:30:00' }
-    ]
+    // 获取待审核服务
+    const pendingServicesResponse = await serviceApi.getAllServices({ status: '0' }) as any
+    pendingServices.value = pendingServicesResponse.data.total || 0
+    pendingServiceList.value = (pendingServicesResponse.data.data || []).slice(0, 2)
     
-    // 模拟待审核服务数据
-    pendingServiceList.value = [
-      { id: 1, title: 'Python数据分析', createTime: '2026-04-12 10:15:00' },
-      { id: 2, title: '产品设计培训', createTime: '2026-04-12 09:45:00' }
-    ]
+    // 待处理投诉
+    const pendingComplaintCountResponse = await complaintApi.getPendingComplaintCount() as any
+    pendingComplaints.value = pendingComplaintCountResponse.data || 0
     
-    // 模拟待处理投诉数据
-    pendingComplaintList.value = [
-      { id: 1, reason: '服务质量问题', createTime: '2026-04-12 10:30:00' }
-    ]
+    // 待处理投诉列表（只显示对商家的投诉）
+    const allComplaintsResponse = await complaintApi.getAllComplaints() as any
+    const pendingComplaintsList = (allComplaintsResponse.data || []).filter((c: any) => c.status === 0 && c.complaintType === 1)
+    pendingComplaintList.value = pendingComplaintsList.slice(0, 2)
   } catch (err) {
     error.value = '数据加载失败，请稍后重试'
     console.error('数据加载失败:', err)
@@ -347,7 +357,8 @@ const loadDashboardData = async () => {
 // 处理投诉
 const handleComplaint = (id: number) => {
   console.log('处理投诉:', id)
-  // 跳转到投诉处理页
+  // 跳转到投诉管理页面，带投诉ID参数
+  router.push(`/admin/complaint-manage?id=${id}`)
 }
 
 onMounted(() => {

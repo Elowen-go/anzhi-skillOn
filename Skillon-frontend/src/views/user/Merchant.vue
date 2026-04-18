@@ -48,6 +48,14 @@
                 </div>
               </div>
             </div>
+            
+            <!-- 投诉商家按钮 -->
+            <div class="merchant-actions">
+              <el-button type="danger" @click="handleComplaintMerchant" size="small">
+                <el-icon><Warning /></el-icon>
+                投诉商家
+              </el-button>
+            </div>
           </div>
         </div>
       </el-card>
@@ -135,19 +143,63 @@
         </div>
       </el-card>
     </template>
+    
+    <!-- 投诉商家弹窗 -->
+    <el-dialog v-model="complaintDialogVisible" title="投诉商家" width="500px">
+      <el-form :model="complaintForm" label-width="80px">
+        <el-form-item label="投诉内容">
+          <el-input
+            v-model="complaintForm.content"
+            type="textarea"
+            :rows="4"
+            placeholder="请详细描述您的投诉内容"
+          />
+        </el-form-item>
+        <el-form-item label="证据上传">
+          <el-upload
+            action="/api/files/upload"
+            :on-success="(response) => {
+              if (response.data) {
+                complaintForm.evidence = response.data
+              }
+            }"
+            :on-error="() => ElMessage.error('上传失败')"
+            :limit="1"
+            :auto-upload="true"
+            list-type="picture"
+            :preview-src-list="[complaintForm.evidence]"
+          >
+            <el-button type="primary">
+              <el-icon><Upload /></el-icon>
+              上传图片
+            </el-button>
+          </el-upload>
+          <div class="el-upload__tip">支持上传图片作为证据</div>
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <span class="dialog-footer">
+          <el-button @click="complaintDialogVisible = false">取消</el-button>
+          <el-button type="primary" @click="submitComplaint" :loading="complaintLoading">
+            提交投诉
+          </el-button>
+        </span>
+      </template>
+    </el-dialog>
   </div>
 </template>
 
 <script setup lang="ts">
 import { ref, onMounted, reactive } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { ElMessage } from 'element-plus'
-import { Bell, Clock, Location, Tickets } from '@element-plus/icons-vue'
+import { ElMessage, ElDialog, ElForm, ElFormItem, ElInput, ElUpload, ElButton, ElIcon } from 'element-plus'
+import { Bell, Clock, Location, Tickets, Warning, Upload } from '@element-plus/icons-vue'
 import { merchantApi } from '../../api/merchant'
 import { serviceApi } from '../../api/service'
 import { evaluationApi } from '../../api/evaluation'
 import { marketingApi } from '../../api/marketing'
 import { userCouponApi } from '../../api/userCoupon'
+import { complaintApi } from '../../api/complaint'
 
 const route = useRoute()
 const router = useRouter()
@@ -181,6 +233,16 @@ const claimingCouponId = ref<number | null>(null)
 
 // 加载状态
 const loading = ref(true)
+
+// 投诉弹窗
+const complaintDialogVisible = ref(false)
+const complaintForm = reactive({
+  content: '',
+  evidence: ''
+})
+const complaintLoading = ref(false)
+
+
 
 // 获取用户ID
 const getUserId = () => {
@@ -423,6 +485,59 @@ const handleViewService = (serviceId: string) => {
   router.push(`/user/service/${serviceId}`)
 }
 
+// 打开投诉商家弹窗
+const handleComplaintMerchant = () => {
+  const userId = getUserId()
+  if (!userId) {
+    ElMessage.warning('请先登录')
+    router.push('/login')
+    return
+  }
+  complaintDialogVisible.value = true
+  // 重置表单
+  complaintForm.content = ''
+  complaintForm.evidence = ''
+}
+
+// 提交投诉
+const submitComplaint = async () => {
+  const userId = getUserId()
+  if (!userId) {
+    ElMessage.warning('请先登录')
+    router.push('/login')
+    return
+  }
+
+  if (!complaintForm.content) {
+    ElMessage.warning('请输入投诉内容')
+    return
+  }
+
+  complaintLoading.value = true
+  try {
+    const merchantId = route.params.id as string
+    const response = await complaintApi.submitComplaint({
+      userId: userId,
+      targetUserId: merchantId, // 目标用户ID为商家ID
+      content: complaintForm.content,
+      evidence: complaintForm.evidence,
+      complaintType: 1 // 1-对商家的投诉
+    })
+    
+    if (response?.code === 200 || response?.data === true) {
+      ElMessage.success('投诉提交成功，管理员将尽快处理')
+      complaintDialogVisible.value = false
+    } else {
+      ElMessage.error(response?.message || '投诉提交失败，请稍后重试')
+    }
+  } catch (error: any) {
+    console.error('提交投诉失败:', error)
+    ElMessage.error(error?.message || '提交投诉失败，请稍后重试')
+  } finally {
+    complaintLoading.value = false
+  }
+}
+
 onMounted(() => {
   loadMerchantInfo()
   loadMerchantCoupons()
@@ -484,6 +599,12 @@ onMounted(() => {
 .merchant-business-hours {
   border-top: 1px solid #e8e8e8;
   padding-top: 16px;
+}
+
+.merchant-actions {
+  margin-top: 16px;
+  display: flex;
+  gap: 12px;
 }
 
 .hours-title-inline {

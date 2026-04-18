@@ -9,5 +9,10 @@ export const userApi = {
   // 更新用户个人资料
   updateUserProfile: async (data: any) => {
     return request.put('/user/profile', data)
+  },
+  
+  // 获取用户总数
+  getUserCount: async () => {
+    return request.get('/user/count')
   }
 }

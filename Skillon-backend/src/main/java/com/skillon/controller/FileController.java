@@ -27,7 +27,7 @@ import java.util.UUID;
  * 文件控制器
  */
 @RestController
-@RequestMapping("/api/files")
+@RequestMapping({"/api/files", "/files"})
 @CrossOrigin(origins = "*", methods = {RequestMethod.GET, RequestMethod.POST, RequestMethod.PUT, RequestMethod.DELETE})
 public class FileController {
 

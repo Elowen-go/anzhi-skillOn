@@ -12,7 +12,7 @@ import java.util.List;
  * 提现账户控制器
  */
 @RestController
-@RequestMapping("/api/withdrawal-accounts")
+@RequestMapping("/withdrawal-accounts")
 public class WithdrawalAccountController {
 
     private final WithdrawalAccountService withdrawalAccountService;

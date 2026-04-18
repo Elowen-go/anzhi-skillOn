@@ -3,7 +3,6 @@ package com.skillon.controller;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.skillon.entity.Promotion;
 import com.skillon.entity.Response;
-import com.skillon.mapper.PromotionServiceMapper;
 import com.skillon.service.PromotionService;
 import org.springframework.web.bind.annotation.*;
 

@@ -54,6 +54,19 @@ public class SecurityConfig {
                 })
             )
             .authorizeHttpRequests(authorize -> authorize
+                // 放行所有OPTIONS预检请求
+                .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
+
+                // 公开API - 提现账户相关（Vite代理会去掉/api前缀，所以需要同时配置两个路径）
+                .requestMatchers(HttpMethod.GET, "/api/withdrawal-accounts/**").permitAll()
+                .requestMatchers(HttpMethod.GET, "/withdrawal-accounts/**").permitAll()
+                .requestMatchers(HttpMethod.POST, "/api/withdrawal-accounts/**").authenticated()
+                .requestMatchers(HttpMethod.POST, "/withdrawal-accounts/**").authenticated()
+                .requestMatchers(HttpMethod.PUT, "/api/withdrawal-accounts/**").authenticated()
+                .requestMatchers(HttpMethod.PUT, "/withdrawal-accounts/**").authenticated()
+                .requestMatchers(HttpMethod.DELETE, "/api/withdrawal-accounts/**").authenticated()
+                .requestMatchers(HttpMethod.DELETE, "/withdrawal-accounts/**").authenticated()
+
                 // 公开API - 支付方式相关（Vite代理会去掉/api前缀，所以需要同时配置两个路径）
                 .requestMatchers(HttpMethod.GET, "/api/payment-methods/**").permitAll()
                 .requestMatchers(HttpMethod.GET, "/payment-methods/**").permitAll()
@@ -79,9 +92,6 @@ public class SecurityConfig {
                 .requestMatchers("/api/evaluations/**").permitAll()
                 .requestMatchers("/api/files/**").permitAll()
                 .requestMatchers("/files/**").permitAll()
-                .requestMatchers("/api/withdrawal-accounts/**").permitAll()
-                .requestMatchers(HttpMethod.POST, "/api/files/**").permitAll()
-                .requestMatchers(HttpMethod.POST, "/files/**").permitAll()
                 .requestMatchers("/api/finance/**").permitAll()
                 .requestMatchers("/finance/**").permitAll()
                 .requestMatchers(HttpMethod.GET, "/collections/**").permitAll()

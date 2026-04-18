@@ -129,24 +129,24 @@
         <el-form :model="withdrawalForm" label-width="120px">
           <el-form-item label="账户类型">
             <el-radio-group v-model="withdrawalForm.accountType">
-              <el-radio label="1">银行卡</el-radio>
-              <el-radio label="2">支付宝</el-radio>
-              <el-radio label="3">微信</el-radio>
+              <el-radio :label="1">银行卡</el-radio>
+              <el-radio :label="2">支付宝</el-radio>
+              <el-radio :label="3">微信</el-radio>
             </el-radio-group>
           </el-form-item>
-          <el-form-item label="账户名称">
-            <el-input v-model="withdrawalForm.accountName" placeholder="请输入账户名称" />
+          <el-form-item label="收款人姓名">
+            <el-input v-model="withdrawalForm.accountName" placeholder="请输入收款人姓名" />
           </el-form-item>
-          <el-form-item label="账户账号">
-            <el-input v-model="withdrawalForm.accountNumber" placeholder="请输入账户账号" />
+          <el-form-item label="收款账号">
+            <el-input v-model="withdrawalForm.accountNumber" placeholder="请输入收款账号" />
           </el-form-item>
-          <el-form-item label="银行名称" v-if="withdrawalForm.accountType === 1">
-            <el-input v-model="withdrawalForm.bankName" placeholder="请输入银行名称" />
+          <el-form-item label="开户银行" v-if="withdrawalForm.accountType === 1">
+            <el-input v-model="withdrawalForm.bankName" placeholder="请输入开户银行" />
           </el-form-item>
           <el-form-item label="状态">
             <el-radio-group v-model="withdrawalForm.status">
-              <el-radio label="1">启用</el-radio>
-              <el-radio label="0">禁用</el-radio>
+              <el-radio :label="1">启用</el-radio>
+              <el-radio :label="0">禁用</el-radio>
             </el-radio-group>
           </el-form-item>
           <el-form-item label="设为默认">
@@ -157,14 +157,14 @@
         <div v-if="withdrawalAccounts.length > 0" class="withdrawal-list">
           <h4>已添加的提现账户</h4>
           <el-table :data="withdrawalAccounts" style="width: 100%">
-            <el-table-column prop="accountName" label="账户名称" />
+            <el-table-column prop="accountName" label="收款人姓名" />
             <el-table-column prop="accountType" label="账户类型">
               <template #default="scope">
                 {{ scope.row.accountType === 1 ? '银行卡' : scope.row.accountType === 2 ? '支付宝' : '微信' }}
               </template>
             </el-table-column>
-            <el-table-column prop="accountNumber" label="账户账号" />
-            <el-table-column prop="bankName" label="银行名称">
+            <el-table-column prop="accountNumber" label="收款账号" />
+            <el-table-column prop="bankName" label="开户银行">
               <template #default="scope">
                 <span v-if="scope.row.accountType === 1">{{ scope.row.bankName }}</span>
               </template>
@@ -455,10 +455,14 @@ const resetWithdrawalForm = () => {
 const saveWithdrawalAccount = async () => {
   try {
     let response
+    const formData = {
+      ...withdrawalForm.value,
+      isDefault: withdrawalForm.value.isDefault ? 1 : 0
+    }
     if (editingWithdrawalId.value) {
-      response = await withdrawalAccountApi.updateWithdrawalAccount(editingWithdrawalId.value, withdrawalForm.value) as any
+      response = await withdrawalAccountApi.updateWithdrawalAccount(editingWithdrawalId.value, formData) as any
     } else {
-      response = await withdrawalAccountApi.addWithdrawalAccount(withdrawalForm.value) as any
+      response = await withdrawalAccountApi.addWithdrawalAccount(formData) as any
     }
     if (response.data) {
       ElMessage.success(editingWithdrawalId.value ? '提现账户更新成功' : '提现账户添加成功')
@@ -473,7 +477,10 @@ const saveWithdrawalAccount = async () => {
 
 // 编辑提现账户
 const editWithdrawalAccount = (account: any) => {
-  withdrawalForm.value = { ...account }
+  withdrawalForm.value = {
+    ...account,
+    isDefault: account.isDefault === 1
+  }
   editingWithdrawalId.value = account.id
   withdrawalDialogVisible.value = true
 }

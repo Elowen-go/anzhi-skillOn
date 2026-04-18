@@ -40,5 +40,15 @@ export const merchantApi = {
   // 删除商家（管理端）
   deleteMerchant: async (id: number) => {
     return request.delete(`/merchants/${id}`)
+  },
+  
+  // 审核商家通过（管理端）
+  approveMerchant: async (id: number) => {
+    return request.put(`/merchants/audit/${id}/approve`)
+  },
+  
+  // 审核商家拒绝（管理端）
+  rejectMerchant: async (id: number, reason: string) => {
+    return request.put(`/merchants/audit/${id}/reject`, {}, { params: { reason } })
   }
 }

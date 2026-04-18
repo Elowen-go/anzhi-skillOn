@@ -46,6 +46,12 @@ const router = createRouter({
           meta: { title: '商家管理' }
         },
         {
+          path: 'merchant-audit',
+          name: 'MerchantAudit',
+          component: () => import('../views/admin/MerchantAudit.vue'),
+          meta: { title: '商家审核' }
+        },
+        {
           path: 'service-manage',
           name: 'ServiceManage',
           component: () => import('../views/admin/ServiceManage.vue'),

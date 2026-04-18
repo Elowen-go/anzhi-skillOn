@@ -312,9 +312,8 @@ const formatDate = (dateString: string): string => {
 // 获取学习类型文本
 const getLearnType = (learnType: number | string): string => {
   const learnTypes = {
-    '1': '线上',
-    '2': '线下',
-    '3': '线上+线下'
+    '0': '线上',
+    '1': '线下'
   }
   const key = learnType.toString()
   return learnTypes[key as keyof typeof learnTypes] || '未知'

@@ -40,9 +40,8 @@
         </el-form-item>
         <el-form-item label="学习类型" required>
           <el-select v-model="skillForm.learnType" placeholder="请选择学习类型">
-            <el-option label="线上" value="1" />
-            <el-option label="线下" value="2" />
-            <el-option label="线上+线下" value="3" />
+            <el-option label="线上" value="0" />
+            <el-option label="线下" value="1" />
           </el-select>
         </el-form-item>
         <el-form-item label="技能描述" required>

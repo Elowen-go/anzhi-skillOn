@@ -24,4 +24,9 @@ public interface SkillExchangeService extends IService<SkillExchange> {
     boolean completeSkillExchange(Long skillExchangeId, Long userId);
     boolean evaluateSkillExchange(Long skillExchangeId, Long evaluatorId, Long evaluateeId, Integer rating, String comment);
     boolean hasEvaluated(Long skillExchangeId, Long userId);
+    // 管理员接口
+    Page<SkillExchange> adminGetAllSkillExchanges(String keyword, Integer status, int page, int size);
+    Page<SkillExchangeApply> adminGetAllApplications(String keyword, Integer status, int page, int size);
+    boolean adminDeleteSkillExchange(Long skillExchangeId);
+    boolean adminUpdateSkillExchangeStatus(Long skillExchangeId, Integer status);
 }

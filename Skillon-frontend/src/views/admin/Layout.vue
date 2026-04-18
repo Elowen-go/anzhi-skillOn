@@ -201,7 +201,7 @@ const updateBreadcrumb = () => {
         title = '投诉管理'
         break
       case 'skill-exchange-manage':
-        title = '交换列表'
+        title = '技能交换列表'
         break
       case 'skill-exchange-apply':
         title = '申请管理'

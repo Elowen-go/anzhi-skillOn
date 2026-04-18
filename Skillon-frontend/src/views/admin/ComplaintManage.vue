@@ -177,7 +177,7 @@
 
 <script setup lang="ts">
 import { ref, reactive, onMounted, computed } from 'vue'
-import { ElMessage, ElMessageBox } from 'element-plus'
+import { ElMessage } from 'element-plus'
 import { complaintApi } from '../../api/complaint'
 
 const loading = ref(false)

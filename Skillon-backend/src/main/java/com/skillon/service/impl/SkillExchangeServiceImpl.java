@@ -408,4 +408,49 @@ public class SkillExchangeServiceImpl extends ServiceImpl<SkillExchangeMapper, S
         );
         return count > 0;
     }
+
+    @Override
+    public Page<SkillExchange> adminGetAllSkillExchanges(String keyword, Integer status, int page, int size) {
+        LambdaQueryWrapper<SkillExchange> queryWrapper = new LambdaQueryWrapper<>();
+        if (keyword != null && !keyword.isEmpty()) {
+            queryWrapper.like(SkillExchange::getTitle, keyword).or()
+                    .like(SkillExchange::getDescription, keyword);
+        }
+        if (status != null) {
+            queryWrapper.eq(SkillExchange::getStatus, status);
+        }
+        queryWrapper.orderByDesc(SkillExchange::getCreateTime);
+        return page(new Page<>(page, size), queryWrapper);
+    }
+
+    @Override
+    public Page<SkillExchangeApply> adminGetAllApplications(String keyword, Integer status, int page, int size) {
+        com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper<SkillExchangeApply> queryWrapper = 
+            new com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper<>();
+        if (keyword != null && !keyword.isEmpty()) {
+            queryWrapper.like(SkillExchangeApply::getApplyDescription, keyword);
+        }
+        if (status != null) {
+            queryWrapper.eq(SkillExchangeApply::getStatus, status);
+        }
+        queryWrapper.orderByDesc(SkillExchangeApply::getCreateTime);
+        
+        // 使用SkillExchangeApplyMapper来分页查询
+        return skillExchangeApplyMapper.selectPage(new Page<>(page, size), queryWrapper);
+    }
+
+    @Override
+    public boolean adminDeleteSkillExchange(Long skillExchangeId) {
+        return removeById(skillExchangeId);
+    }
+
+    @Override
+    public boolean adminUpdateSkillExchangeStatus(Long skillExchangeId, Integer status) {
+        SkillExchange skillExchange = getById(skillExchangeId);
+        if (skillExchange == null) {
+            return false;
+        }
+        skillExchange.setStatus(status);
+        return updateById(skillExchange);
+    }
 }

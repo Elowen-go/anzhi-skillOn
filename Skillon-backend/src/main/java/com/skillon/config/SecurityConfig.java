@@ -81,6 +81,8 @@ public class SecurityConfig {
                 .requestMatchers("/auth/**").permitAll()
                 .requestMatchers("/service/**").permitAll()
                 .requestMatchers("/api/service/**").permitAll()
+                .requestMatchers("/skill-exchange/admin/**").permitAll()
+                .requestMatchers("/api/skill-exchange/admin/**").permitAll()
                 .requestMatchers("/skill-exchange").permitAll()
                 .requestMatchers("/skill-exchange/**").permitAll()
                 .requestMatchers("/api/skill-exchange/**").permitAll()

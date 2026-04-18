@@ -114,5 +114,72 @@ export const skillExchangeApi = {
   // 检查是否已评价
   hasEvaluated: async (skillExchangeId: number | string, userId: number | string) => {
     return request.get(`/skill-exchange/has-evaluated/${skillExchangeId}?userId=${userId}`)
+  },
+
+  // ====================== 管理员接口 ======================
+
+  /**
+   * 管理员获取所有技能交换
+   * @param params 参数
+   * @returns 技能交换列表
+   */
+  adminGetAllSkillExchanges: async (params?: {
+    keyword?: string
+    status?: number
+    page?: number
+    size?: number
+  }) => {
+    return request.get('/skill-exchange/admin/all', { params })
+  },
+
+  /**
+   * 管理员获取所有申请
+   * @param params 参数
+   * @returns 申请列表
+   */
+  adminGetAllApplications: async (params?: {
+    keyword?: string
+    status?: number
+    page?: number
+    size?: number
+  }) => {
+    return request.get('/skill-exchange/admin/applications', { params })
+  },
+
+  /**
+   * 管理员删除技能交换
+   * @param skillExchangeId 技能交换ID
+   * @returns 是否成功
+   */
+  adminDeleteSkillExchange: async (skillExchangeId: number | string) => {
+    return request.delete(`/skill-exchange/admin/${skillExchangeId}`)
+  },
+
+  /**
+   * 管理员更新技能交换状态
+   * @param skillExchangeId 技能交换ID
+   * @param status 状态
+   * @returns 是否成功
+   */
+  adminUpdateSkillExchangeStatus: async (skillExchangeId: number | string, status: number) => {
+    return request.put(`/skill-exchange/admin/${skillExchangeId}/status?status=${status}`)
+  },
+
+  /**
+   * 管理员接受申请
+   * @param applicationId 申请ID
+   * @returns 是否成功
+   */
+  adminAcceptApplication: async (applicationId: number | string) => {
+    return request.put(`/skill-exchange/admin/application/${applicationId}/accept`)
+  },
+
+  /**
+   * 管理员拒绝申请
+   * @param applicationId 申请ID
+   * @returns 是否成功
+   */
+  adminRejectApplication: async (applicationId: number | string) => {
+    return request.put(`/skill-exchange/admin/application/${applicationId}/reject`)
   }
 }

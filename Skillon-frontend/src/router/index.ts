@@ -94,6 +94,18 @@ const router = createRouter({
           meta: { title: '分类管理' }
         },
         {
+          path: 'skill-exchange-manage',
+          name: 'SkillExchangeManage',
+          component: () => import('../views/admin/SkillExchangeManage.vue'),
+          meta: { title: '技能交换列表' }
+        },
+        {
+          path: 'skill-exchange-apply',
+          name: 'SkillExchangeApplyManage',
+          component: () => import('../views/admin/SkillExchangeApplyManage.vue'),
+          meta: { title: '申请管理' }
+        },
+        {
           path: 'system',
           name: 'System',
           component: () => import('../views/admin/System.vue'),

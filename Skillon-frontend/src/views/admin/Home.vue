@@ -343,7 +343,7 @@ const loadDashboardData = async () => {
     pendingComplaints.value = pendingComplaintCountResponse.data || 0
     
     // 待处理投诉列表（只显示对商家的投诉）
-    const allComplaintsResponse = await complaintApi.getAllComplaints() as any
+    const allComplaintsResponse = await complaintApi.getAllComplaints({}) as any
     const pendingComplaintsList = (allComplaintsResponse.data || []).filter((c: any) => c.status === 0 && c.complaintType === 1)
     pendingComplaintList.value = pendingComplaintsList.slice(0, 2)
   } catch (err) {

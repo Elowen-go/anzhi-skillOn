@@ -291,4 +291,95 @@ public class SkillExchangeController {
         boolean result = skillExchangeService.hasEvaluated(id, userId);
         return Response.success(result);
     }
+
+    // ====================== 管理员接口 ======================
+
+    /**
+     * 管理员获取所有技能交换
+     * @param keyword 搜索关键词
+     * @param status 状态
+     * @param page 页码
+     * @param size 每页大小
+     * @return 技能交换分页列表
+     */
+    @GetMapping("/admin/all")
+    public Response<com.baomidou.mybatisplus.extension.plugins.pagination.Page<SkillExchange>> adminGetAllSkillExchanges(
+            @RequestParam(required = false) String keyword,
+            @RequestParam(required = false) Integer status,
+            @RequestParam(defaultValue = "1") int page,
+            @RequestParam(defaultValue = "10") int size) {
+        com.baomidou.mybatisplus.extension.plugins.pagination.Page<SkillExchange> result = 
+            skillExchangeService.adminGetAllSkillExchanges(keyword, status, page, size);
+        return Response.success(result);
+    }
+
+    /**
+     * 管理员获取所有申请
+     * @param keyword 搜索关键词
+     * @param status 状态
+     * @param page 页码
+     * @param size 每页大小
+     * @return 申请分页列表
+     */
+    @GetMapping("/admin/applications")
+    public Response<com.baomidou.mybatisplus.extension.plugins.pagination.Page<SkillExchangeApply>> adminGetAllApplications(
+            @RequestParam(required = false) String keyword,
+            @RequestParam(required = false) Integer status,
+            @RequestParam(defaultValue = "1") int page,
+            @RequestParam(defaultValue = "10") int size) {
+        com.baomidou.mybatisplus.extension.plugins.pagination.Page<SkillExchangeApply> result = 
+            skillExchangeService.adminGetAllApplications(keyword, status, page, size);
+        return Response.success(result);
+    }
+
+    /**
+     * 管理员删除技能交换
+     * @param skillExchangeId 技能交换ID
+     * @return 是否成功
+     */
+    @DeleteMapping("/admin/{skillExchangeId}")
+    public Response<Boolean> adminDeleteSkillExchange(@PathVariable String skillExchangeId) {
+        Long id = Long.parseLong(skillExchangeId);
+        boolean result = skillExchangeService.adminDeleteSkillExchange(id);
+        return Response.success(result);
+    }
+
+    /**
+     * 管理员更新技能交换状态
+     * @param skillExchangeId 技能交换ID
+     * @param status 状态
+     * @return 是否成功
+     */
+    @PutMapping("/admin/{skillExchangeId}/status")
+    public Response<Boolean> adminUpdateSkillExchangeStatus(
+            @PathVariable String skillExchangeId,
+            @RequestParam Integer status) {
+        Long id = Long.parseLong(skillExchangeId);
+        boolean result = skillExchangeService.adminUpdateSkillExchangeStatus(id, status);
+        return Response.success(result);
+    }
+
+    /**
+     * 管理员接受申请
+     * @param applicationId 申请ID
+     * @return 是否成功
+     */
+    @PutMapping("/admin/application/{applicationId}/accept")
+    public Response<Boolean> adminAcceptApplication(@PathVariable String applicationId) {
+        Long id = Long.parseLong(applicationId);
+        boolean result = skillExchangeService.acceptApplication(id);
+        return Response.success(result);
+    }
+
+    /**
+     * 管理员拒绝申请
+     * @param applicationId 申请ID
+     * @return 是否成功
+     */
+    @PutMapping("/admin/application/{applicationId}/reject")
+    public Response<Boolean> adminRejectApplication(@PathVariable String applicationId) {
+        Long id = Long.parseLong(applicationId);
+        boolean result = skillExchangeService.rejectApplication(id);
+        return Response.success(result);
+    }
 }

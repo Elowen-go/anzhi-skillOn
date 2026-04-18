@@ -51,4 +51,14 @@ public class UserController {
         boolean result = userService.changePassword(request.getOldPassword(), request.getNewPassword());
         return Response.success(result);
     }
+    
+    /**
+     * 获取用户总数
+     * @return 用户总数
+     */
+    @GetMapping("/count")
+    public Response<Long> getUserCount() {
+        long count = userService.count();
+        return Response.success(count);
+    }
 }

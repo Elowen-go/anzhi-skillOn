@@ -8,6 +8,7 @@ import org.springframework.web.bind.annotation.RequestMethod;
 
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.stream.Collectors;
 
 /**
  * 服务控制器
@@ -206,11 +207,34 @@ public class ServiceController {
 
     /**
      * 获取所有服务列表（包括各种状态）
+     * @param page 页码
+     * @param size 每页大小
+     * @param status 服务状态
      * @return 服务实体列表
      */
     @GetMapping("/all")
-    public Response<List<ServiceEntity>> getAllServices() {
+    public Response<java.util.Map<String, Object>> getAllServices(
+            @RequestParam(required = false, defaultValue = "1") Integer page,
+            @RequestParam(required = false, defaultValue = "10") Integer size,
+            @RequestParam(required = false) Integer status) {
         List<ServiceEntity> services = serviceService.getAllServices();
-        return Response.success(services);
+        
+        // 按状态筛选
+        if (status != null) {
+            services = services.stream().filter(service -> service.getStatus() == status).collect(Collectors.toList());
+        }
+        
+        // 处理分页
+        int total = services.size();
+        int start = (page - 1) * size;
+        int end = Math.min(start + size, total);
+        List<ServiceEntity> paginatedServices = services.subList(start, end);
+        
+        // 构建响应对象
+        java.util.Map<String, Object> response = new java.util.HashMap<>();
+        response.put("data", paginatedServices);
+        response.put("total", total);
+        
+        return Response.success(response);
     }
 }

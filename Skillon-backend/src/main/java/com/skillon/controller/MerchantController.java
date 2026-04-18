@@ -97,4 +97,14 @@ public class MerchantController {
         boolean result = merchantService.removeById(id);
         return Response.success(result);
     }
+    
+    /**
+     * 获取商家总数
+     * @return 商家总数
+     */
+    @GetMapping("/count")
+    public Response<Long> getMerchantCount() {
+        long count = merchantService.count();
+        return Response.success(count);
+    }
 }

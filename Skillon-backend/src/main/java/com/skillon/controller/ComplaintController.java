@@ -103,6 +103,42 @@ public class ComplaintController {
     @GetMapping("/merchant/{merchantId}")
     public Response<List<Complaint>> getByMerchantId(@PathVariable Long merchantId) {
         List<Complaint> complaints = complaintService.getByMerchantId(merchantId);
+        // 只返回服务投诉（类型0）
+        complaints = complaints.stream().filter(c -> c.getComplaintType() == 0).toList();
         return Response.success(complaints);
+    }
+    
+    /**
+     * 获取所有投诉列表
+     * @return 投诉实体列表
+     */
+    @GetMapping("/all")
+    public Response<List<Complaint>> getAllComplaints() {
+        List<Complaint> complaints = complaintService.list();
+        return Response.success(complaints);
+    }
+    
+    /**
+     * 按投诉类型获取投诉列表
+     * @param complaintType 投诉类型：0-服务投诉，1-对商家的投诉
+     * @return 投诉实体列表
+     */
+    @GetMapping("/type/{complaintType}")
+    public Response<List<Complaint>> getByComplaintType(@PathVariable Integer complaintType) {
+        List<Complaint> complaints = complaintService.list();
+        complaints = complaints.stream().filter(c -> c.getComplaintType() == complaintType).toList();
+        return Response.success(complaints);
+    }
+    
+    /**
+     * 获取待处理投诉数量（管理员用，只统计对商家的投诉）
+     * @return 待处理投诉数量
+     */
+    @GetMapping("/pending/count")
+    public Response<Long> getPendingComplaintCount() {
+        List<Complaint> complaints = complaintService.list();
+        // 只统计对商家的投诉（类型1）且状态为0（待处理）
+        long count = complaints.stream().filter(c -> c.getStatus() == 0 && c.getComplaintType() == 1).count();
+        return Response.success(count);
     }
 }

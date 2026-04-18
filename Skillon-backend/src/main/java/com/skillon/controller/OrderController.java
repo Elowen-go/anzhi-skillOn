@@ -182,4 +182,53 @@ public class OrderController {
         boolean result = orderService.completeOrder(orderId);
         return Response.success(result);
     }
+    
+    /**
+     * 获取所有订单（管理员使用）
+     * @param page 页码
+     * @param size 每页大小
+     * @param status 订单状态
+     * @return 订单实体列表或错误信息
+     */
+    @GetMapping("/all")
+    public Response<java.util.Map<String, Object>> getAllOrders(
+            @RequestParam(required = false, defaultValue = "1") Integer page,
+            @RequestParam(required = false, defaultValue = "10") Integer size,
+            @RequestParam(required = false) Integer status) {
+        List<Order> orders = orderService.list();
+        
+        // 按状态筛选
+        if (status != null) {
+            orders = orders.stream().filter(order -> order.getStatus() == status).collect(Collectors.toList());
+        }
+        
+        // 处理分页
+        int total = orders.size();
+        int start = (page - 1) * size;
+        int end = Math.min(start + size, total);
+        List<Order> paginatedOrders = orders.subList(start, end);
+        
+        // 转换为DTO
+        List<OrderDTO> orderDTOs = paginatedOrders.stream().map(order -> {
+            OrderDTO dto = OrderDTO.fromOrder(order);
+            // 获取服务名称
+            ServiceEntity service = serviceService.getServiceById(order.getServiceId());
+            if (service != null) {
+                dto.setServiceName(service.getTitle());
+            }
+            // 获取用户名称
+            User user = userService.getById(order.getUserId());
+            if (user != null) {
+                dto.setUserName(user.getUsername() != null ? user.getUsername() : user.getNickname());
+            }
+            return dto;
+        }).collect(Collectors.toList());
+        
+        // 构建响应对象
+        java.util.Map<String, Object> response = new java.util.HashMap<>();
+        response.put("data", orderDTOs);
+        response.put("total", total);
+        
+        return Response.success(response);
+    }
 }

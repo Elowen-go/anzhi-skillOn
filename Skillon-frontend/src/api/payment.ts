@@ -12,17 +12,17 @@ export const paymentMethodApi = {
   
   // 添加支付方式
   addPaymentMethod: async (paymentMethod: any) => {
-    return request.post('/api/payment-methods', paymentMethod)
+    return request.post('/payment-methods', paymentMethod)
   },
   
   // 更新支付方式
   updatePaymentMethod: async (id: number, paymentMethod: any) => {
-    return request.put(`/api/payment-methods/${id}`, paymentMethod)
+    return request.put(`/payment-methods/${id}`, paymentMethod)
   },
   
   // 删除支付方式
   deletePaymentMethod: async (id: number) => {
-    return request.delete(`/api/payment-methods/${id}`)
+    return request.delete(`/payment-methods/${id}`)
   }
 }
 
@@ -30,26 +30,26 @@ export const paymentMethodApi = {
 export const withdrawalAccountApi = {
   // 获取提现账户列表
   getWithdrawalAccounts: async () => {
-    return request.get('/api/withdrawal-accounts')
+    return request.get('/withdrawal-accounts')
   },
   
   // 添加提现账户
   addWithdrawalAccount: async (account: any) => {
-    return request.post('/api/withdrawal-accounts', account)
+    return request.post('/withdrawal-accounts', account)
   },
   
   // 更新提现账户
   updateWithdrawalAccount: async (id: number, account: any) => {
-    return request.put(`/api/withdrawal-accounts/${id}`, account)
+    return request.put(`/withdrawal-accounts/${id}`, account)
   },
   
   // 删除提现账户
   deleteWithdrawalAccount: async (id: number) => {
-    return request.delete(`/api/withdrawal-accounts/${id}`)
+    return request.delete(`/withdrawal-accounts/${id}`)
   },
   
   // 设置默认提现账户
   setDefaultWithdrawalAccount: async (id: number) => {
-    return request.put(`/api/withdrawal-accounts/${id}/default`)
+    return request.put(`/withdrawal-accounts/${id}/default`)
   }
 }

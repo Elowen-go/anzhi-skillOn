@@ -35,6 +35,11 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
         this.financeService = financeService;
     }
 
+    /**
+     * 创建订单
+     * @param order 订单实体
+     * @return 创建的订单实体
+     */
     @Override
     public Order createOrder(Order order) {
         order.setOrderNo("ORDER" + System.currentTimeMillis() + UUID.randomUUID().toString().substring(0, 8).toUpperCase());
@@ -53,6 +58,14 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
         return order;
     }
 
+    /**
+     * 获取用户订单列表
+     * @param userId 用户ID
+     * @param page 页码
+     * @param size 每页数量
+     * @param status 订单状态
+     * @return 订单列表
+     */
     @Override
     public List<Order> getOrdersByUserId(Long userId, Integer page, Integer size, Integer status) {
         LambdaQueryWrapper<Order> queryWrapper = new LambdaQueryWrapper<Order>()
@@ -70,6 +83,14 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
         return list(queryWrapper);
     }
 
+    /**
+     * 获取商户订单列表
+     * @param merchantId 商户ID
+     * @param page 页码
+     * @param size 每页数量
+     * @param status 订单状态
+     * @return 订单列表
+     */
     @Override
     public List<Order> getOrdersByMerchantId(Long merchantId, Integer page, Integer size, Integer status) {
         LambdaQueryWrapper<Order> queryWrapper = new LambdaQueryWrapper<Order>()
@@ -87,11 +108,22 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
         return list(queryWrapper);
     }
 
+    /**
+     * 获取订单详情
+     * @param orderId 订单ID
+     * @return 订单实体
+     */
     @Override
     public Order getOrderById(Long orderId) {
         return getById(orderId);
     }
 
+    /**
+     * 更新订单状态
+     * @param orderId 订单ID
+     * @param status 订单状态
+     * @return 是否更新成功
+     */
     @Override
     public boolean updateOrderStatus(Long orderId, Integer status) {
         Order order = getById(orderId);
@@ -106,13 +138,19 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
         return updateById(order);
     }
 
+    /**
+     * 支付订单
+     * @param orderId 订单ID
+     * @param paymentMethod 支付方式
+     * @return 是否支付成功
+     */
     @Override
     public boolean payOrder(Long orderId, Integer paymentMethod) {
         Order order = getById(orderId);
         if (order == null || order.getStatus() != 0) {
             return false;
         }
-        order.setStatus(1);
+        order.setStatus(2); // 支付后状态为待接单
         order.setPaymentMethod(paymentMethod);
         order.setPaymentTime(LocalDateTime.now());
         order.setUpdateTime(LocalDateTime.now());
@@ -134,6 +172,11 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
         return result;
     }
 
+    /**
+     * 取消订单
+     * @param orderId 订单ID
+     * @return 是否取消成功
+     */
     @Override
     public boolean cancelOrder(Long orderId) {
         Order order = getById(orderId);
@@ -145,6 +188,11 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
         return updateById(order);
     }
 
+    /**
+     * 完成订单
+     * @param orderId 订单ID
+     * @return 是否完成成功
+     */
     @Override
     public boolean completeOrder(Long orderId) {
         System.out.println("开始完成订单，orderId: " + orderId);
@@ -154,7 +202,7 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
             return false;
         }
         System.out.println("找到订单，当前状态: " + order.getStatus());
-        if (order.getStatus() != 1 && order.getStatus() != 5) {
+        if (order.getStatus() != 1 && order.getStatus() != 2 && order.getStatus() != 5) {
             System.out.println("订单状态不满足条件，当前状态: " + order.getStatus());
             return false;
         }
@@ -184,6 +232,11 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
         return result;
     }
 
+    /**
+     * 获取商户订单总数
+     * @param merchantId 商户ID
+     * @return 订单总数
+     */
     @Override
     public long getTotalOrders(Long merchantId) {
         LambdaQueryWrapper<Order> queryWrapper = new LambdaQueryWrapper<Order>()
@@ -191,6 +244,11 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
         return count(queryWrapper);
     }
 
+    /**
+     * 获取商户订单总金额
+     * @param merchantId 商户ID
+     * @return 订单总金额
+     */
     @Override
     public double getTotalRevenue(Long merchantId) {
         LambdaQueryWrapper<Order> queryWrapper = new LambdaQueryWrapper<Order>()
@@ -200,6 +258,11 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
         return orders.stream().mapToDouble(order -> order.getPrice().doubleValue()).sum();
     }
 
+    /**
+     * 获取商户待处理订单总数
+     * @param merchantId 商户ID
+     * @return 待处理订单总数
+     */
     @Override
     public long getPendingOrders(Long merchantId) {
         LambdaQueryWrapper<Order> queryWrapper = new LambdaQueryWrapper<Order>()
@@ -208,6 +271,12 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
         return count(queryWrapper);
     }
 
+    /**
+     * 获取商户销售趋势
+     * @param merchantId 商户ID
+     * @param period 时间周期，"7d"或"30d"
+     * @return 销售趋势数据
+     */
     @Override
     public List<Object> getSalesTrend(Long merchantId, String period) {
         List<Object> trend = new ArrayList<>();
@@ -237,6 +306,12 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
         return trend;
     }
 
+    /**
+     * 获取商户热门服务
+     * @param merchantId 商户ID
+     * @param limit 返回数量限制
+     * @return 热门服务数据
+     */
     @Override
     public List<Object> getTopServices(Long merchantId, int limit) {
         Map<Long, Integer> serviceOrderCount = new HashMap<>();
@@ -270,6 +345,9 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
         return topServices;
     }
 
+    /**
+     * 自动完成超时订单
+     */
     @Override
     public void autoCompleteOverdueOrders() {
         System.out.println("开始检查超时订单...");
@@ -298,6 +376,9 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
         System.out.println("检查完成，自动完成订单数: " + autoCompletedCount);
     }
 
+    /**
+     * 自动取消未支付订单
+     */
     @Override
     public void cancelUnpaidOrders() {
         System.out.println("开始检查未支付订单超时...");
@@ -328,6 +409,9 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
         System.out.println("检查完成，自动取消未支付订单数: " + cancelledCount);
     }
 
+    /**
+     * 自动取消未接单订单
+     */
     @Override
     public void cancelUnacceptedOrders() {
         System.out.println("开始检查未接单订单超时...");

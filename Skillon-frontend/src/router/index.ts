@@ -19,7 +19,7 @@ const router = createRouter({
       path: '/admin',
       name: 'Admin',
       component: () => import('../views/admin/Layout.vue'),
-      meta: { title: '管理中心', requiresAuth: true, role: 2 },
+      meta: { title: '管理中心', requiresAuth: true, role: 1 },
       children: [
         {
           path: 'home',
@@ -291,9 +291,9 @@ router.beforeEach((to, _from, next) => {
   }
   
   // 管理员页面需要管理员角色
-  if (to.meta.requiresAuth && to.meta.role === 2) {
+  if (to.meta.requiresAuth && to.meta.role === 1) {
     const role = localStorage.getItem('role')
-    if (role != '2') {
+    if (role != '1') {
       next('/user/home')
       return
     }

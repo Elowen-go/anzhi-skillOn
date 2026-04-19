@@ -82,7 +82,7 @@
               <div class="service-info">
                 <span class="service-price">¥{{ service.price ? service.price.toFixed(2) : '0.00' }}</span>
                 <div class="service-rating">
-                  <el-rate :value="service.rating" disabled :max="5" show-score />
+                  <el-rate v-model="service.rating" disabled :max="5" show-score />
                   <span class="rating-count">({{ service.ratingCount }})</span>
                 </div>
               </div>
@@ -319,19 +319,27 @@ onMounted(async () => {
       size: 4
     })
     console.log('服务列表响应:', servicesResponse)
+    console.log('完整响应数据:', JSON.stringify(servicesResponse, null, 2))
+    console.log('servicesResponse.data:', servicesResponse.data)
+    console.log('servicesResponse.data?.data:', servicesResponse.data?.data)
     
     // 处理服务数据映射
     const servicesData = servicesResponse.data?.data || []
-    recommendedServices.value = servicesData.map((service: any) => ({
-      id: service.id,
-      title: service.title,
-      price: service.price || 0,
-      rating: service.rating || 0,
-      ratingCount: service.ratingCount || 0,
-      merchantName: service.merchantName || '商家',
-      image: service.coverImage || getDefaultServiceImage(),
-      tags: service.tags ? service.tags.split(',').map((tag: string) => tag.trim()) : []
-    }))
+    console.log('servicesData:', servicesData)
+    recommendedServices.value = servicesData.map((service: any) => {
+      console.log('单个服务数据:', service)
+      console.log('service.rating:', service.rating, 'service.ratingCount:', service.ratingCount)
+      return {
+        id: service.id,
+        title: service.title,
+        price: service.price || 0,
+        rating: service.rating || 0,
+        ratingCount: service.ratingCount || 0,
+        merchantName: service.merchantName || '商家',
+        image: service.coverImage || getDefaultServiceImage(),
+        tags: service.tags ? service.tags.split(',').map((tag: string) => tag.trim()) : []
+      }
+    })
     
     // 获取技能交换
     const skillsResponse = await skillExchangeApi.getSkillExchanges({

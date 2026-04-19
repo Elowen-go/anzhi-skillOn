@@ -11,7 +11,7 @@ import java.util.List;
  * 提现申请控制器
  */
 @RestController
-@RequestMapping("/api/withdrawal-applies")
+@RequestMapping("/withdrawal-applies")
 public class WithdrawalApplyController {
 
     private final WithdrawalApplyService withdrawalApplyService;

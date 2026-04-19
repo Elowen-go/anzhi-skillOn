@@ -64,11 +64,10 @@
       <el-table :data="recentOrders" stripe style="width: 100%">
         <el-table-column prop="orderNo" label="订单号" width="180"></el-table-column>
         <el-table-column prop="serviceName" label="服务名称"></el-table-column>
-        <el-table-column prop="username" label="用户" width="120"></el-table-column>
-        <el-table-column prop="merchantName" label="商家" width="120"></el-table-column>
+        <el-table-column prop="userName" label="用户" width="120"></el-table-column>
         <el-table-column prop="price" label="金额" width="100" align="right">
           <template #default="scope">
-            ¥{{ scope.row.price.toFixed(2) }}
+            ¥{{ scope.row.price?.toFixed(2) || '0.00' }}
           </template>
         </el-table-column>
         <el-table-column prop="status" label="状态" width="100">
@@ -102,7 +101,7 @@
           <el-list-item v-for="merchant in pendingMerchantList" :key="merchant.id">
             <template #default>
               <div class="task-item">
-                <div class="task-title">{{ merchant.name }}</div>
+                <div class="task-title">{{ merchant.merchantName || merchant.name }}</div>
                 <div class="task-info">{{ merchant.createTime }}</div>
               </div>
             </template>
@@ -216,9 +215,10 @@ interface Order {
   id: number
   orderNo: string
   serviceName: string
-  username: string
-  merchantName: string
-  price: number
+  userName?: string
+  username?: string
+  merchantName?: string
+  price?: number
   status: number
   createTime: string
 }
@@ -226,8 +226,11 @@ interface Order {
 // 商家类型定义
 interface Merchant {
   id: number
-  name: string
+  name?: string
+  merchantName?: string
   createTime: string
+  status?: number
+  isEnabled?: number
 }
 
 // 服务类型定义
@@ -318,25 +321,24 @@ const loadDashboardData = async () => {
     
     // 获取服务数据
     const servicesResponse = await serviceApi.getAllServices() as any
-    totalServices.value = servicesResponse.data.total || 0
+    totalServices.value = servicesResponse.data?.total || 0
     
     // 获取订单数据
     const ordersResponse = await orderApi.getAllOrders() as any
-    totalOrders.value = ordersResponse.data.total || 0
+    totalOrders.value = ordersResponse.data?.total || 0
     
     // 获取最近订单
-    recentOrders.value = (ordersResponse.data.data || []).slice(0, 5)
+    recentOrders.value = (ordersResponse.data?.data || []).slice(0, 5)
     
     // 获取待审核商家
-    const pendingMerchantsResponse = await fetch('/api/merchants/status/0')
-    const pendingMerchantsData = await pendingMerchantsResponse.json()
-    pendingMerchants.value = pendingMerchantsData.data ? pendingMerchantsData.data.length : 0
-    pendingMerchantList.value = (pendingMerchantsData.data || []).slice(0, 2)
+    const pendingMerchantsResponse = await merchantApi.getMerchantList({ status: 0 }) as any
+    pendingMerchants.value = pendingMerchantsResponse.data?.total || 0
+    pendingMerchantList.value = (pendingMerchantsResponse.data?.data || []).slice(0, 2)
     
     // 获取待审核服务
     const pendingServicesResponse = await serviceApi.getAllServices({ status: '0' }) as any
-    pendingServices.value = pendingServicesResponse.data.total || 0
-    pendingServiceList.value = (pendingServicesResponse.data.data || []).slice(0, 2)
+    pendingServices.value = pendingServicesResponse.data?.total || 0
+    pendingServiceList.value = (pendingServicesResponse.data?.data || []).slice(0, 2)
     
     // 待处理投诉
     const pendingComplaintCountResponse = await complaintApi.getPendingComplaintCount() as any
@@ -344,7 +346,14 @@ const loadDashboardData = async () => {
     
     // 待处理投诉列表（只显示对商家的投诉）
     const allComplaintsResponse = await complaintApi.getAllComplaints({}) as any
-    const pendingComplaintsList = (allComplaintsResponse.data || []).filter((c: any) => c.status === 0 && c.complaintType === 1)
+    // 投诉API的列表数据在 data.list 中（与投诉管理页面一致）
+    const allComplaintsList = allComplaintsResponse.data?.list || allComplaintsResponse.data?.data || allComplaintsResponse.data || []
+    
+    // 过滤待处理的
+    const pendingComplaintsList = Array.isArray(allComplaintsList) 
+      ? allComplaintsList.filter((c: any) => c.status === 0) 
+      : []
+    
     pendingComplaintList.value = pendingComplaintsList.slice(0, 2)
   } catch (err) {
     error.value = '数据加载失败，请稍后重试'

@@ -115,6 +115,14 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.GET, "/user-coupons/**").permitAll()
                 .requestMatchers("/api/user-coupons/**").permitAll()
 
+                // 提现申请API - 管理端需要访问
+                .requestMatchers(HttpMethod.GET, "/api/withdrawal-applies/**").permitAll()
+                .requestMatchers(HttpMethod.GET, "/withdrawal-applies/**").permitAll()
+                .requestMatchers(HttpMethod.POST, "/api/withdrawal-applies/**").authenticated()
+                .requestMatchers(HttpMethod.POST, "/withdrawal-applies/**").authenticated()
+                .requestMatchers(HttpMethod.PUT, "/api/withdrawal-applies/**").authenticated()
+                .requestMatchers(HttpMethod.PUT, "/withdrawal-applies/**").authenticated()
+
                 .requestMatchers(HttpMethod.POST, "/user/change-password").permitAll()
                 .requestMatchers(HttpMethod.POST, "/user/**").authenticated()
                 .requestMatchers(HttpMethod.PUT, "/user/**").authenticated()

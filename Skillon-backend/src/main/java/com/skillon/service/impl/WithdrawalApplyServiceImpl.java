@@ -1,52 +1,61 @@
 package com.skillon.service.impl;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.skillon.entity.WithdrawalApply;
 import com.skillon.mapper.WithdrawalApplyMapper;
 import com.skillon.service.WithdrawalApplyService;
 import org.springframework.stereotype.Service;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
 /**
  * 提现申请服务实现
  */
 @Service
-public class WithdrawalApplyServiceImpl implements WithdrawalApplyService {
+public class WithdrawalApplyServiceImpl extends ServiceImpl<WithdrawalApplyMapper, WithdrawalApply> implements WithdrawalApplyService {
 
-    private final WithdrawalApplyMapper withdrawalApplyMapper;
-
-    public WithdrawalApplyServiceImpl(WithdrawalApplyMapper withdrawalApplyMapper) {
-        this.withdrawalApplyMapper = withdrawalApplyMapper;
-    }
-
+    /**
+     * 提交提现申请
+     */
     @Override
     public void submitWithdrawalApply(WithdrawalApply withdrawalApply) {
-        withdrawalApplyMapper.save(withdrawalApply);
+        withdrawalApply.setStatus(0); // 0-待处理
+        withdrawalApply.setCreateTime(LocalDateTime.now());
+        save(withdrawalApply);
     }
 
+    /**
+     * 根据商家ID获取所有提现申请
+     */
     @Override
     public List<WithdrawalApply> getMerchantWithdrawalApplies(Long merchantId) {
-        LambdaQueryWrapper<WithdrawalApply> queryWrapper = new LambdaQueryWrapper<WithdrawalApply>()
+        return list(new LambdaQueryWrapper<WithdrawalApply>()
                 .eq(WithdrawalApply::getMerchantId, merchantId)
-                .orderByDesc(WithdrawalApply::getCreateTime);
-        return withdrawalApplyMapper.list(queryWrapper);
+                .orderByDesc(WithdrawalApply::getCreateTime));
     }
 
+    /**
+     * 处理提现申请
+     */
     @Override
     public void processWithdrawalApply(Long id, Integer status, String processingNotes) {
-        WithdrawalApply withdrawalApply = withdrawalApplyMapper.getById(id);
+        WithdrawalApply withdrawalApply = getById(id);
         if (withdrawalApply != null) {
             withdrawalApply.setStatus(status);
             withdrawalApply.setProcessingNotes(processingNotes);
-            withdrawalApplyMapper.updateById(withdrawalApply);
+            withdrawalApply.setUpdateTime(LocalDateTime.now());
+            updateById(withdrawalApply);
         }
     }
 
+    /**
+     * 获取所有提现申请
+     */
     @Override
     public List<WithdrawalApply> getAllWithdrawalApplies() {
-        LambdaQueryWrapper<WithdrawalApply> queryWrapper = new LambdaQueryWrapper<WithdrawalApply>()
-                .orderByDesc(WithdrawalApply::getCreateTime);
-        return withdrawalApplyMapper.list(queryWrapper);
+        return list(new LambdaQueryWrapper<WithdrawalApply>()
+                .orderByDesc(WithdrawalApply::getCreateTime));
     }
 }

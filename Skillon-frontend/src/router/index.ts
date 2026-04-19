@@ -76,6 +76,12 @@ const router = createRouter({
           meta: { title: '商家审核' }
         },
         {
+          path: 'withdrawal-audit',
+          name: 'WithdrawalAudit',
+          component: () => import('../views/admin/WithdrawalAudit.vue'),
+          meta: { title: '提现审核' }
+        },
+        {
           path: 'service-manage',
           name: 'ServiceManage',
           component: () => import('../views/admin/ServiceManage.vue'),

@@ -116,6 +116,23 @@
           <el-input-number v-model="withdrawalForm.amount" :min="10" :max="balance" :step="10" placeholder="请输入提现金额" />
           <div class="mt-2 text-gray-500">当前余额：¥{{ balance }}</div>
         </el-form-item>
+        <el-form-item label="选择账户">
+          <el-select 
+            v-model="selectedAccountId" 
+            placeholder="请选择提现账户" 
+            clearable
+            @change="handleSelectAccount"
+            style="width: 100%;"
+          >
+            <el-option 
+              v-for="account in withdrawalAccounts" 
+              :key="account.id" 
+              :label="`${account.bankName} - ${account.accountName} (${(account as any).accountNumber.slice(-4)})`" 
+              :value="account.id"
+            />
+          </el-select>
+          <div class="mt-1 text-gray-400 text-sm">选择已有账户或手动填写</div>
+        </el-form-item>
         <el-form-item label="银行名称">
           <el-input v-model="withdrawalForm.bankName" placeholder="请输入银行名称" />
         </el-form-item>
@@ -145,6 +162,8 @@ import { Plus } from '@element-plus/icons-vue';
 import * as echarts from 'echarts';
 import financeApi from '../../api/finance';
 import { withdrawalApi } from '../../api/withdrawal';
+import { withdrawalAccountApi } from '../../api/payment';
+import type { WithdrawalAccount } from '../../api/withdrawal';
 import { ElMessage } from 'element-plus';
 
 // 图表实例
@@ -196,6 +215,8 @@ const withdrawalForm = ref({
   accountName: '',
   remark: ''
 });
+const withdrawalAccounts = ref<WithdrawalAccount[]>([]);
+const selectedAccountId = ref<number | null>(null);
 
 // 图表配置
 const chartOption = computed(() => {
@@ -318,7 +339,35 @@ const handleCurrentChange = (current: number) => {
   getFinanceRecords();
 };
 
-const handleWithdrawal = () => {
+// 加载提现账户列表
+const loadWithdrawalAccounts = async () => {
+  try {
+    const response = await withdrawalAccountApi.getWithdrawalAccounts() as any;
+    withdrawalAccounts.value = response.data || [];
+  } catch (error) {
+    console.error('加载提现账户失败:', error);
+  }
+};
+
+// 选择账户时填充表单
+const handleSelectAccount = (accountId: number | null) => {
+  selectedAccountId.value = accountId;
+  if (accountId) {
+    const account = withdrawalAccounts.value.find(a => a.id === accountId);
+    if (account) {
+      // 后端字段映射：accountNumber -> bankAccount
+      withdrawalForm.value.bankName = account.bankName;
+      withdrawalForm.value.bankAccount = (account as any).accountNumber;
+      withdrawalForm.value.accountName = account.accountName;
+    }
+  } else {
+    withdrawalForm.value.bankName = '';
+    withdrawalForm.value.bankAccount = '';
+    withdrawalForm.value.accountName = '';
+  }
+};
+
+const handleWithdrawal = async () => {
   withdrawalForm.value = {
     amount: 0,
     bankName: '',
@@ -326,6 +375,8 @@ const handleWithdrawal = () => {
     accountName: '',
     remark: ''
   };
+  selectedAccountId.value = null;
+  await loadWithdrawalAccounts();
   withdrawalDialogVisible.value = true;
 };
 

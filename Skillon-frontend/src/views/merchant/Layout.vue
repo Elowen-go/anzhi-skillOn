@@ -310,7 +310,8 @@ onMounted(() => {
 .aside {
   background-color: #fff;
   transition: width 0.3s;
-  overflow: hidden;
+  overflow-y: auto;
+  overflow-x: hidden;
   border-right: 1px solid #e8e8e8;
 }
 
@@ -354,6 +355,8 @@ onMounted(() => {
   border-right: none;
   height: calc(100vh - 64px);
   background-color: #fff;
+  overflow-y: auto;
+  overflow-x: hidden;
 }
 
 .menu :deep(.el-menu-item) {

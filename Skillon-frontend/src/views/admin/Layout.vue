@@ -33,6 +33,7 @@
           </template>
           <el-menu-item index="/admin/merchant-manage">商家列表</el-menu-item>
           <el-menu-item index="/admin/merchant-audit">商家审核</el-menu-item>
+          <el-menu-item index="/admin/withdrawal-audit">提现审核</el-menu-item>
         </el-sub-menu>
         <el-sub-menu index="service">
           <template #title>
@@ -239,7 +240,8 @@ onMounted(() => {
   background-color: #fff;
   border-right: 1px solid #e8e8e8;
   transition: width 0.3s;
-  overflow: hidden;
+  overflow-y: auto;
+  overflow-x: hidden;
 }
 
 .aside.is-collapse {
@@ -274,6 +276,8 @@ onMounted(() => {
 .menu {
   border-right: none;
   height: calc(100vh - 64px);
+  overflow-y: auto;
+  overflow-x: hidden;
 }
 
 .header {

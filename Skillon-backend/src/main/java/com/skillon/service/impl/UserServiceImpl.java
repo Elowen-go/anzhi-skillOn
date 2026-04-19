@@ -26,6 +26,9 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
         this.passwordEncoder = passwordEncoder;
     }
 
+    /**
+     * 登录
+     */
     @Override
     public User login(String username, String password) {
         User user = getByUsername(username);
@@ -37,6 +40,9 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
         return user;
     }
 
+    /**
+     * 注册
+     */
     @Override
     public User register(User user) {
         user.setPassword(passwordEncoder.encode(user.getPassword()));
@@ -49,6 +55,9 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
         return user;
     }
 
+    /**
+     * 根据用户名获取用户
+     */
     @Override
     public User getByUsername(String username) {
         User user = getOne(new LambdaQueryWrapper<User>().eq(User::getUsername, username));
@@ -59,6 +68,9 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
         return user;
     }
 
+    /**
+     * 根据邮箱获取用户
+     */
     @Override
     public User getByEmail(String email) {
         User user = getOne(new LambdaQueryWrapper<User>().eq(User::getEmail, email));
@@ -69,6 +81,9 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
         return user;
     }
 
+    /**
+     * 根据手机号获取用户
+     */
     @Override
     public User getByPhone(String phone) {
         User user = getOne(new LambdaQueryWrapper<User>().eq(User::getPhone, phone));
@@ -78,7 +93,9 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
         }
         return user;
     }
-    
+    /**
+     * 根据ID获取用户
+     */
     @Override
     public User getById(Serializable id) {
         User user = super.getById(id);
@@ -88,7 +105,9 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
         }
         return user;
     }
-    
+    /**
+     * 修改密码
+     */
     @Override
     public boolean changePassword(String oldPassword, String newPassword) {
         // 从SecurityContextHolder获取当前用户

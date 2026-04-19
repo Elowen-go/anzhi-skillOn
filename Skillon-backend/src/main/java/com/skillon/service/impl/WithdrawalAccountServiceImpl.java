@@ -16,6 +16,9 @@ import java.util.List;
 @Service
 public class WithdrawalAccountServiceImpl extends ServiceImpl<WithdrawalAccountMapper, WithdrawalAccount> implements WithdrawalAccountService {
 
+    /**
+     * 根据商家ID获取所有提现账户
+     */
     @Override
     public List<WithdrawalAccount> getByMerchantId(Long merchantId) {
         return getList(new LambdaQueryWrapper<WithdrawalAccount>()
@@ -24,6 +27,9 @@ public class WithdrawalAccountServiceImpl extends ServiceImpl<WithdrawalAccountM
                 .orderByDesc(WithdrawalAccount::getCreateTime));
     }
 
+    /**
+     * 根据ID和商家ID获取提现账户
+     */
     @Override
     public WithdrawalAccount getByIdAndMerchantId(Long id, Long merchantId) {
         return getOne(new LambdaQueryWrapper<WithdrawalAccount>()
@@ -31,6 +37,9 @@ public class WithdrawalAccountServiceImpl extends ServiceImpl<WithdrawalAccountM
                 .eq(WithdrawalAccount::getMerchantId, merchantId));
     }
 
+    /**
+     * 设置默认提现账户
+     */
     @Override
     @Transactional
     public void setDefault(Long id, Long merchantId) {
@@ -46,6 +55,9 @@ public class WithdrawalAccountServiceImpl extends ServiceImpl<WithdrawalAccountM
         updateById(defaultAccount);
     }
 
+    /**
+     * 获取提现账户列表
+     */
     private List<WithdrawalAccount> getList(LambdaQueryWrapper<WithdrawalAccount> queryWrapper) {
         return baseMapper.selectList(queryWrapper);
     }

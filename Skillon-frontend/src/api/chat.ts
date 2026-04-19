@@ -31,6 +31,11 @@ export const chatApi = {
     return request.get(`/chat/messages/unread/${conversationId}/${userId}`)
   },
   
+  // 获取总未读消息数量
+  getTotalUnreadCount: async (userId: string | number) => {
+    return request.get(`/chat/messages/unread/total/${userId}`)
+  },
+  
   // 上传图片
   uploadImage: async (file: any) => {
     const formData = new FormData()

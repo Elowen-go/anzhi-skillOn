@@ -7,6 +7,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.Map;
 
 /**
  * 消息控制器
@@ -20,7 +21,7 @@ public class MessageController {
 
     /**
      * 发送消息
-     * @param message 消息实体或错误信息
+     * @param message 消息实体
      * @return 是否发送成功
      */
     @PostMapping
@@ -30,20 +31,27 @@ public class MessageController {
     }
 
     /**
-     * 获取接收者的消息列表
-     * @param receiverId 接收者ID或错误信息
-     * @return 消息实体列表或错误信息
+     * 获取接收者的消息列表（分页）
+     * @param receiverId 接收者ID
+     * @param page 页码
+     * @param size 每页数量
+     * @param type 消息类型（1-系统通知，2-订单消息，3-技能交换消息）
+     * @return 分页消息列表
      */
     @GetMapping("/receiver/{receiverId}")
-    public Response<List<Message>> getByReceiverId(@PathVariable Long receiverId) {
-        List<Message> messages = messageService.getByReceiverId(receiverId);
-        return Response.success(messages);
+    public Response<Map<String, Object>> getByReceiverId(
+            @PathVariable Long receiverId,
+            @RequestParam(defaultValue = "1") Integer page,
+            @RequestParam(defaultValue = "10") Integer size,
+            @RequestParam(required = false) Integer type) {
+        Map<String, Object> result = messageService.getMessagesByReceiverId(receiverId, page, size, type);
+        return Response.success(result);
     }
 
     /**
      * 获取接收者的未读消息列表
-     * @param receiverId 接收者ID或错误信息
-     * @return 未读消息实体列表或错误信息
+     * @param receiverId 接收者ID
+     * @return 未读消息列表
      */
     @GetMapping("/unread/{receiverId}")
     public Response<List<Message>> getUnreadByReceiverId(@PathVariable Long receiverId) {
@@ -52,8 +60,35 @@ public class MessageController {
     }
 
     /**
+     * 获取未读消息数量
+     * @param receiverId 接收者ID
+     * @return 未读消息数量
+     */
+    @GetMapping("/unread-count/{receiverId}")
+    public Response<Long> getUnreadCount(@PathVariable Long receiverId) {
+        Long count = messageService.getUnreadCount(receiverId);
+        return Response.success(count);
+    }
+
+    /**
+     * 发送系统消息
+     * @param receiverId 接收者ID
+     * @param content 消息内容
+     * @param type 消息类型
+     * @return 是否发送成功
+     */
+    @PostMapping("/system/{receiverId}")
+    public Response<Boolean> sendSystemMessage(
+            @PathVariable Long receiverId,
+            @RequestParam String content,
+            @RequestParam(defaultValue = "1") Integer type) {
+        boolean result = messageService.sendSystemMessage(receiverId, content, type);
+        return Response.success(result);
+    }
+
+    /**
      * 标记消息为已读
-     * @param id 消息ID或错误信息
+     * @param id 消息ID
      * @return 是否标记成功
      */
     @PutMapping("/read/{id}")
@@ -64,7 +99,7 @@ public class MessageController {
 
     /**
      * 标记接收者所有消息为已读
-     * @param receiverId 接收者ID或错误信息
+     * @param receiverId 接收者ID
      * @return 是否标记成功
      */
     @PutMapping("/read-all/{receiverId}")
@@ -75,8 +110,8 @@ public class MessageController {
 
     /**
      * 获取消息详情
-     * @param id 消息ID或错误信息
-     * @return 消息实体或错误信息
+     * @param id 消息ID
+     * @return 消息详情
      */
     @GetMapping("/{id}")
     public Response<Message> getById(@PathVariable Long id) {
@@ -86,12 +121,13 @@ public class MessageController {
 
     /**
      * 删除消息
-     * @param id 消息ID或错误信息
+     * @param id 消息ID
+     * @param userId 用户ID（用于权限校验）
      * @return 是否删除成功
      */
     @DeleteMapping("/{id}")
-    public Response<Boolean> delete(@PathVariable Long id) {
-        boolean result = messageService.removeById(id);
+    public Response<Boolean> delete(@PathVariable Long id, @RequestParam Long userId) {
+        boolean result = messageService.deleteMessage(id, userId);
         return Response.success(result);
     }
 }

@@ -260,6 +260,12 @@ const router = createRouter({
           name: 'UserChat',
           component: () => import('../views/user/Chat.vue'),
           meta: { title: '聊天' }
+        },
+        {
+          path: 'messages',
+          name: 'UserMessages',
+          component: () => import('../views/user/Messages.vue'),
+          meta: { title: '消息中心' }
         }
       ]
     },

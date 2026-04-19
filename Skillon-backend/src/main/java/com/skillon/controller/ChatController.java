@@ -90,4 +90,15 @@ public class ChatController {
         long count = messageService.getUnreadCount(conversationId, userId);
         return Response.success(count);
     }
+
+    /**
+     * 获取用户的总未读聊天消息数量
+     * @param userId 用户ID
+     * @return 总未读消息数量或错误信息
+     */
+    @GetMapping("/messages/unread/total/{userId}")
+    public Response<Long> getTotalUnreadCount(@PathVariable Long userId) {
+        long count = messageService.getTotalUnreadCount(userId);
+        return Response.success(count);
+    }
 }

@@ -61,4 +61,11 @@ public class ChatMessageServiceImpl extends ServiceImpl<ChatMessageMapper, ChatM
                 .eq(ChatMessage::getReceiverId, userId)
                 .eq(ChatMessage::getStatus, 0));
     }
+
+    @Override
+    public long getTotalUnreadCount(Long userId) {
+        return count(new LambdaQueryWrapper<ChatMessage>()
+                .eq(ChatMessage::getReceiverId, userId)
+                .eq(ChatMessage::getStatus, 0));
+    }
 }

@@ -73,10 +73,18 @@
           </el-breadcrumb>
         </div>
         <div class="header-right">
-          <el-dropdown trigger="click">
+          <!-- 聊天图标 -->
+          <div class="chat-icon" @click="handleChat">
+            <el-badge :value="chatUnreadCount" :hidden="chatUnreadCount === 0" type="danger" :max="99">
+              <el-icon><ChatDotRound /></el-icon>
+            </el-badge>
+          </div>
+          
+          <!-- 消息图标 -->
+          <el-dropdown trigger="click" class="message-dropdown">
             <div class="message-icon">
-              <el-badge :value="unreadCount" :hidden="unreadCount === 0">
-                <el-icon class="message-icon-inner"><Message /></el-icon>
+              <el-badge :value="unreadCount" :hidden="unreadCount === 0" type="danger" :max="99">
+                <el-icon class="message-icon-inner"><BellFilled /></el-icon>
               </el-badge>
             </div>
             <template #dropdown>
@@ -102,6 +110,7 @@
               </el-dropdown-menu>
             </template>
           </el-dropdown>
+          
           <el-dropdown>
             <span class="user">
               <el-avatar :size="32" :src="userAvatar"></el-avatar>
@@ -124,7 +133,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted, watch } from 'vue'
+import { ref, onMounted, onUnmounted, watch } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import {
   House,
@@ -136,10 +145,20 @@ import {
   Message,
   Money,
   Setting,
-  Present
+  Present,
+  ChatDotRound,
+  BellFilled
 } from '@element-plus/icons-vue'
-import { messageApi } from '../../api/message'
+import { messageApi, type Message } from '../../api/message'
+import { chatApi } from '../../api/chat'
 import { ElMessage } from 'element-plus'
+
+// 本地消息类型，用于显示
+interface LocalMessage extends Message {
+  title?: string
+  time?: string
+  read?: boolean
+}
 
 const router = useRouter()
 const route = useRoute()
@@ -151,8 +170,14 @@ const username = ref('商家')
 const userAvatar = ref('https://trae-api-cn.mchost.guru/api/ide/v1/text_to_image?prompt=merchant%20avatar%20icon&image_size=square')
 
 // 消息相关
-const messages = ref<any[]>([])
+const messages = ref<LocalMessage[]>([])
 const unreadCount = ref(0)
+
+// 聊天未读消息数量
+const chatUnreadCount = ref(0)
+
+// 轮询定时器
+let messagePollingTimer: number | null = null
 
 const toggleCollapse = () => {
   isCollapse.value = !isCollapse.value
@@ -168,20 +193,51 @@ const handleLogout = () => {
   router.push('/login')
 }
 
+const handleChat = () => {
+  router.push('/merchant/chat')
+}
+
+// 获取未读消息数量
+const fetchUnreadCount = async () => {
+  const userId = localStorage.getItem('userId')
+  if (!userId) return
+
+  try {
+    const res = await messageApi.getUnreadCount(Number(userId))
+    if (res.code === 200 && res.data) {
+      unreadCount.value = res.data
+    }
+  } catch (err) {
+    console.error('获取未读消息数量失败:', err)
+  }
+}
+
+// 获取聊天未读消息数量
+const fetchChatUnreadCount = async () => {
+  const userId = localStorage.getItem('userId')
+  if (!userId) return
+
+  try {
+    const res = await chatApi.getTotalUnreadCount(Number(userId))
+    if (res.code === 200 && res.data) {
+      chatUnreadCount.value = res.data
+    }
+  } catch (err) {
+    console.error('获取聊天未读消息数量失败:', err)
+  }
+}
+
 // 消息相关方法
 const loadMessages = async () => {
-  // 从localStorage获取用户ID
   const userId = localStorage.getItem('userId')
   if (!userId) {
     return
   }
   
   try {
-    // 获取消息列表
-    const response = await messageApi.getMessagesByReceiverId(userId) as any
-    const messageList = response.data?.data || response.data || response
-    if (Array.isArray(messageList)) {
-      // 转换消息格式
+    const res = await messageApi.getMessagesByReceiverId(Number(userId), 1, 10)
+    if (res.code === 200 && res.data) {
+      const messageList = res.data.records || []
       messages.value = messageList.map((msg: any) => ({
         id: msg.id,
         title: getMessageTitle(msg.type),
@@ -189,7 +245,6 @@ const loadMessages = async () => {
         time: formatDateTime(msg.createTime),
         read: msg.status === 1
       }))
-      // 更新未读消息数
       unreadCount.value = messages.value.filter(m => !m.read).length
     }
   } catch (err) {
@@ -199,16 +254,12 @@ const loadMessages = async () => {
 
 const viewMessage = async (id: number) => {
   try {
-    // 标记消息为已读
-    await messageApi.markAsRead(id.toString())
-    // 更新本地消息状态
+    await messageApi.markAsRead(id)
     const message = messages.value.find(m => m.id === id)
     if (message) {
       message.read = true
-      // 更新未读消息数
       unreadCount.value = messages.value.filter(m => !m.read).length
     }
-    console.log('查看消息:', id)
   } catch (err) {
     console.error('标记消息已读失败:', err)
     ElMessage.error('标记消息已读失败')
@@ -217,21 +268,16 @@ const viewMessage = async (id: number) => {
 
 const markAllAsRead = async () => {
   try {
-    // 从localStorage获取用户ID
     const userId = localStorage.getItem('userId')
     if (!userId) {
       return
     }
     
-    // 标记所有消息为已读
-    await messageApi.markAllAsRead(userId)
-    // 更新本地消息状态
+    await messageApi.markAllAsRead(Number(userId))
     messages.value.forEach(message => {
       message.read = true
     })
-    // 更新未读消息数
     unreadCount.value = 0
-    console.log('全部标记为已读')
   } catch (err) {
     console.error('标记所有消息已读失败:', err)
     ElMessage.error('标记所有消息已读失败')
@@ -258,6 +304,25 @@ const formatDateTime = (dateTime: string) => {
     hour: '2-digit',
     minute: '2-digit'
   })
+}
+
+// 启动消息轮询
+const startMessagePolling = () => {
+  if (messagePollingTimer) {
+    clearInterval(messagePollingTimer)
+  }
+  messagePollingTimer = window.setInterval(() => {
+    fetchUnreadCount()
+    fetchChatUnreadCount()
+  }, 30000) // 每30秒检查一次
+}
+
+// 停止消息轮询
+const stopMessagePolling = () => {
+  if (messagePollingTimer) {
+    clearInterval(messagePollingTimer)
+    messagePollingTimer = null
+  }
 }
 
 interface BreadcrumbItem {
@@ -303,6 +368,13 @@ watch(
 onMounted(() => {
   updateBreadcrumb()
   loadMessages()
+  fetchUnreadCount()
+  fetchChatUnreadCount()
+  startMessagePolling()
+})
+
+onUnmounted(() => {
+  stopMessagePolling()
 })
 </script>
 
@@ -392,52 +464,77 @@ onMounted(() => {
   gap: 16px;
 }
 
-.breadcrumb {
-  font-size: 14px;
-}
-
 .header-right {
   display: flex;
   align-items: center;
   gap: 16px;
 }
 
-.message-icon {
-  position: relative;
+.chat-icon {
   cursor: pointer;
+  padding: 8px;
+  border-radius: 4px;
+  transition: background-color 0.3s;
+  color: #606266;
+}
+
+.chat-icon:hover {
+  background-color: #f5f7fa;
+  color: #409eff;
+}
+
+.message-dropdown {
+  z-index: 1000;
+}
+
+.message-icon {
+  cursor: pointer;
+  padding: 8px;
+  border-radius: 4px;
+  transition: background-color 0.3s;
+  color: #606266;
+}
+
+.message-icon:hover {
+  background-color: #f5f7fa;
+  color: #409eff;
 }
 
 .message-icon-inner {
   font-size: 20px;
-  color: #666;
-  transition: color 0.3s;
 }
 
-.message-icon:hover .message-icon-inner {
-  color: #1890ff;
+.user {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  padding: 4px 8px;
+  border-radius: 4px;
+  transition: background-color 0.3s;
+}
+
+.user:hover {
+  background-color: #f5f7fa;
 }
 
 .message-header {
+  padding: 12px 16px;
+  border-bottom: 1px solid #e8e8e8;
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 8px 16px;
-  border-bottom: 1px solid #e8e8e8;
+  font-weight: 500;
+  color: #303133;
 }
 
 .message-list {
-  max-height: 300px;
+  max-height: 400px;
   overflow-y: auto;
 }
 
 .message-item {
-  padding: 0;
-  margin: 0;
-  border-bottom: 1px solid #f0f0f0;
-}
-
-.message-item:last-child {
-  border-bottom: none;
+  padding: 0 !important;
 }
 
 .message-content {
@@ -454,63 +551,41 @@ onMounted(() => {
   background-color: #f0f9ff;
 }
 
+.message-content.unread:hover {
+  background-color: #e6f7ff;
+}
+
 .message-title {
-  font-weight: 600;
+  font-size: 14px;
+  font-weight: 500;
+  color: #303133;
   margin-bottom: 4px;
-  color: #333;
 }
 
 .message-text {
-  font-size: 14px;
-  color: #666;
+  font-size: 12px;
+  color: #606266;
   margin-bottom: 4px;
-  line-height: 1.4;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .message-time {
   font-size: 12px;
-  color: #999;
+  color: #909399;
 }
 
 .message-empty {
-  padding: 20px;
+  padding: 32px;
   text-align: center;
-  color: #999;
-}
-
-.user {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  cursor: pointer;
+  color: #909399;
+  font-size: 14px;
 }
 
 .main {
+  background-color: #f5f7fa;
   padding: 24px;
-  background-color: #f0f2f5;
-  min-height: calc(100vh - 64px);
-}
-
-/* 响应式设计 */
-@media (max-width: 768px) {
-  .aside {
-    position: fixed;
-    left: 0;
-    top: 0;
-    z-index: 1000;
-    height: 100vh;
-  }
-  
-  .header {
-    padding: 0 16px;
-  }
-  
-  .breadcrumb {
-    display: none;
-  }
-  
-  .main {
-    padding: 16px;
-  }
+  overflow-y: auto;
 }
 </style>

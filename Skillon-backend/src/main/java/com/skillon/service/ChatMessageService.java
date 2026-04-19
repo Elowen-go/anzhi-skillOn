@@ -10,4 +10,5 @@ public interface ChatMessageService extends IService<ChatMessage> {
     boolean sendMessage(ChatMessage message);
     boolean markAsRead(Long messageId);
     long getUnreadCount(Long conversationId, Long userId);
+    long getTotalUnreadCount(Long userId);
 }

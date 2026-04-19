@@ -194,6 +194,49 @@
         <el-button type="warning" @click="submitRefund" :loading="refundSubmitting">提交退款申请</el-button>
       </template>
     </el-dialog>
+
+    <!-- 评价对话框 -->
+    <el-dialog v-model="evaluateDialogVisible" title="评价服务" width="500px">
+      <div class="evaluate-form">
+        <div class="evaluate-service-info">
+          <el-image 
+            :src="order.serviceImage ? (order.serviceImage.startsWith('http') ? order.serviceImage : `/api${order.serviceImage}`) : ''" 
+            fit="cover" 
+            class="evaluate-service-image" 
+          />
+          <div class="evaluate-service-detail">
+            <h3>{{ order.serviceName }}</h3>
+            <div class="evaluate-price">¥{{ order.price.toFixed(2) }}</div>
+          </div>
+        </div>
+        
+        <div class="evaluate-rating">
+          <span class="rating-label">评分：</span>
+          <el-rate
+            v-model="evaluateRating"
+            show-score
+            text-color="#F7BA2A"
+          />
+        </div>
+        
+        <div class="evaluate-content">
+          <span class="content-label">评价内容：</span>
+          <el-input
+            v-model="evaluateContent"
+            type="textarea"
+            :rows="4"
+            placeholder="请输入您的评价内容..."
+            maxlength="500"
+            show-word-limit
+          />
+        </div>
+      </div>
+      
+      <template #footer>
+        <el-button @click="evaluateDialogVisible = false">取消</el-button>
+        <el-button type="primary" @click="handleSubmitEvaluate">提交评价</el-button>
+      </template>
+    </el-dialog>
   </div>
 </template>
 
@@ -206,6 +249,7 @@ import { orderApi } from '../../api/order'
 import { serviceApi } from '../../api/service'
 import { complaintApi } from '../../api/complaint'
 import { refundApi } from '../../api/refund'
+import { evaluationApi } from '../../api/evaluation'
 import request from '../../api/request'
 import { useUserStore } from '../../stores/user'
 
@@ -251,6 +295,11 @@ const refundForm = ref({
   reason: ''
 })
 const refundSubmitting = ref(false)
+
+// 评价相关
+const evaluateDialogVisible = ref(false)
+const evaluateRating = ref(5)
+const evaluateContent = ref('')
 
 // 倒计时相关
 const countdownTimer = ref<number | null>(null)
@@ -480,7 +529,39 @@ const handlePay = () => {
 
 // 评价
 const handleEvaluate = () => {
-  router.push(`/user/order/${order.value.id}/evaluate`)
+  evaluateRating.value = 5
+  evaluateContent.value = ''
+  evaluateDialogVisible.value = true
+}
+
+// 提交评价
+const handleSubmitEvaluate = async () => {
+  if (!evaluateContent.value.trim()) {
+    ElMessage.warning('请输入评价内容')
+    return
+  }
+  
+  try {
+    if (!userStore.userId) {
+      ElMessage.error('请先登录')
+      return
+    }
+    await evaluationApi.createEvaluation({
+      orderId: order.value.id,
+      userId: userStore.userId.toString(),
+      serviceId: orderInfo.value?.serviceId?.toString() || '',
+      rating: evaluateRating.value,
+      content: evaluateContent.value
+    })
+    
+    ElMessage.success('评价成功！')
+    evaluateDialogVisible.value = false
+    // 重新加载订单详情，更新 isEvaluated 状态
+    await loadOrderDetail()
+  } catch (err) {
+    ElMessage.error('评价失败，请稍后重试')
+    console.error('提交评价失败:', err)
+  }
 }
 
 // 返回
@@ -827,6 +908,70 @@ watch(
   font-size: 18px;
   font-weight: bold;
   color: #E6A23C;
+}
+
+/* 评价对话框样式 */
+.evaluate-form {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.evaluate-service-info {
+  display: flex;
+  gap: 16px;
+  padding: 16px;
+  background: #f5f7fa;
+  border-radius: 8px;
+}
+
+.evaluate-service-image {
+  width: 100px;
+  height: 100px;
+  border-radius: 8px;
+  background: #e8e8e8;
+}
+
+.evaluate-service-detail {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 8px;
+}
+
+.evaluate-service-detail h3 {
+  margin: 0;
+  font-size: 16px;
+  color: #303133;
+}
+
+.evaluate-price {
+  font-size: 18px;
+  font-weight: bold;
+  color: #F56C6C;
+}
+
+.evaluate-rating {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.rating-label {
+  font-size: 14px;
+  color: #606266;
+}
+
+.evaluate-content {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.content-label {
+  font-size: 14px;
+  color: #606266;
 }
 
 @media (max-width: 768px) {

@@ -136,6 +136,26 @@ public class EvaluationController {
     }
 
     /**
+     * 获取服务的评分分布
+     * @param serviceId 服务ID
+     * @return 评分分布（1-5星各有多少个）
+     */
+    @GetMapping("/service/{serviceId}/rating-distribution")
+    public Response<Map<Integer, Integer>> getServiceRatingDistribution(@PathVariable Long serviceId) {
+        return Response.success(evaluationService.getRatingDistributionByServiceId(serviceId));
+    }
+
+    /**
+     * 获取商家的评分分布
+     * @param merchantId 商家ID
+     * @return 评分分布（1-5星各有多少个）
+     */
+    @GetMapping("/merchant/{merchantId}/rating-distribution")
+    public Response<Map<Integer, Integer>> getMerchantRatingDistribution(@PathVariable Long merchantId) {
+        return Response.success(evaluationService.getRatingDistributionByMerchantId(merchantId));
+    }
+
+    /**
      * 获取评价趋势
      * @param merchantId 商家ID
      * @param period 周期：day, week, month

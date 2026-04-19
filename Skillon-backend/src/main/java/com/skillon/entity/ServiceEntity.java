@@ -24,6 +24,7 @@ public class ServiceEntity {
     private Integer viewCount;
     private Integer orderCount;
     private BigDecimal rating;
+    private Integer ratingCount; // 评价数量
     private Integer stock;
     private Boolean isLimited;
     @TableLogic

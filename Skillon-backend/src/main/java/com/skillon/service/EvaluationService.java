@@ -18,4 +18,6 @@ public interface EvaluationService extends IService<Evaluation> {
     List<Map<String, Object>> getEvaluationTrend(Long merchantId, String period);
     List<Map<String, Object>> getServiceEvaluationComparison(Long merchantId);
     List<String> getEvaluationKeywords(Long merchantId, int limit);
+    Map<Integer, Integer> getRatingDistributionByServiceId(Long serviceId);
+    Map<Integer, Integer> getRatingDistributionByMerchantId(Long merchantId);
 }

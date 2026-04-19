@@ -64,5 +64,15 @@ export const evaluationApi = {
   // 删除评价（管理员使用）
   deleteEvaluation: async (id: string) => {
     return request.delete(`/api/evaluations/${id}`)
+  },
+
+  // 获取服务的评分分布（1-5星各多少个）
+  getServiceRatingDistribution: async (serviceId: string) => {
+    return request.get(`/api/evaluations/service/${serviceId}/rating-distribution`)
+  },
+
+  // 获取商家的评分分布（1-5星各多少个）
+  getMerchantRatingDistribution: async (merchantId: string) => {
+    return request.get(`/api/evaluations/merchant/${merchantId}/rating-distribution`)
   }
 }

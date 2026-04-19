@@ -227,26 +227,26 @@ const loadServiceDetail = async () => {
     const images = actualServiceData.detailImages ? actualServiceData.detailImages.split(',').map((img: string) => img.trim()) : []
     
     // 映射API响应数据到service对象
-    service.value = {
-      id: actualServiceData.id?.toString() || '',
-      merchantId: actualServiceData.merchantId?.toString() || '',
-      title: actualServiceData.title || '',
-      price: actualServiceData.price || 0,
-      rating: actualServiceData.rating || 0,
-      ratingCount: 0, // 后端暂时没有这个字段
-      sales: actualServiceData.orderCount || 0,
-      description: actualServiceData.description || '',
-      features: [], // 后端暂时没有这个字段
-      image: actualServiceData.coverImage || '',
-      images: images,
-      tags: tags,
-      merchantName: '', // 后端暂时没有这个字段
-      merchantAvatar: '', // 后端暂时没有这个字段
-      merchantServiceCount: 0, // 后端暂时没有这个字段
-      merchantRating: 0, // 后端暂时没有这个字段
-      merchantJoinTime: '', // 后端暂时没有这个字段
-      evaluations: [] // 后端暂时没有这个字段
-    }
+        service.value = {
+          id: actualServiceData.id?.toString() || '',
+          merchantId: actualServiceData.merchantId?.toString() || '',
+          title: actualServiceData.title || '',
+          price: actualServiceData.price || 0,
+          rating: actualServiceData.rating || 0,
+          ratingCount: actualServiceData.ratingCount || 0,
+          sales: actualServiceData.orderCount || 0,
+          description: actualServiceData.description || '',
+          features: [], // 后端暂时没有这个字段
+          image: actualServiceData.coverImage || '',
+          images: images,
+          tags: tags,
+          merchantName: '', // 后面获取商家信息
+          merchantAvatar: '', // 后面获取商家信息
+          merchantServiceCount: 0, // 后面获取商家信息
+          merchantRating: 0, // 后面获取商家信息
+          merchantJoinTime: '', // 后面获取商家信息
+          evaluations: [] // 后面获取评价信息
+        }
     
     // 调用商家API获取商家信息
     try {
@@ -267,54 +267,8 @@ const loadServiceDetail = async () => {
           }
           service.value.merchantAvatar = avatarUrl
           service.value.merchantJoinTime = actualMerchantData.createTime || ''
-        }
-        
-        // 获取商家服务数和好评率
-        try {
-          const servicesData = await serviceApi.getServicesByMerchantId(Number(actualServiceData.merchantId)) as any
-          console.log('商家服务列表响应:', servicesData)
-          
-          let actualServicesData = servicesData.data
-          if (actualServicesData?.data) {
-            actualServicesData = actualServicesData.data
-          }
-          
-          if (actualServicesData) {
-            service.value.merchantServiceCount = actualServicesData.length
-            
-            // 计算好评率
-            if (actualServicesData.length > 0) {
-              let totalRating = 0
-              let ratingCount = 0
-              
-              for (const serviceItem of actualServicesData) {
-                if (serviceItem.id) {
-                  try {
-                    const rating = await evaluationApi.getMerchantAverageRating(Number(serviceItem.id).toString()) as any
-                    console.log('服务评分响应:', rating)
-                    
-                    let actualRatingData = rating.data
-                    if (actualRatingData?.data) {
-                      actualRatingData = actualRatingData.data
-                    }
-                    
-                    if (actualRatingData) {
-                      totalRating += actualRatingData
-                      ratingCount++
-                    }
-                  } catch (error) {
-                    console.error('Failed to get service rating:', error)
-                  }
-                }
-              }
-              
-              if (ratingCount > 0) {
-                service.value.merchantRating = Math.round((totalRating / ratingCount) * 100) / 100
-              }
-            }
-          }
-        } catch (servicesError) {
-          console.error('Failed to load merchant services:', servicesError)
+          service.value.merchantRating = actualMerchantData.rating || 0
+          service.value.merchantServiceCount = actualMerchantData.serviceCount || 0
         }
       }
     } catch (merchantError) {

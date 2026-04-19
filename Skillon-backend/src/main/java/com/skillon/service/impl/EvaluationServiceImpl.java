@@ -3,13 +3,19 @@ package com.skillon.service.impl;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.skillon.entity.Evaluation;
+import com.skillon.entity.Merchant;
 import com.skillon.entity.Order;
+import com.skillon.entity.ServiceEntity;
 import com.skillon.mapper.EvaluationMapper;
 import com.skillon.service.EvaluationService;
+import com.skillon.service.MerchantService;
 import com.skillon.service.OrderService;
+import com.skillon.service.ServiceService;
 import jakarta.annotation.Resource;
 import org.springframework.stereotype.Service;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -23,6 +29,16 @@ public class EvaluationServiceImpl extends ServiceImpl<EvaluationMapper, Evaluat
 
     @Resource
     private OrderService orderService;
+
+    @Resource
+    private ServiceService serviceService;
+
+    @Resource
+    private MerchantService merchantService;
+
+    // 贝叶斯平均参数：C是全局平均评价，M是最小评价数
+    private static final double GLOBAL_AVERAGE_RATING = 3.5; // 全局平均评分
+    private static final int MINIMUM_REVIEWS = 5; // 最小评价数
 
     @Override
     public Evaluation getByOrderId(Long orderId) {
@@ -58,16 +74,115 @@ public class EvaluationServiceImpl extends ServiceImpl<EvaluationMapper, Evaluat
             }
         }
         
+        // 自动更新服务和商家评分
+        if (result && evaluation.getServiceId() != null) {
+            updateServiceRating(evaluation.getServiceId());
+            updateMerchantRatingByServiceId(evaluation.getServiceId());
+        }
+        
         return result;
+    }
+
+    /**
+     * 更新服务评分（使用贝叶斯平均）
+     */
+    private void updateServiceRating(Long serviceId) {
+        ServiceEntity service = serviceService.getById(serviceId);
+        if (service == null) return;
+        
+        List<Evaluation> evaluations = getByServiceId(serviceId);
+        int totalReviews = evaluations.size();
+        
+        if (totalReviews == 0) {
+            service.setRating(BigDecimal.ZERO);
+            service.setRatingCount(0);
+        } else {
+            // 计算贝叶斯平均
+            double averageRating = evaluations.stream()
+                    .mapToInt(Evaluation::getRating)
+                    .average()
+                    .orElse(0.0);
+            
+            double bayesianRating = calculateBayesianAverage(averageRating, totalReviews);
+            service.setRating(BigDecimal.valueOf(bayesianRating).setScale(2, RoundingMode.HALF_UP));
+            service.setRatingCount(totalReviews);
+        }
+        
+        service.setUpdateTime(LocalDateTime.now());
+        serviceService.updateById(service);
+    }
+
+    /**
+     * 更新商家评分（使用贝叶斯平均）
+     */
+    private void updateMerchantRatingByServiceId(Long serviceId) {
+        ServiceEntity service = serviceService.getById(serviceId);
+        if (service == null || service.getMerchantId() == null) return;
+        updateMerchantRating(service.getMerchantId());
+    }
+
+    /**
+     * 更新商家评分
+     */
+    private void updateMerchantRating(Long merchantId) {
+        Merchant merchant = merchantService.getById(merchantId);
+        if (merchant == null) return;
+        
+        List<Evaluation> evaluations = getByMerchantId(merchantId);
+        int totalReviews = evaluations.size();
+        
+        if (totalReviews == 0) {
+            merchant.setRating(BigDecimal.ZERO);
+            merchant.setRatingCount(0);
+        } else {
+            double averageRating = evaluations.stream()
+                    .mapToInt(Evaluation::getRating)
+                    .average()
+                    .orElse(0.0);
+            
+            double bayesianRating = calculateBayesianAverage(averageRating, totalReviews);
+            merchant.setRating(BigDecimal.valueOf(bayesianRating).setScale(2, RoundingMode.HALF_UP));
+            merchant.setRatingCount(totalReviews);
+        }
+        
+        merchant.setUpdateTime(LocalDateTime.now());
+        merchantService.updateById(merchant);
+    }
+
+    /**
+     * 计算贝叶斯平均
+     * 公式：(C * M + R * v) / (v + C)
+     * 其中：
+     * - C: 全局平均评分
+     * - M: 最小评价数
+     * - R: 实际平均评分
+     * - v: 实际评价数量
+     */
+    private double calculateBayesianAverage(double actualAverage, int actualCount) {
+        if (actualCount == 0) return GLOBAL_AVERAGE_RATING;
+        
+        double numerator = (GLOBAL_AVERAGE_RATING * MINIMUM_REVIEWS) + (actualAverage * actualCount);
+        double denominator = MINIMUM_REVIEWS + actualCount;
+        
+        return numerator / denominator;
     }
 
     @Override
     public Double getAverageRatingByServiceId(Long serviceId) {
+        ServiceEntity service = serviceService.getById(serviceId);
+        if (service != null && service.getRating() != null) {
+            return service.getRating().doubleValue();
+        }
+        
+        // 如果没有缓存，计算一次并更新
         List<Evaluation> evaluations = getByServiceId(serviceId);
         OptionalDouble average = evaluations.stream()
                 .mapToInt(Evaluation::getRating)
                 .average();
-        return average.orElse(0.0);
+        
+        double rating = average.orElse(0.0);
+        updateServiceRating(serviceId);
+        return rating;
     }
     
     @Override
@@ -89,11 +204,20 @@ public class EvaluationServiceImpl extends ServiceImpl<EvaluationMapper, Evaluat
     
     @Override
     public Double getAverageRatingByMerchantId(Long merchantId) {
+        Merchant merchant = merchantService.getById(merchantId);
+        if (merchant != null && merchant.getRating() != null) {
+            return merchant.getRating().doubleValue();
+        }
+        
+        // 如果没有缓存，计算一次并更新
         List<Evaluation> evaluations = getByMerchantId(merchantId);
         OptionalDouble average = evaluations.stream()
                 .mapToInt(Evaluation::getRating)
                 .average();
-        return average.orElse(0.0);
+        
+        double rating = average.orElse(0.0);
+        updateMerchantRating(merchantId);
+        return rating;
     }
     
     @Override
@@ -182,5 +306,43 @@ public class EvaluationServiceImpl extends ServiceImpl<EvaluationMapper, Evaluat
                 .limit(limit)
                 .map(Map.Entry::getKey)
                 .collect(Collectors.toList());
+    }
+
+    @Override
+    public Map<Integer, Integer> getRatingDistributionByServiceId(Long serviceId) {
+        List<Evaluation> evaluations = getByServiceId(serviceId);
+        Map<Integer, Integer> distribution = new HashMap<>();
+        
+        for (int i = 1; i <= 5; i++) {
+            distribution.put(i, 0);
+        }
+        
+        for (Evaluation evaluation : evaluations) {
+            int rating = evaluation.getRating();
+            if (rating >= 1 && rating <= 5) {
+                distribution.put(rating, distribution.get(rating) + 1);
+            }
+        }
+        
+        return distribution;
+    }
+
+    @Override
+    public Map<Integer, Integer> getRatingDistributionByMerchantId(Long merchantId) {
+        List<Evaluation> evaluations = getByMerchantId(merchantId);
+        Map<Integer, Integer> distribution = new HashMap<>();
+        
+        for (int i = 1; i <= 5; i++) {
+            distribution.put(i, 0);
+        }
+        
+        for (Evaluation evaluation : evaluations) {
+            int rating = evaluation.getRating();
+            if (rating >= 1 && rating <= 5) {
+                distribution.put(rating, distribution.get(rating) + 1);
+            }
+        }
+        
+        return distribution;
     }
 }

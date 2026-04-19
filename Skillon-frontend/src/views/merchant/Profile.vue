@@ -229,11 +229,16 @@
 
 <script setup lang="ts">
 import { ref, onMounted } from 'vue'
+import { useRouter } from 'vue-router'
 import { Lock, Money, Upload } from '@element-plus/icons-vue'
 import { ElMessage, ElForm, ElMessageBox } from 'element-plus'
 import { merchantApi } from '../../api/merchant'
 import { paymentMethodApi, withdrawalAccountApi } from '../../api/payment'
+import { useUserStore } from '../../stores/user'
 import request from '../../api/request'
+
+const router = useRouter()
+const userStore = useUserStore()
 
 const businessLicense = ref('')
 const tempLicenseUrl = ref('')
@@ -325,15 +330,25 @@ const submitChangePassword = async () => {
       newPassword: passwordForm.value.newPassword
     }) as any
     
-    if (response.data) {
-      ElMessage.success('密码修改成功')
+    const result = response.data?.data || response.data
+    
+    if (result === true) {
+      ElMessage.success('密码修改成功，请重新登录')
       passwordDialogVisible.value = false
+      
+      // 清除用户登录状态
+      userStore.logout()
+      
+      // 跳转到登录页
+      router.push('/login')
     } else {
-      ElMessage.error('密码修改失败')
+      ElMessage.error('旧密码错误，请重新输入')
     }
   } catch (error: any) {
-    console.error('修改密码失败:', error)
-    ElMessage.error(error?.message || '密码修改失败，请稍后重试')
+    if (error !== false) { // 不是表单验证失败
+      console.error('修改密码失败:', error)
+      ElMessage.error(error?.message || '密码修改失败，请稍后重试')
+    }
   } finally {
     passwordLoading.value = false
   }

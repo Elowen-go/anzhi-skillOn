@@ -350,6 +350,103 @@
           </template>
         </el-dialog>
 
+        <!-- 修改密码对话框 -->
+        <el-dialog
+          v-model="showChangePasswordDialog"
+          title="修改密码"
+          width="500px"
+        >
+          <div v-loading="loadingChangePassword" class="change-password-content">
+            <el-form :model="changePasswordForm" :rules="changePasswordRules" ref="changePasswordFormRef" label-width="80px">
+              <el-form-item label="旧密码" prop="oldPassword">
+                <el-input
+                  v-model="changePasswordForm.oldPassword"
+                  type="password"
+                  placeholder="请输入旧密码"
+                  show-password
+                />
+              </el-form-item>
+              <el-form-item label="新密码" prop="newPassword">
+                <el-input
+                  v-model="changePasswordForm.newPassword"
+                  type="password"
+                  placeholder="请输入新密码"
+                  show-password
+                />
+              </el-form-item>
+              <el-form-item label="确认密码" prop="confirmPassword">
+                <el-input
+                  v-model="changePasswordForm.confirmPassword"
+                  type="password"
+                  placeholder="请再次输入新密码"
+                  show-password
+                />
+              </el-form-item>
+            </el-form>
+          </div>
+          <template #footer>
+            <span class="dialog-footer">
+              <el-button @click="showChangePasswordDialog = false">取消</el-button>
+              <el-button type="primary" @click="handleChangePassword">
+                确认修改
+              </el-button>
+            </span>
+          </template>
+        </el-dialog>
+
+    <!-- 绑定邮箱对话框 -->
+    <el-dialog
+      v-model="showBindEmailDialog"
+      title="绑定邮箱"
+      width="500px"
+    >
+      <div v-loading="loadingBindEmail" class="bind-email-content">
+        <el-form :model="bindEmailForm" :rules="bindEmailRules" ref="bindEmailFormRef" label-width="80px">
+          <el-form-item label="邮箱地址" prop="email">
+            <el-input
+              v-model="bindEmailForm.email"
+              type="email"
+              placeholder="请输入邮箱地址"
+            />
+          </el-form-item>
+        </el-form>
+      </div>
+      <template #footer>
+        <span class="dialog-footer">
+          <el-button @click="showBindEmailDialog = false">取消</el-button>
+          <el-button type="primary" @click="handleBindEmail">
+            确认绑定
+          </el-button>
+        </span>
+      </template>
+    </el-dialog>
+
+    <!-- 绑定手机对话框 -->
+    <el-dialog
+      v-model="showBindPhoneDialog"
+      title="绑定手机"
+      width="500px"
+    >
+      <div v-loading="loadingBindPhone" class="bind-phone-content">
+        <el-form :model="bindPhoneForm" :rules="bindPhoneRules" ref="bindPhoneFormRef" label-width="80px">
+          <el-form-item label="手机号码" prop="phone">
+            <el-input
+              v-model="bindPhoneForm.phone"
+              placeholder="请输入手机号码"
+            />
+          </el-form-item>
+        </el-form>
+      </div>
+      <template #footer>
+        <span class="dialog-footer">
+          <el-button @click="showBindPhoneDialog = false">取消</el-button>
+          <el-button type="primary" @click="handleBindPhone">
+            确认绑定
+          </el-button>
+        </span>
+      </template>
+    </el-dialog>
+
         <!-- 我的订单 -->
         <div v-if="activeNav === 'orders'" class="content-section">
           <h3 class="section-title">我的订单</h3>
@@ -872,6 +969,93 @@ const editForm = ref<any>({
 })
 const loadingEdit = ref(false)
 const avatarUrl = ref('')
+
+// 修改密码对话框
+const showChangePasswordDialog = ref(false)
+const changePasswordFormRef = ref()
+const loadingChangePassword = ref(false)
+const changePasswordForm = ref<any>({
+  oldPassword: '',
+  newPassword: '',
+  confirmPassword: ''
+})
+
+// 确认密码验证函数
+const validateConfirmPassword = (rule: any, value: any, callback: any) => {
+  if (value === '') {
+    callback(new Error('请再次输入新密码'))
+  } else if (value !== changePasswordForm.value.newPassword) {
+    callback(new Error('两次输入的密码不一致'))
+  } else {
+    callback()
+  }
+}
+
+// 修改密码表单验证规则
+const changePasswordRules = {
+  oldPassword: [
+    { required: true, message: '请输入旧密码', trigger: 'blur' }
+  ],
+  newPassword: [
+    { required: true, message: '请输入新密码', trigger: 'blur' },
+    { min: 6, message: '密码长度不能少于6位', trigger: 'blur' }
+  ],
+  confirmPassword: [
+    { required: true, validator: validateConfirmPassword, trigger: 'blur' }
+  ]
+}
+
+// 绑定邮箱对话框
+const showBindEmailDialog = ref(false)
+const bindEmailFormRef = ref()
+const loadingBindEmail = ref(false)
+const bindEmailForm = ref<any>({
+  email: ''
+})
+
+// 邮箱格式验证
+const validateEmail = (rule: any, value: any, callback: any) => {
+  const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+  if (!value) {
+    callback(new Error('请输入邮箱地址'))
+  } else if (!emailRegex.test(value)) {
+    callback(new Error('请输入正确的邮箱格式'))
+  } else {
+    callback()
+  }
+}
+
+const bindEmailRules = {
+  email: [
+    { required: true, validator: validateEmail, trigger: 'blur' }
+  ]
+}
+
+// 绑定手机对话框
+const showBindPhoneDialog = ref(false)
+const bindPhoneFormRef = ref()
+const loadingBindPhone = ref(false)
+const bindPhoneForm = ref<any>({
+  phone: ''
+})
+
+// 手机号格式验证
+const validatePhone = (rule: any, value: any, callback: any) => {
+  const phoneRegex = /^1[3-9]\d{9}$/
+  if (!value) {
+    callback(new Error('请输入手机号码'))
+  } else if (!phoneRegex.test(value)) {
+    callback(new Error('请输入正确的手机号码格式'))
+  } else {
+    callback()
+  }
+}
+
+const bindPhoneRules = {
+  phone: [
+    { required: true, validator: validatePhone, trigger: 'blur' }
+  ]
+}
 
 // 倒计时相关
 let countdownTimer: number | null = null
@@ -1414,23 +1598,148 @@ const navigateTo = (path: string) => {
 
 // 修改密码
 const changePassword = () => {
-  // 这里可以实现修改密码的逻辑
-  console.log('修改密码')
-  ElMessage.success('修改密码功能开发中')
+  // 重置表单
+  changePasswordForm.value = {
+    oldPassword: '',
+    newPassword: '',
+    confirmPassword: ''
+  }
+  // 重置表单验证状态
+  if (changePasswordFormRef.value) {
+    changePasswordFormRef.value.resetFields()
+  }
+  showChangePasswordDialog.value = true
+}
+
+// 处理修改密码
+const handleChangePassword = async () => {
+  try {
+    // 验证表单
+    if (!changePasswordFormRef.value) return
+    await changePasswordFormRef.value.validate()
+    
+    loadingChangePassword.value = true
+    
+    // 调用修改密码API
+    const response = await userApi.changePassword(
+      changePasswordForm.value.oldPassword,
+      changePasswordForm.value.newPassword
+    ) as any
+    
+    const result = response.data?.data || response.data
+    
+    if (result === true) {
+      ElMessage.success('密码修改成功，请重新登录')
+      showChangePasswordDialog.value = false
+      
+      // 清除用户登录状态
+      userStore.logout()
+      
+      // 跳转到登录页
+      router.push('/login')
+    } else {
+      ElMessage.error('旧密码错误，请重新输入')
+    }
+  } catch (error) {
+    if (error !== false) { // 不是表单验证失败
+      console.error('修改密码失败:', error)
+      ElMessage.error('修改密码失败，请稍后重试')
+    }
+  } finally {
+    loadingChangePassword.value = false
+  }
 }
 
 // 绑定邮箱
 const bindEmail = () => {
-  // 这里可以实现绑定邮箱的逻辑
-  console.log('绑定邮箱')
-  ElMessage.success('绑定邮箱功能开发中')
+  // 重置表单
+  bindEmailForm.value = {
+    email: user.value.email || ''
+  }
+  // 重置表单验证状态
+  if (bindEmailFormRef.value) {
+    bindEmailFormRef.value.resetFields()
+  }
+  showBindEmailDialog.value = true
+}
+
+// 处理绑定邮箱
+const handleBindEmail = async () => {
+  try {
+    // 验证表单
+    if (!bindEmailFormRef.value) return
+    await bindEmailFormRef.value.validate()
+    
+    loadingBindEmail.value = true
+    
+    // 调用更新用户信息API
+    const response = await userApi.updateUserProfile({
+      id: user.value.id,
+      email: bindEmailForm.value.email
+    }) as any
+    
+    if (response.data?.code === 200 || response.code === 200 || response.data) {
+      ElMessage.success('邮箱绑定成功')
+      showBindEmailDialog.value = false
+      // 重新加载用户数据
+      await loadUserData()
+    } else {
+      ElMessage.error('邮箱绑定失败')
+    }
+  } catch (error: any) {
+    if (error !== false) { // 不是表单验证失败
+      console.error('绑定邮箱失败:', error)
+      ElMessage.error(error?.message || '绑定邮箱失败，请稍后重试')
+    }
+  } finally {
+    loadingBindEmail.value = false
+  }
 }
 
 // 绑定手机
 const bindPhone = () => {
-  // 这里可以实现绑定手机的逻辑
-  console.log('绑定手机')
-  ElMessage.success('绑定手机功能开发中')
+  // 重置表单
+  bindPhoneForm.value = {
+    phone: user.value.phone || ''
+  }
+  // 重置表单验证状态
+  if (bindPhoneFormRef.value) {
+    bindPhoneFormRef.value.resetFields()
+  }
+  showBindPhoneDialog.value = true
+}
+
+// 处理绑定手机
+const handleBindPhone = async () => {
+  try {
+    // 验证表单
+    if (!bindPhoneFormRef.value) return
+    await bindPhoneFormRef.value.validate()
+    
+    loadingBindPhone.value = true
+    
+    // 调用更新用户信息API
+    const response = await userApi.updateUserProfile({
+      id: user.value.id,
+      phone: bindPhoneForm.value.phone
+    }) as any
+    
+    if (response.data?.code === 200 || response.code === 200 || response.data) {
+      ElMessage.success('手机绑定成功')
+      showBindPhoneDialog.value = false
+      // 重新加载用户数据
+      await loadUserData()
+    } else {
+      ElMessage.error('手机绑定失败')
+    }
+  } catch (error: any) {
+    if (error !== false) { // 不是表单验证失败
+      console.error('绑定手机失败:', error)
+      ElMessage.error(error?.message || '绑定手机失败，请稍后重试')
+    }
+  } finally {
+    loadingBindPhone.value = false
+  }
 }
 
 // 接受技能交换申请

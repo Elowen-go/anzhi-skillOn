@@ -11,6 +11,11 @@ export const userApi = {
     return request.put('/user/profile', data)
   },
 
+  // 修改密码
+  changePassword: async (oldPassword: string, newPassword: string) => {
+    return request.post('/user/change-password', { oldPassword, newPassword })
+  },
+
   // 获取用户总数
   getUserCount: async () => {
     return request.get('/user/count')

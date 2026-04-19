@@ -1,7 +1,6 @@
 package com.skillon.service;
 
 import com.baomidou.mybatisplus.extension.service.IService;
-import com.skillon.entity.CreditRecord;
 import com.skillon.entity.UserCredit;
 
 public interface CreditService extends IService<UserCredit> {

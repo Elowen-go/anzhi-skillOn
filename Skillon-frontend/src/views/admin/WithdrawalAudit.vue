@@ -123,6 +123,10 @@
           </el-tag>
         </el-descriptions-item>
         <el-descriptions-item label="申请时间">{{ currentApply.createTime }}</el-descriptions-item>
+        <el-descriptions-item label="商家备注" :span="2">
+          <div v-if="currentApply.remark" style="white-space: pre-wrap;">{{ currentApply.remark }}</div>
+          <span v-else style="color: #999;">暂无</span>
+        </el-descriptions-item>
         <el-descriptions-item label="处理备注" :span="2">
           <div v-if="currentApply.processingNotes" style="white-space: pre-wrap;">{{ currentApply.processingNotes }}</div>
           <span v-else style="color: #999;">暂无</span>

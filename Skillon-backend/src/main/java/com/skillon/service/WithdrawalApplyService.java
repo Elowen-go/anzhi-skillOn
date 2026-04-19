@@ -1,12 +1,13 @@
 package com.skillon.service;
 
+import com.baomidou.mybatisplus.extension.service.IService;
 import com.skillon.entity.WithdrawalApply;
 import java.util.List;
 
 /**
  * 提现申请服务
  */
-public interface WithdrawalApplyService {
+public interface WithdrawalApplyService extends IService<WithdrawalApply> {
 
     /**
      * 提交提现申请

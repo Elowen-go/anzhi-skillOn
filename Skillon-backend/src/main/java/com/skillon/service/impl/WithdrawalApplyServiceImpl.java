@@ -3,17 +3,22 @@ package com.skillon.service.impl;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.skillon.entity.FinanceRecord;
+import com.skillon.entity.Merchant;
 import com.skillon.entity.WithdrawalApply;
 import com.skillon.mapper.WithdrawalApplyMapper;
 import com.skillon.service.FinanceService;
+import com.skillon.service.MerchantService;
 import com.skillon.service.WithdrawalApplyService;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 
 /**
  * 提现申请服务实现
@@ -22,7 +27,11 @@ import java.util.List;
 public class WithdrawalApplyServiceImpl extends ServiceImpl<WithdrawalApplyMapper, WithdrawalApply> implements WithdrawalApplyService {
 
     @Autowired
+    @Lazy
     private FinanceService financeService;
+
+    @Autowired
+    private MerchantService merchantService;
 
     /**
      * 提交提现申请
@@ -55,9 +64,11 @@ public class WithdrawalApplyServiceImpl extends ServiceImpl<WithdrawalApplyMappe
      */
     @Override
     public List<WithdrawalApply> getMerchantWithdrawalApplies(Long merchantId) {
-        return list(new LambdaQueryWrapper<WithdrawalApply>()
+        List<WithdrawalApply> list = list(new LambdaQueryWrapper<WithdrawalApply>()
                 .eq(WithdrawalApply::getMerchantId, merchantId)
                 .orderByDesc(WithdrawalApply::getCreateTime));
+        fillMerchantNames(list);
+        return list;
     }
 
     /**
@@ -93,7 +104,28 @@ public class WithdrawalApplyServiceImpl extends ServiceImpl<WithdrawalApplyMappe
      */
     @Override
     public List<WithdrawalApply> getAllWithdrawalApplies() {
-        return list(new LambdaQueryWrapper<WithdrawalApply>()
+        List<WithdrawalApply> list = list(new LambdaQueryWrapper<WithdrawalApply>()
                 .orderByDesc(WithdrawalApply::getCreateTime));
+        fillMerchantNames(list);
+        return list;
+    }
+
+    /**
+     * 填充商家名称
+     */
+    private void fillMerchantNames(List<WithdrawalApply> list) {
+        if (list.isEmpty()) {
+            return;
+        }
+        List<Long> merchantIds = list.stream()
+                .map(WithdrawalApply::getMerchantId)
+                .distinct()
+                .collect(Collectors.toList());
+        List<Merchant> merchants = merchantService.listByIds(merchantIds);
+        Map<Long, String> merchantNameMap = merchants.stream()
+                .collect(Collectors.toMap(Merchant::getId, Merchant::getMerchantName, (a, b) -> a));
+        list.forEach(apply -> {
+            apply.setMerchantName(merchantNameMap.get(apply.getMerchantId()));
+        });
     }
 }

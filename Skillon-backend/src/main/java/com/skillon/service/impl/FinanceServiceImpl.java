@@ -1,10 +1,14 @@
 package com.skillon.service.impl;
 
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.skillon.entity.FinanceRecord;
+import com.skillon.entity.WithdrawalApply;
 import com.skillon.mapper.FinanceRecordMapper;
 import com.skillon.service.FinanceService;
+import com.skillon.service.WithdrawalApplyService;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
@@ -17,6 +21,9 @@ import java.util.Map;
 
 @Service
 public class FinanceServiceImpl extends ServiceImpl<FinanceRecordMapper, FinanceRecord> implements FinanceService {
+
+    @Autowired
+    private WithdrawalApplyService withdrawalApplyService;
 
     public FinanceServiceImpl() {
     }
@@ -128,6 +135,7 @@ public class FinanceServiceImpl extends ServiceImpl<FinanceRecordMapper, Finance
         stats.put("totalRefund", totalRefund);
         stats.put("netIncome", netIncome);
         stats.put("balance", getMerchantBalance(merchantId));
+        stats.put("frozenAmount", getFrozenAmount(merchantId)); // 添加冻结金额
         
         // 获取收入趋势
         List<Map<String, Object>> incomeTrend = new ArrayList<>();
@@ -245,7 +253,23 @@ public class FinanceServiceImpl extends ServiceImpl<FinanceRecordMapper, Finance
                 .mapToDouble(record -> record.getAmount().doubleValue())
                 .sum();
         
-        // 计算余额
-        return totalIncome - totalExpense;
+        // 计算冻结金额（待处理的提现申请）
+        double frozenAmount = getFrozenAmount(merchantId);
+        
+        // 计算可用余额
+        return totalIncome - totalExpense - frozenAmount;
+    }
+
+    /**
+     * 获取商家冻结金额（待处理的提现申请）
+     */
+    public double getFrozenAmount(Long merchantId) {
+        List<WithdrawalApply> pendingList = withdrawalApplyService.list(
+                new LambdaQueryWrapper<WithdrawalApply>()
+                        .eq(WithdrawalApply::getMerchantId, merchantId)
+                        .eq(WithdrawalApply::getStatus, 0)); // 0-待处理
+        return pendingList.stream()
+                .mapToDouble(record -> record.getAmount().doubleValue())
+                .sum();
     }
 }

@@ -2,11 +2,16 @@ package com.skillon.service.impl;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import com.skillon.entity.FinanceRecord;
 import com.skillon.entity.WithdrawalApply;
 import com.skillon.mapper.WithdrawalApplyMapper;
+import com.skillon.service.FinanceService;
 import com.skillon.service.WithdrawalApplyService;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
 
@@ -16,11 +21,30 @@ import java.util.List;
 @Service
 public class WithdrawalApplyServiceImpl extends ServiceImpl<WithdrawalApplyMapper, WithdrawalApply> implements WithdrawalApplyService {
 
+    @Autowired
+    private FinanceService financeService;
+
     /**
      * 提交提现申请
      */
     @Override
+    @Transactional
     public void submitWithdrawalApply(WithdrawalApply withdrawalApply) {
+        // 检查余额是否足够
+        double balance = financeService.getMerchantBalance(withdrawalApply.getMerchantId());
+        double amount = withdrawalApply.getAmount().doubleValue();
+        if (balance < amount) {
+            throw new RuntimeException("余额不足");
+        }
+
+        // 检查是否有待处理的申请，避免重复提现
+        long pendingCount = count(new LambdaQueryWrapper<WithdrawalApply>()
+                .eq(WithdrawalApply::getMerchantId, withdrawalApply.getMerchantId())
+                .eq(WithdrawalApply::getStatus, 0)); // 0-待处理
+        if (pendingCount > 0) {
+            throw new RuntimeException("有待处理的提现申请，请等待审核后再提交");
+        }
+
         withdrawalApply.setStatus(0); // 0-待处理
         withdrawalApply.setCreateTime(LocalDateTime.now());
         save(withdrawalApply);
@@ -40,13 +64,27 @@ public class WithdrawalApplyServiceImpl extends ServiceImpl<WithdrawalApplyMappe
      * 处理提现申请
      */
     @Override
+    @Transactional
     public void processWithdrawalApply(Long id, Integer status, String processingNotes) {
         WithdrawalApply withdrawalApply = getById(id);
-        if (withdrawalApply != null) {
+        if (withdrawalApply != null && withdrawalApply.getStatus() == 0) { // 只有待处理的可以审核
             withdrawalApply.setStatus(status);
             withdrawalApply.setProcessingNotes(processingNotes);
             withdrawalApply.setUpdateTime(LocalDateTime.now());
             updateById(withdrawalApply);
+
+            // 如果审核通过，创建财务记录
+            if (status == 2) { // 2-已完成
+                FinanceRecord record = new FinanceRecord();
+                record.setMerchantId(withdrawalApply.getMerchantId());
+                record.setType(2); // 2-提现
+                record.setAmount(withdrawalApply.getAmount());
+                record.setStatus(2); // 2-已完成
+                record.setRemark("提现申请 # " + id + "：" + (processingNotes != null ? processingNotes : "审核通过"));
+                record.setCreateTime(LocalDateTime.now());
+                record.setUpdateTime(LocalDateTime.now());
+                financeService.save(record);
+            }
         }
     }
 

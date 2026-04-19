@@ -10,11 +10,17 @@
           </el-button>
         </div>
       </template>
-      <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
+      <div class="grid grid-cols-1 md:grid-cols-5 gap-4 mb-6">
         <el-card class="bg-blue-50 border-none">
           <div class="text-center">
             <p class="text-gray-500">当前余额</p>
             <p class="text-2xl font-bold text-blue-600">¥{{ balance }}</p>
+          </div>
+        </el-card>
+        <el-card class="bg-orange-50 border-none">
+          <div class="text-center">
+            <p class="text-gray-500">冻结金额</p>
+            <p class="text-2xl font-bold text-orange-600">¥{{ stats.frozenAmount || 0 }}</p>
           </div>
         </el-card>
         <el-card class="bg-green-50 border-none">

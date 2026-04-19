@@ -32,7 +32,7 @@
           <template #title>投诉管理</template>
         </el-menu-item>
         <el-menu-item index="/merchant/chat">
-          <el-icon><Message /></el-icon>
+          <el-icon><MessageIcon /></el-icon>
           <template #title>消息</template>
         </el-menu-item>
         <el-menu-item index="/merchant/finance-manage">
@@ -142,7 +142,7 @@ import {
   Ticket,
   Star,
   Warning,
-  Message,
+  Message as MessageIcon,
   Money,
   Setting,
   Present,

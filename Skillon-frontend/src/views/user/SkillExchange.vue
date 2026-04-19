@@ -182,7 +182,7 @@ const error = ref('')
 const loadCategories = async () => {
   try {
     let response = await categoryApi.getAllCategories() as any
-    console.log('分类原始响应:', response)
+
     
     // 处理响应数据
     if (response.data) {
@@ -197,7 +197,7 @@ const loadCategories = async () => {
     } else if (response.data && Array.isArray(response.data)) {
       categoryList = response.data
     }
-    console.log('分类列表:', categoryList)
+
     
     // 保存所有分类（用于显示技能的分类）
     categories.value = categoryList
@@ -206,7 +206,7 @@ const loadCategories = async () => {
         id: cat.id,
         name: cat.name
       }))
-    console.log('所有分类列表:', categories.value)
+
     
     // 只保存一级分类（用于筛选下拉框显示）
     topLevelCategories.value = categoryList
@@ -216,9 +216,9 @@ const loadCategories = async () => {
         id: cat.id,
         name: cat.name
       }))
-    console.log('一级分类列表:', topLevelCategories.value)
+
   } catch (err) {
-    console.error('加载分类失败:', err)
+
   }
 }
 
@@ -235,9 +235,9 @@ const loadSkills = async () => {
     if (searchQuery.value) params.keyword = searchQuery.value
     if (selectedCategory.value !== null) params.categoryId = selectedCategory.value
     
-    console.log('请求参数:', params)
+
     let response = await skillExchangeApi.getSkillExchanges(params) as any
-    console.log('响应数据:', response)
+
     
     // 处理完整的Axios响应对象
     if (response.data) {
@@ -247,10 +247,10 @@ const loadSkills = async () => {
     // 转换后端返回的数据格式
     if (Array.isArray(response)) {
       // 后端返回的是直接的数组
-      console.log('处理技能列表 - response:', response)
+
       skills.value = response.map((skill: any, index: number) => {
-        console.log(`技能${index}原始数据:`, skill)
-        console.log(`技能${index}categoryId:`, skill.categoryId, '类型:', typeof skill.categoryId)
+
+
         return {
           id: String(skill.id || 0),
           title: skill.title || '未知技能',
@@ -268,10 +268,10 @@ const loadSkills = async () => {
       totalSkills.value = response.length
     } else if (response && response.records) {
       // 后端返回的是带有records和total属性的对象
-      console.log('处理技能列表 - response.records:', response.records)
+
       skills.value = response.records.map((skill: any, index: number) => {
-        console.log(`技能${index}原始数据:`, skill)
-        console.log(`技能${index}categoryId:`, skill.categoryId, '类型:', typeof skill.categoryId)
+
+
         return {
           id: String(skill.id || 0),
           title: skill.title || '未知技能',
@@ -289,10 +289,10 @@ const loadSkills = async () => {
       totalSkills.value = response.total || 0
     } else if (response && response.data && response.data.records) {
       // 后端返回的是带有data.records和data.total属性的对象
-      console.log('处理技能列表 - response.data.records:', response.data.records)
+
       skills.value = response.data.records.map((skill: any, index: number) => {
-        console.log(`技能${index}原始数据:`, skill)
-        console.log(`技能${index}categoryId:`, skill.categoryId, '类型:', typeof skill.categoryId)
+
+
         return {
           id: String(skill.id || 0),
           title: skill.title || '未知技能',
@@ -322,7 +322,7 @@ const loadSkills = async () => {
         // 并行获取用户信息
         const userPromises = userIds.map(userId => {
           return userApi.getUserById(userId).catch(err => {
-            console.error(`获取用户信息失败 (${userId}):`, err)
+  
             return null
           })
         })
@@ -351,13 +351,13 @@ const loadSkills = async () => {
           }
         })
       } catch (err) {
-        console.error('获取用户信息失败:', err)
+    
         // 不影响技能列表的显示
       }
     }
   } catch (err) {
     error.value = '数据加载失败，请稍后重试'
-    console.error('数据加载失败:', err)
+
     ElMessage.error('数据加载失败，请稍后重试')
   } finally {
     loading.value = false
@@ -366,9 +366,9 @@ const loadSkills = async () => {
 
 // 根据分类ID获取分类名称
 const getCategoryName = (categoryId: number | string | null | undefined): string => {
-  console.log('=== 查找分类 ===')
-  console.log('输入的 categoryId:', categoryId, '类型:', typeof categoryId)
-  console.log('所有可用分类:', categories.value)
+
+
+
   
   if (categoryId == null) return '其他'
   
@@ -376,30 +376,29 @@ const getCategoryName = (categoryId: number | string | null | undefined): string
   const id = Number(categoryId)
   const idStr = String(categoryId)
   
-  console.log('尝试匹配 - 数字ID:', id, '字符串ID:', idStr)
+
   
   // 1. 数字匹配
   let category = categories.value.find(cat => cat.id === id)
   if (category) {
-    console.log('✅ 通过数字ID找到:', category)
+  
     return category.name
   }
   
   // 2. 字符串匹配
   category = categories.value.find(cat => String(cat.id) === idStr)
   if (category) {
-    console.log('✅ 通过字符串ID找到:', category)
+  
     return category.name
   }
   
   // 3. 宽松匹配（兼容不同类型）
   category = categories.value.find(cat => cat.id == categoryId) // == 而不是 ===
   if (category) {
-    console.log('✅ 通过宽松匹配找到:', category)
+  
     return category.name
   }
   
-  console.log('❌ 未找到匹配的分类，返回「其他」')
   return '其他'
 }
 
@@ -458,7 +457,7 @@ const viewSkillDetail = (id: number | string) => {
 // 联系用户
 const contactUser = (userId: number) => {
   // 这里可以实现联系用户的逻辑
-  console.log('联系用户:', userId)
+
   ElMessage.success('已发送联系请求')
 }
 
@@ -478,7 +477,7 @@ const deleteSkill = (id: string | number) => {
       })
       .catch(err => {
         ElMessage.error('技能删除失败，请稍后重试')
-        console.error('删除技能失败:', err)
+  
       })
   }
 }

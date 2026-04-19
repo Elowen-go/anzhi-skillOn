@@ -264,7 +264,7 @@ const initializeMerchantId = async () => {
   try {
     // 根据用户ID获取商家信息
     const response = await merchantApi.getMerchantByUserId(Number(userId)) as any;
-    console.log('商家信息响应:', response);
+;
     
     let merchantData = response.data;
     if (merchantData?.data) {
@@ -273,14 +273,14 @@ const initializeMerchantId = async () => {
     
     if (merchantData && merchantData.id) {
       currentMerchantId.value = merchantData.id;
-      console.log('成功获取商家ID:', merchantData.id);
+;
       return merchantData.id;
     }
     
     ElMessage.error('该用户没有关联的商家信息，请使用商家账号登录');
     return null;
   } catch (error) {
-    console.error('获取商家信息失败:', error);
+;
     ElMessage.error('获取商家信息失败，请检查是否已登录商家账号');
     return null;
   }
@@ -292,7 +292,7 @@ const loadCoupons = async () => {
     if (!merchantId) return;
     
     const response = await marketingApi.coupon.getCouponsByMerchantId(merchantId);
-    console.log('优惠券列表响应:', response);
+;
     
     let data = response.data;
     if (data?.data) {
@@ -300,7 +300,7 @@ const loadCoupons = async () => {
     }
     coupons.value = data || [];
   } catch (error: any) {
-    console.error('获取优惠券列表失败:', error);
+;
     ElMessage.error(error?.message || '获取优惠券列表失败');
   }
 };
@@ -311,7 +311,7 @@ const loadPromotions = async () => {
     if (!merchantId) return;
     
     const response = await marketingApi.promotion.getPromotionsByMerchantId(merchantId);
-    console.log('促销活动列表响应:', response);
+;
     
     let data = response.data;
     if (data?.data) {
@@ -319,7 +319,7 @@ const loadPromotions = async () => {
     }
     promotions.value = data || [];
   } catch (error: any) {
-    console.error('获取促销活动列表失败:', error);
+;
     ElMessage.error(error?.message || '获取促销活动列表失败');
   }
 };
@@ -330,7 +330,7 @@ const loadServices = async () => {
     if (!merchantId) return;
     
     const response = await serviceApi.getServicesByMerchantId(merchantId);
-    console.log('服务列表响应:', response);
+;
     
     let data = response.data;
     if (data?.data) {
@@ -338,7 +338,7 @@ const loadServices = async () => {
     }
     services.value = data || [];
   } catch (error: any) {
-    console.error('获取服务列表失败:', error);
+;
     ElMessage.error(error?.message || '获取服务列表失败');
   }
 };
@@ -376,7 +376,7 @@ const submitCoupon = async () => {
       return;
     }
     
-    console.log('提交的优惠券数据:', couponForm);
+;
     
     let response;
     if (couponForm.id) {
@@ -387,7 +387,7 @@ const submitCoupon = async () => {
       response = await marketingApi.coupon.createCoupon(couponForm);
     }
     
-    console.log('优惠券操作响应:', response);
+;
     
     if (response.code === 200 || response.data?.success) {
       ElMessage.success(couponForm.id ? '更新成功' : '创建成功');
@@ -397,7 +397,7 @@ const submitCoupon = async () => {
       ElMessage.error(response.message || '操作失败');
     }
   } catch (error: any) {
-    console.error('优惠券操作失败:', error);
+;
     ElMessage.error(error?.message || '操作失败，请稍后重试');
   }
 };
@@ -412,7 +412,7 @@ const handleDeleteCoupon = async (couponId: number) => {
       ElMessage.error(response.message || '删除失败');
     }
   } catch (error: any) {
-    console.error('删除优惠券失败:', error);
+;
     ElMessage.error(error?.message || '删除失败，请稍后重试');
   }
 };
@@ -444,7 +444,7 @@ const handleEditPromotion = async (promotion: any) => {
     const response = await marketingApi.promotion.getServiceIdsByPromotionId(promotion.id);
     selectedServiceIds.value = response.data.data;
   } catch (error) {
-    console.error('获取关联服务失败:', error);
+;
   }
   
   promotionDialogVisible.value = true;
@@ -457,7 +457,7 @@ const submitPromotion = async () => {
       return;
     }
     
-    console.log('提交的促销活动数据:', promotionForm);
+;
     
     let response;
     if (promotionForm.id) {
@@ -468,7 +468,7 @@ const submitPromotion = async () => {
       response = await marketingApi.promotion.createPromotion(promotionForm, selectedServiceIds.value);
     }
     
-    console.log('促销活动操作响应:', response);
+;
     
     if (response.code === 200 || response.data?.success) {
       ElMessage.success(promotionForm.id ? '更新成功' : '创建成功');
@@ -478,7 +478,7 @@ const submitPromotion = async () => {
       ElMessage.error(response.message || '操作失败');
     }
   } catch (error: any) {
-    console.error('促销活动操作失败:', error);
+;
     ElMessage.error(error?.message || '操作失败，请稍后重试');
   }
 };
@@ -493,7 +493,7 @@ const handleDeletePromotion = async (promotionId: number) => {
       ElMessage.error(response.message || '删除失败');
     }
   } catch (error: any) {
-    console.error('删除促销活动失败:', error);
+;
     ElMessage.error(error?.message || '删除失败，请稍后重试');
   }
 };

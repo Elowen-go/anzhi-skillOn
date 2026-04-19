@@ -147,7 +147,6 @@ const loadMerchants = async () => {
       total.value = res.data.total || 0
     }
   } catch (error) {
-    console.error('加载商家列表失败:', error)
     ElMessage.error('加载商家列表失败')
   } finally {
     loading.value = false

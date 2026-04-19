@@ -54,7 +54,6 @@ public class JwtFilter extends OncePerRequestFilter {
                     }
                 } catch (Exception e) {
                     // 忽略无效的token，继续处理请求
-                    System.out.println("Invalid token: " + e.getMessage());
                 }
             }
         }

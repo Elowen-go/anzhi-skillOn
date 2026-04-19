@@ -290,7 +290,6 @@ const loadMerchantInfo = async () => {
     
     // 调用API获取商家信息
     const merchantData = await merchantApi.getMerchantById(Number(id)) as any
-    console.log('商家信息响应:', merchantData)
     
     if (merchantData?.data) {
       let actualMerchantData = merchantData.data
@@ -314,8 +313,8 @@ const loadMerchantInfo = async () => {
             businessHours = actualMerchantData.businessHours
           }
         } catch (e) {
-          console.error('解析营业时间失败:', e)
-        }
+          ElMessage.error('解析营业时间失败，请稍后重试')
+          }
       }
       
       merchant.value = {
@@ -334,7 +333,6 @@ const loadMerchantInfo = async () => {
     
     // 调用API获取商家服务列表
     const servicesData = await serviceApi.getServicesByMerchantId(Number(id)) as any
-    console.log('商家服务列表响应:', servicesData)
     
     if (servicesData?.data) {
       let actualServicesData = servicesData.data
@@ -379,7 +377,6 @@ const loadMerchantInfo = async () => {
       }
     }
   } catch (error) {
-    console.error('Failed to load merchant info:', error)
     ElMessage.error('加载商家信息失败')
   } finally {
     loading.value = false
@@ -391,7 +388,6 @@ const loadMerchantCoupons = async () => {
   try {
     const merchantId = route.params.id as string
     const response = await marketingApi.coupon.getAvailableCouponsByMerchantId(Number(merchantId)) as any
-    console.log('商家优惠券响应:', response)
     
     if (response?.data) {
       let actualData = response.data
@@ -431,13 +427,14 @@ const loadMerchantCoupons = async () => {
               hasClaimedCoupons.add(coupon.id)
             }
           } catch (error) {
-            console.error('检查优惠券领取状态失败:', error)
+            ElMessage.error('检查领取状态失败，请稍后重试')
           }
         }
       }
     }
   } catch (error) {
-    console.error('加载优惠券失败:', error)
+    ElMessage.error('加载优惠券失败，请稍后重试')
+    return
   }
 }
 
@@ -453,7 +450,6 @@ const handleClaimCoupon = async (couponId: number) => {
   claimingCouponId.value = couponId
   try {
     const response = await userCouponApi.claimCoupon(userId, couponId) as any
-    console.log('领取优惠券响应:', response)
     
     if (response?.data?.success) {
       ElMessage.success('优惠券领取成功')
@@ -462,7 +458,6 @@ const handleClaimCoupon = async (couponId: number) => {
       ElMessage.error(response?.data?.message || '领取失败')
     }
   } catch (error: any) {
-    console.error('领取优惠券失败:', error)
     ElMessage.error(error?.message || '领取失败，请稍后重试')
   } finally {
     claimingCouponId.value = null
@@ -520,7 +515,6 @@ const submitComplaint = async () => {
       ElMessage.error(response?.message || '投诉提交失败，请稍后重试')
     }
   } catch (error: any) {
-    console.error('提交投诉失败:', error)
     ElMessage.error(error?.message || '提交投诉失败，请稍后重试')
   } finally {
     complaintLoading.value = false

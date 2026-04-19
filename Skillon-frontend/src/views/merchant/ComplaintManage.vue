@@ -207,7 +207,6 @@ const loadComplaints = async () => {
       const merchantResponse = await merchantApi.getMerchantByUserId(parseInt(userId)) as any
       // 正确解析响应结构：response.data.data
       const merchant = merchantResponse.data?.data || merchantResponse.data || merchantResponse
-      console.log('获取到的商家信息:', merchant)
       if (merchant && merchant.id) {
         merchantId = merchant.id
       } else {
@@ -215,7 +214,6 @@ const loadComplaints = async () => {
         return
       }
     } catch (err) {
-      console.error('获取商家信息失败:', err)
       ElMessage.error('获取商家信息失败，请稍后重试')
       return
     }
@@ -228,7 +226,6 @@ const loadComplaints = async () => {
     })
     
     const complaintList = response.data?.data || response.data || response || []
-    console.log('获取到的投诉列表:', complaintList)
     
     // 转换数据结构，添加服务名称和客户名称
     const complaintsWithDetails = await Promise.all((Array.isArray(complaintList) ? complaintList : []).map(async (complaint: any) => {
@@ -258,7 +255,7 @@ const loadComplaints = async () => {
             }
           }
         } catch (err) {
-          console.error('获取服务信息失败:', err)
+          ElMessage.error('获取服务信息失败，请稍后重试')
           serviceName = '未知服务'
         }
       }
@@ -272,7 +269,8 @@ const loadComplaints = async () => {
             customerName = user.username
           }
         } catch (err) {
-          console.error('获取用户信息失败:', err)
+          ElMessage.error('获取用户信息失败，请稍后重试')
+          customerName = '未知用户'
         }
       }
       
@@ -313,7 +311,6 @@ const loadComplaints = async () => {
     complaints.value = complaintsWithDetails
     totalComplaints.value = complaintsWithDetails.length
   } catch (err) {
-    console.error('加载投诉失败:', err)
     ElMessage.error('加载投诉失败，请稍后重试')
   }
 }
@@ -373,7 +370,6 @@ const searchComplaints = () => {
 
 // 查看投诉详情
 const viewComplaintDetail = (id: number) => {
-  console.log('查看投诉详情:', id)
   // 找到对应的投诉数据
   const complaint = complaints.value.find(item => item.id === id)
   if (complaint) {
@@ -413,6 +409,7 @@ const processComplaint = async (id: number) => {
     }
   }).catch(() => {
     // 取消操作
+    ElMessage.info('已取消处理')
   })
 }
 
@@ -436,11 +433,11 @@ const completeComplaint = async (id: number) => {
       // 重新加载投诉列表
       loadComplaints()
     } catch (err: any) {
-      console.error('处理投诉失败:', err)
       ElMessage.error(err?.message || '处理投诉失败，请稍后重试')
     }
   }).catch(() => {
     // 取消操作
+    ElMessage.info('已取消处理')
   })
 }
 

@@ -150,11 +150,9 @@ const loadMerchantNames = async () => {
       merchantNames.value.set(merchant.id, merchant.merchantName || merchant.name || '未知商家')
     })
   } catch (err) {
-    console.error('加载商家名称失败:', err)
-    // 加载失败时使用模拟数据
-    merchantNames.value.set(1, '编程学院')
-    merchantNames.value.set(2, '设计工作室')
-    merchantNames.value.set(3, '语言培训中心')
+    ElMessage.error('加载商家名称失败，请稍后重试')
+  } finally {
+    loading.value = false
   }
 }
 
@@ -206,8 +204,7 @@ const loadServices = async () => {
     
     total.value = serviceList.value.length
   } catch (err) {
-    error.value = '数据加载失败，请稍后重试'
-    console.error('数据加载失败:', err)
+    ElMessage.error('数据加载失败，请稍后重试')
   } finally {
     loading.value = false
   }
@@ -230,7 +227,6 @@ const resetForm = () => {
 
 // 新增
 const handleAdd = () => {
-  console.log('新增服务')
   isEditMode.value = false
   currentServiceId.value = undefined
   serviceDialogVisible.value = true
@@ -238,7 +234,6 @@ const handleAdd = () => {
 
 // 编辑
 const handleEdit = (row: any) => {
-  console.log('编辑服务:', row)
   isEditMode.value = true
   currentServiceId.value = row.id
   serviceDialogVisible.value = true
@@ -257,16 +252,15 @@ const handleDelete = async (id: number) => {
       loadServices()
     } catch (err) {
       ElMessage.error('删除失败，请稍后重试')
-      console.error('删除服务失败:', err)
     }
   }).catch(() => {
     // 取消删除
+    ElMessage.info('已取消删除')
   })
 }
 
 // 查看
 const handleView = (row: any) => {
-  console.log('查看服务:', row)
   isEditMode.value = false
   currentServiceId.value = row.id
   serviceDialogVisible.value = true
@@ -279,7 +273,6 @@ const handleStatusChange = async (row: any) => {
     ElMessage.success(row.status ? '上架成功' : '下架成功')
   } catch (err) {
     ElMessage.error('操作失败，请稍后重试')
-    console.error('切换服务状态失败:', err)
     // 恢复原来的状态
     row.status = !row.status
   }
@@ -300,7 +293,6 @@ const handleCurrentChange = (current: number) => {
 onMounted(async () => {
   await loadMerchantNames()
   loadServices()
-  console.log('ServiceManage loaded')
 })
 </script>
 

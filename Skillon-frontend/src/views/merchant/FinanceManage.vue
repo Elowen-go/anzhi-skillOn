@@ -266,7 +266,6 @@ const getMerchantBalance = async () => {
     balance.value = response.data || 0;
   } catch (error) {
     ElMessage.error('获取余额失败');
-    console.error('获取余额失败:', error);
   }
 };
 
@@ -301,7 +300,6 @@ const getFinanceStats = async () => {
     stats.value = response.data || {};
   } catch (error) {
     ElMessage.error('获取财务统计失败');
-    console.error('获取财务统计失败:', error);
   }
 };
 
@@ -319,7 +317,6 @@ const getFinanceRecords = async () => {
     total.value = response.data?.length || 0;
   } catch (error) {
     ElMessage.error('获取财务记录失败');
-    console.error('获取财务记录失败:', error);
   }
 };
 
@@ -339,7 +336,7 @@ const loadWithdrawalAccounts = async () => {
     const response = await withdrawalAccountApi.getWithdrawalAccounts() as any;
     withdrawalAccounts.value = response.data || [];
   } catch (error) {
-    console.error('加载提现账户失败:', error);
+    ElMessage.error('加载提现账户失败，请稍后重试');
   }
 };
 
@@ -415,8 +412,7 @@ const submitWithdrawal = async () => {
     getMerchantBalance();
     getFinanceRecords();
   } catch (error) {
-    ElMessage.error('提现申请失败');
-    console.error('提现申请失败:', error);
+    ElMessage.error('提现申请失败，请稍后重试');
   }
 };
 

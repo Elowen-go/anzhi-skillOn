@@ -197,14 +197,12 @@ const filteredEvaluations = computed(() => {
 // 搜索评价
 const searchEvaluations = () => {
   // 这里可以实现搜索评价的逻辑
-  console.log('搜索评价')
   ElMessage.success('搜索功能开发中')
 }
 
 // 查看评价详情
 const viewEvaluationDetail = (id: string) => {
   // 这里可以实现查看评价详情的逻辑
-  console.log('查看评价详情:', id)
   ElMessage.success('查看评价详情功能开发中')
 }
 

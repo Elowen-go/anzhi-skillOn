@@ -240,7 +240,6 @@ const loadServiceDetail = async () => {
     }
     
     const serviceData = await serviceApi.getServiceDetail(serviceId) as any
-    console.log('服务详情响应:', serviceData)
     
     if (!serviceData || !serviceData.data) {
       ElMessage.error('服务不存在或已被删除')
@@ -260,7 +259,6 @@ const loadServiceDetail = async () => {
       merchantId: actualServiceData.merchantId || 1
     }
   } catch (error) {
-    console.error('加载服务详情失败:', error)
     ElMessage.error('加载服务详情失败')
   }
 }
@@ -275,7 +273,6 @@ const loadAvailableCoupons = async () => {
   loadingCoupons.value = true
   try {
     const response = await userCouponApi.getUserCoupons(userId) as any
-    console.log('用户优惠券响应:', response)
     
     if (response?.data) {
       let actualData = response.data.data || response.data
@@ -296,11 +293,9 @@ const loadAvailableCoupons = async () => {
           return uc.coupon.merchantId === service.value.merchantId
         })
         
-        console.log('可用优惠券:', availableCoupons.value)
       }
     }
   } catch (error) {
-    console.error('加载优惠券失败:', error)
   } finally {
     loadingCoupons.value = false
   }
@@ -317,7 +312,6 @@ const loadCouponDetail = async (userCoupon: any) => {
     
     // 获取优惠券详情
     const response = await marketingApi.coupon.getCouponDetail(userCoupon.couponId) as any
-    console.log('优惠券详情响应:', response)
     
     if (response?.data) {
       let couponData = response.data.data || response.data
@@ -331,7 +325,6 @@ const loadCouponDetail = async (userCoupon: any) => {
             couponData.merchantName = merchantData.merchantName || merchantData.name || '未知商家'
           }
         } catch (err) {
-          console.error('获取商家信息失败:', err)
         }
       }
       
@@ -340,7 +333,6 @@ const loadCouponDetail = async (userCoupon: any) => {
       userCoupon.coupon = couponData
     }
   } catch (error) {
-    console.error('加载优惠券详情失败:', error)
   }
 }
 
@@ -413,7 +405,6 @@ const handleSubmit = async () => {
     }
     
     const order = await orderApi.createOrder(orderData) as any
-    console.log('订单创建响应:', order)
     
     let orderId = null
     if (order && order.data) {
@@ -429,9 +420,7 @@ const handleSubmit = async () => {
       if (selectedCoupon.value) {
         try {
           await userCouponApi.useCoupon(selectedCoupon.value.id, orderId)
-          console.log('优惠券使用成功')
         } catch (error) {
-          console.error('优惠券使用失败:', error)
         }
       }
       
@@ -442,7 +431,6 @@ const handleSubmit = async () => {
       ElMessage.error('订单创建失败')
     }
   } catch (error) {
-    console.error('创建订单失败:', error)
     ElMessage.error('创建订单失败，请稍后重试')
   } finally {
     loading.value = false

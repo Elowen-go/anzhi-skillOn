@@ -158,7 +158,7 @@ const loadEvaluations = async () => {
       const merchantResponse = await merchantApi.getMerchantByUserId(parseInt(userId)) as any
       // 正确解析响应结构：response.data.data
       const merchant = merchantResponse.data?.data || merchantResponse.data || merchantResponse
-      console.log('获取到的商家信息:', merchant)
+
       if (merchant && merchant.id) {
         merchantId = merchant.id
       } else {
@@ -166,7 +166,6 @@ const loadEvaluations = async () => {
         return
       }
     } catch (err) {
-      console.error('获取商家信息失败:', err)
       ElMessage.error('获取商家信息失败，请稍后重试')
       return
     }
@@ -175,7 +174,7 @@ const loadEvaluations = async () => {
     const response = await evaluationApi.getMerchantEvaluations(merchantId.toString())
     
     const evaluationList = response.data?.data || response.data || response || []
-    console.log('获取到的评价列表:', evaluationList)
+
     
     // 转换数据结构，添加服务名称和客户名称
     const evaluationsWithDetails = await Promise.all(evaluationList.map(async (evaluation: any) => {
@@ -190,7 +189,7 @@ const loadEvaluations = async () => {
           serviceName = service.title
         }
       } catch (err) {
-        console.error('获取服务信息失败:', err)
+        ElMessage.error('获取服务信息失败，请稍后重试')
       }
       
       // 获取客户名称
@@ -201,7 +200,7 @@ const loadEvaluations = async () => {
           customerName = user.username
         }
       } catch (err) {
-        console.error('获取用户信息失败:', err)
+        ElMessage.error('获取用户信息失败，请稍后重试')
       }
       
       return {
@@ -222,7 +221,6 @@ const loadEvaluations = async () => {
     evaluations.value = evaluationsWithDetails
     totalEvaluations.value = evaluationsWithDetails.length
   } catch (err) {
-    console.error('加载评价失败:', err)
     ElMessage.error('加载评价失败，请稍后重试')
   }
 }
@@ -260,7 +258,6 @@ const submitReply = async () => {
       ElMessage.error('回复失败，请稍后重试')
     }
   } catch (err) {
-    console.error('回复评价失败:', err)
     ElMessage.error('回复评价失败，请稍后重试')
   }
 }

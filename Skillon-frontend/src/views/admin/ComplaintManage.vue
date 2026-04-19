@@ -234,7 +234,6 @@ const loadComplaints = async () => {
     complaintList.value = complaints
     total.value = response.data?.total || complaints.length
   } catch (error) {
-    console.error('加载投诉列表失败:', error)
     ElMessage.error('加载投诉列表失败')
   } finally {
     loading.value = false
@@ -338,7 +337,6 @@ const submitProcess = async () => {
     processDialogVisible.value = false
     loadComplaints()
   } catch (error) {
-    console.error('处理投诉失败:', error)
     ElMessage.error('处理投诉失败')
   } finally {
     submitting.value = false

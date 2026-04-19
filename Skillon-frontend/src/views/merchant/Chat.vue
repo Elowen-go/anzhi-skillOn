@@ -193,7 +193,6 @@ const getConversations = async (userId: string) => {
       }))
     }
   } catch (err) {
-    console.error('获取会话列表失败:', err)
     ElMessage.error('获取会话列表失败')
   }
 }
@@ -226,7 +225,6 @@ const createOrGetConversation = async (currentUserId: string, targetUserId: stri
       await getConversations(currentUserId)
     }
   } catch (err) {
-    console.error('创建会话失败:', err)
     ElMessage.error('创建会话失败')
   }
 }
@@ -257,7 +255,7 @@ const selectConversation = async (conversation: any) => {
       // 重新获取会话列表，更新未读消息数
       await getConversations(currentUserId)
     } catch (err) {
-      console.error('标记消息已读失败:', err)
+      ElMessage.error('标记消息已读失败')
     }
   }
 }
@@ -284,7 +282,6 @@ const getMessages = async (id: string) => {
       scrollToBottom()
     }
   } catch (err) {
-    console.error('获取消息失败:', err)
     ElMessage.error('获取消息失败')
   }
 }
@@ -337,7 +334,6 @@ const sendMessage = async () => {
       await getConversations(currentUserId)
     }
   } catch (err) {
-    console.error('发送消息失败:', err)
     ElMessage.error('发送消息失败')
   }
 }
@@ -398,7 +394,6 @@ const handleImageUpload = async (file: any) => {
       await getConversations(currentUserId)
     }
   } catch (err) {
-    console.error('发送图片失败:', err)
     ElMessage.error('发送图片失败')
   }
 }

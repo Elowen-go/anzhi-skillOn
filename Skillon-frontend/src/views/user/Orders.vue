@@ -189,8 +189,6 @@ const loadOrders = async () => {
   loading.value = true
   try {
     const status = activeTab.value === 'all' ? undefined : Number(activeTab.value)
-    console.log('加载订单列表，userId:', userStore.userId, 'status:', status)
-    
     const response = await orderApi.getOrders({
       userId: userStore.userId,
       status,
@@ -198,13 +196,7 @@ const loadOrders = async () => {
       size: pageSize.value
     }) as any
     
-    console.log('订单列表API响应:', response)
     const orders = response.data?.data || response.data || response || []
-    console.log('解析后的订单列表:', orders)
-    orders.forEach((order: any, index: number) => {
-      console.log(`订单${index + 1}: ID=${order.id}, 状态=${order.status}, 状态文本=${getStatusText(order.status)}, isEvaluated=${order.isEvaluated}`)
-      console.log(`订单${index + 1}完整数据:`, order)
-    })
     
     // 先处理订单基本信息
     orderList.value = orders.map((order: any) => ({
@@ -229,16 +221,13 @@ const loadOrders = async () => {
             }
           }
         } catch (error) {
-          console.error(`获取服务详情失败，serviceId: ${order.serviceId}`, error)
         }
       }
     }
     
-    console.log('处理后的订单列表:', orderList.value)
     total.value = orders.length
   } catch (err) {
     error.value = '数据加载失败，请稍后重试'
-    console.error('数据加载失败:', err)
   } finally {
     loading.value = false
   }
@@ -375,7 +364,6 @@ const updateCountdowns = () => {
 
 // 标签点击
 const handleTabClick = (tab: any) => {
-  console.log('标签点击:', tab.props.name)
   activeTab.value = tab.props.name
   currentPage.value = 1
   loadOrders()
@@ -383,7 +371,6 @@ const handleTabClick = (tab: any) => {
 
 // 支付
 const handlePay = (orderId: string) => {
-  console.log('支付:', orderId)
   // 跳转到支付页面
   router.push(`/user/payment?orderId=${orderId}`)
 }
@@ -401,7 +388,6 @@ const handleCancel = async (orderId: string) => {
       loadOrders()
     } catch (err) {
       ElMessage.error('取消失败，请稍后重试')
-      console.error('取消订单失败:', err)
     }
   }).catch(() => {
     // 取消操作
@@ -410,7 +396,6 @@ const handleCancel = async (orderId: string) => {
 
 // 评价
 const handleEvaluate = (orderId: string) => {
-  console.log('评价:', orderId)
   const order = orderList.value.find(o => o.id === orderId)
   if (order) {
     currentEvaluateOrder.value = order
@@ -449,7 +434,6 @@ const handleSubmitEvaluate = async () => {
     loadOrders()
   } catch (err) {
     ElMessage.error('评价失败，请稍后重试')
-    console.error('提交评价失败:', err)
   }
 }
 
@@ -458,8 +442,6 @@ const handleConfirmComplete = async (orderId: string) => {
   try {
     // 先找到这个订单，显示它的当前状态
     const order = orderList.value.find(o => o.id === orderId)
-    console.log('要确认完成的订单:', order)
-    console.log('订单当前状态:', order?.status, '状态文本:', order?.status !== undefined ? getStatusText(order.status) : '未知')
     
     await ElMessageBox.confirm('确定要确认完成这个订单吗？', '提示', {
       confirmButtonText: '确定',
@@ -467,21 +449,16 @@ const handleConfirmComplete = async (orderId: string) => {
       type: 'success'
     })
     
-    console.log('开始确认完成订单，orderId:', orderId, '类型:', typeof orderId)
     const response = await orderApi.completeOrder(orderId)
-    console.log('完成订单API响应:', response)
     
     if (response.data === true) {
       ElMessage.success('订单已完成！')
-      console.log('重新加载订单列表')
       await loadOrders()
     } else {
       ElMessage.error('订单状态不满足完成条件，请联系商家或管理员')
-      console.warn('后端返回false，订单状态可能不满足条件')
     }
   } catch (err: any) {
     if (err !== 'cancel') {
-      console.error('确认订单完成失败:', err)
       ElMessage.error(err.message || '操作失败，请稍后重试')
     }
   }
@@ -489,14 +466,12 @@ const handleConfirmComplete = async (orderId: string) => {
 
 // 联系商家
 const handleContact = (orderId: string) => {
-  console.log('联系商家:', orderId)
   // 跳转到聊天页面
   router.push(`/user/chat?orderId=${orderId}`)
 }
 
 // 查看详情
 const handleView = (orderId: string) => {
-  console.log('查看详情:', orderId)
   // 跳转到订单详情页面
   router.push(`/user/order/${orderId}`)
 }

@@ -265,7 +265,7 @@ const categories = ref<Array<{ id: number; name: string }>>([])
 const loadCategories = async () => {
   try {
     let response = await categoryApi.getAllCategories() as any
-    console.log('详情页分类原始响应:', response)
+
     
     // 处理响应数据
     if (response.data) {
@@ -280,7 +280,7 @@ const loadCategories = async () => {
     } else if (response.data && Array.isArray(response.data)) {
       categoryList = response.data
     }
-    console.log('详情页分类列表:', categoryList)
+
     
     // 保存所有分类（用于显示技能的分类）
     categories.value = categoryList
@@ -289,9 +289,9 @@ const loadCategories = async () => {
         id: cat.id,
         name: cat.name
       }))
-    console.log('详情页所有分类列表:', categories.value)
+
   } catch (err) {
-    console.error('加载分类失败:', err)
+
   }
 }
 
@@ -379,28 +379,28 @@ const loadSkillDetail = async () => {
   
   loading.value = true
   try {
-    console.log('技能ID:', id)
-    console.log('技能ID类型:', typeof id)
+
+
     
     // 直接使用字符串id调用API
     let response = await skillExchangeApi.getSkillExchangeDetail(id) as any
-    console.log('技能详情响应:', response)
+
     
     // 处理完整的Axios响应对象
     if (response.data) {
       response = response.data
-      console.log('处理后的响应数据:', response)
+
       
       // 检查是否需要进一步获取data字段
       if (response.data) {
         response = response.data
-        console.log('进一步处理后的响应数据:', response)
+
       }
     }
     
     // 转换后端返回的数据格式
-    console.log('=== 处理技能详情数据 ===')
-    console.log('原始 skill.categoryId:', response.categoryId, '类型:', typeof response.categoryId)
+
+
     skill.value = {
       id: String(response.id || 0),
       title: response.title || '未知技能',
@@ -427,7 +427,7 @@ const loadSkillDetail = async () => {
     if (response.userId) {
       try {
         const userResponse = await userApi.getUserById(response.userId) as any
-        console.log('用户信息响应:', userResponse)
+    
         
         // 处理完整的Axios响应对象
         let userData = userResponse.data ? userResponse.data : userResponse
@@ -447,12 +447,12 @@ const loadSkillDetail = async () => {
           skill.value.userLevel = `Lv.${Math.floor(userData.creditScore / 100) + 1}`
         }
       } catch (err) {
-        console.error('获取用户信息失败:', err)
+    
         // 不影响技能详情的显示
       }
     }
     
-    console.log('技能数据:', skill.value)
+
     
     // 检查用户是否已经申请过该技能交换
     if (currentUserId.value) {
@@ -467,17 +467,17 @@ const loadSkillDetail = async () => {
             String(app.skillExchangeId) === String(skill.value.id)
           )
           hasApplied.value = hasApplication
-          console.log('是否已申请:', hasApplied.value)
+      
           
           // 检查是否有已接受的申请
           const hasAcceptedApp = myApplications.some((app: any) => 
             String(app.skillExchangeId) === String(skill.value.id) && app.status === 1
           )
           hasAcceptedApplication.value = hasAcceptedApp
-          console.log('是否有已接受的申请:', hasAcceptedApplication.value)
+      
         }
       } catch (err) {
-        console.error('检查申请状态失败:', err)
+    
         // 不影响技能详情的显示
       }
     }
@@ -493,10 +493,10 @@ const loadSkillDetail = async () => {
           // 检查是否有已接受的申请
           const hasAcceptedApp = applications.some((app: any) => app.status === 1)
           hasAcceptedApplication.value = hasAcceptedApp
-          console.log('技能发布者-是否有已接受的申请:', hasAcceptedApplication.value)
+      
         }
       } catch (err) {
-        console.error('获取技能交换申请失败:', err)
+    
         // 不影响技能详情的显示
       }
     }
@@ -514,15 +514,15 @@ const loadSkillDetail = async () => {
         } else {
           hasEvaluated.value = false
         }
-        console.log('是否已评价:', hasEvaluated.value)
+    
       } catch (err) {
-        console.error('检查评价状态失败:', err)
+    
         // 不影响技能详情的显示
         hasEvaluated.value = false
       }
     }
   } catch (err) {
-    console.error('获取技能详情失败:', err)
+
     ElMessage.error('获取技能详情失败，请稍后重试')
   } finally {
     loading.value = false
@@ -533,7 +533,7 @@ const loadSkillDetail = async () => {
 const loadRelatedSkills = async () => {
   try {
     let response = await skillExchangeApi.getSkillExchanges({ size: 3 }) as any
-    console.log('相关技能响应:', response)
+
     
     // 处理完整的Axios响应对象
     if (response.data) {
@@ -563,7 +563,7 @@ const loadRelatedSkills = async () => {
       }))
     }
   } catch (err) {
-    console.error('获取相关技能失败:', err)
+
   }
 }
 
@@ -590,7 +590,7 @@ const contactUser = async () => {
     // 跳转到聊天页面
     router.push(`/user/chat?userId=${skill.value.userId}`)
   } catch (err) {
-    console.error('联系用户失败:', err)
+
     ElMessage.error('联系用户失败')
   }
 }
@@ -610,7 +610,7 @@ const deleteSkill = () => {
       })
       .catch(err => {
         ElMessage.error('技能删除失败，请稍后重试')
-        console.error('删除技能失败:', err)
+    
       })
   }
 }
@@ -625,7 +625,7 @@ const submitApplication = async () => {
     // 清空表单
     applyForm.value.description = ''
   } catch (err: any) {
-    console.error('申请交换失败:', err)
+
     if (err.message === '用户未登录') {
       ElMessage.error('请先登录后再申请交换')
       router.push('/login')
@@ -638,16 +638,16 @@ const submitApplication = async () => {
 // 完成技能交换
 const completeSkillExchange = async () => {
   try {
-    console.log('开始完成技能交换，技能ID:', skill.value.id)
+
     const response = await skillExchangeApi.completeSkillExchange(skill.value.id)
-    console.log('完成技能交换响应:', response)
+
     ElMessage.success('已确认完成技能交换')
     // 刷新页面或更新状态
     loadSkillDetail()
   } catch (err: any) {
-    console.error('完成技能交换失败:', err)
-    console.error('错误信息:', err.message)
-    console.error('错误响应:', err.response)
+
+
+
     if (err.message === '用户未登录') {
       ElMessage.error('请先登录后再完成技能交换')
       router.push('/login')
@@ -698,7 +698,7 @@ const submitEvaluation = async () => {
       comment: ''
     }
   } catch (err: any) {
-    console.error('提交评价失败:', err)
+
     if (err.message === '用户未登录') {
       ElMessage.error('请先登录后再评价')
       router.push('/login')
@@ -710,9 +710,9 @@ const submitEvaluation = async () => {
 
 // 根据分类ID获取分类名称
 const getCategoryName = (categoryId: number | string | null | undefined): string => {
-  console.log('=== 详情页查找分类 ===')
-  console.log('输入的 categoryId:', categoryId, '类型:', typeof categoryId)
-  console.log('所有可用分类:', categories.value)
+
+
+
   
   if (categoryId == null) return '其他'
   
@@ -720,30 +720,30 @@ const getCategoryName = (categoryId: number | string | null | undefined): string
   const id = Number(categoryId)
   const idStr = String(categoryId)
   
-  console.log('尝试匹配 - 数字ID:', id, '字符串ID:', idStr)
+
   
   // 1. 数字匹配
   let category = categories.value.find(cat => cat.id === id)
   if (category) {
-    console.log('✅ 通过数字ID找到:', category)
+  
     return category.name
   }
   
   // 2. 字符串匹配
   category = categories.value.find(cat => String(cat.id) === idStr)
   if (category) {
-    console.log('✅ 通过字符串ID找到:', category)
+  
     return category.name
   }
   
   // 3. 宽松匹配（兼容不同类型）
   category = categories.value.find(cat => cat.id == categoryId) // == 而不是 ===
   if (category) {
-    console.log('✅ 通过宽松匹配找到:', category)
+  
     return category.name
   }
   
-  console.log('❌ 未找到匹配的分类，返回「其他」')
+
   return '其他'
 }
 

@@ -199,15 +199,12 @@ const loadServiceDetail = async () => {
   try {
     loading.value = true
     const id = route.params.id as string
-    console.log('Loading service detail for ID:', id)
     
     // 调用API获取服务详情
     const serviceData = await serviceApi.getServiceDetail(id) as any
-    console.log('服务详情响应:', serviceData)
     
     // 检查serviceData和serviceData.data是否存在
     if (!serviceData || !serviceData.data) {
-      console.error('Service data is null or undefined')
       ElMessage.error('服务不存在或已被删除')
       return
     }
@@ -252,7 +249,6 @@ const loadServiceDetail = async () => {
     try {
       if (actualServiceData.merchantId) {
         const merchantData = await merchantApi.getMerchantById(Number(actualServiceData.merchantId)) as any
-        console.log('商家信息响应:', merchantData)
         
         let actualMerchantData = merchantData.data
         if (actualMerchantData?.data) {
@@ -272,10 +268,7 @@ const loadServiceDetail = async () => {
         }
       }
     } catch (merchantError) {
-      console.error('Failed to load merchant info:', merchantError)
     }
-    
-    console.log('Service detail loaded:', service.value)
 
     // 检查服务是否已被收藏
     await checkCollectionStatus()
@@ -284,7 +277,6 @@ const loadServiceDetail = async () => {
     if (service.value.id) {
       try {
         const evaluationData = await evaluationApi.getServiceEvaluations(service.value.id) as any
-        console.log('服务评价响应:', evaluationData)
 
         if (evaluationData && evaluationData.data) {
           const actualData = evaluationData.data.data || evaluationData.data
@@ -310,11 +302,9 @@ const loadServiceDetail = async () => {
           }
         }
       } catch (evalError) {
-        console.error('Failed to load service evaluations:', evalError)
       }
     }
   } catch (error) {
-    console.error('Failed to load service detail:', error)
     ElMessage.error('加载服务详情失败')
   } finally {
     loading.value = false
@@ -327,11 +317,9 @@ const checkCollectionStatus = async () => {
   if (userId && service.value.id) {
     try {
       const isCollectedStatus = await collectionApi.checkCollection(userId, service.value.id)
-      console.log('Collection status:', isCollectedStatus)
       // 确保isCollectedStatus是布尔值，正确处理后端返回的数据结构
       isCollected.value = Boolean(isCollectedStatus?.data?.data)
     } catch (error) {
-      console.error('Failed to check collection status:', error)
       // 出错时默认设为未收藏
       isCollected.value = false
     }
@@ -343,7 +331,6 @@ const checkCollectionStatus = async () => {
 
 // 立即购买
 const handleBuy = () => {
-  console.log('立即购买:', service.value.id)
   // 跳转到订单创建页面
   router.push(`/user/order/create?serviceId=${service.value.id}`)
 }
@@ -367,7 +354,6 @@ const handleCollect = async () => {
     if (isCollected.value) {
       // 取消收藏
       const result = await collectionApi.removeCollection(userId, service.value.id)
-      console.log('Remove collection result:', result)
       if (result?.data) {
         ElMessage.success('取消收藏成功')
         isCollected.value = false
@@ -377,7 +363,6 @@ const handleCollect = async () => {
     } else {
       // 添加收藏
       const result = await collectionApi.addCollection(userId, service.value.id)
-      console.log('Add collection result:', result)
       if (result?.data) {
         ElMessage.success('收藏成功')
         isCollected.value = true
@@ -386,7 +371,6 @@ const handleCollect = async () => {
       }
     }
   } catch (error) {
-    console.error('Failed to handle collection:', error)
     ElMessage.error(isCollected.value ? '取消收藏失败' : '收藏失败')
   } finally {
     collectLoading.value = false
@@ -395,7 +379,6 @@ const handleCollect = async () => {
 
 // 联系商家
 const handleChat = () => {
-  console.log('联系商家:', service.value.merchantName)
   // 跳转到聊天页面
   if (service.value.merchantId) {
     router.push(`/user/chat?merchantId=${service.value.merchantId}`)
@@ -406,7 +389,6 @@ const handleChat = () => {
 
 // 查看店铺
 const handleViewMerchant = () => {
-  console.log('查看店铺:', service.value.merchantName)
   // 跳转到商家店铺页面
   if (service.value.merchantId) {
     router.push(`/user/merchant/${service.value.merchantId}`)

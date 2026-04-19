@@ -201,7 +201,6 @@ const loadOrders = async () => {
     orderList.value = filteredOrders
     total.value = filteredOrders.length || (response.data?.total || 0)
   } catch (error) {
-    console.error('加载订单失败:', error)
     ElMessage.error('加载订单失败')
   } finally {
     loading.value = false
@@ -271,7 +270,7 @@ const handleView = async (row: any) => {
     currentOrder.value = response.data || response
     detailDialogVisible.value = true
   } catch (error) {
-    console.error('获取订单详情失败:', error)
+    ElMessage.error('获取订单详情失败')
     currentOrder.value = row
     detailDialogVisible.value = true
   }
@@ -295,6 +294,7 @@ const handleRefund = (row: any) => {
     }
   }).catch(() => {
     // 取消退款
+    ElMessage.info('已取消退款')
   })
 }
 

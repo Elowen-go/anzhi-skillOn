@@ -155,8 +155,7 @@ const loadData = async () => {
       pagination.total = data.total || data.data?.total || 0
     }
   } catch (error) {
-    console.error('加载数据失败:', error)
-    ElMessage.error('加载数据失败')
+    ElMessage.error('加载数据失败，请稍后重试')
   } finally {
     loading.value = false
   }
@@ -203,8 +202,7 @@ const handleAccept = async (row: any) => {
     loadData()
   } catch (error) {
     if (error !== 'cancel') {
-      console.error('接受失败:', error)
-      ElMessage.error('接受失败')
+      ElMessage.error('接受失败，请稍后重试')
     }
   }
 }
@@ -222,8 +220,7 @@ const handleReject = async (row: any) => {
     loadData()
   } catch (error) {
     if (error !== 'cancel') {
-      console.error('拒绝失败:', error)
-      ElMessage.error('拒绝失败')
+      ElMessage.error('拒绝失败，请稍后重试')
     }
   }
 }

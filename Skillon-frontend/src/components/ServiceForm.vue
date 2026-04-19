@@ -232,7 +232,7 @@ const loadCategories = async () => {
     const response = await categoryApi.getAllCategories() as any
     categories.value = response.data || response || []
   } catch (err) {
-    console.error('加载分类失败:', err)
+    ElMessage.error('加载分类失败，请稍后重试')
   }
 }
 
@@ -242,7 +242,7 @@ const loadMerchants = async () => {
     const response = await merchantApi.getMerchantList({ page: 1, size: 1000 }) as any
     merchants.value = response.data?.data || []
   } catch (err) {
-    console.error('加载商家列表失败:', err)
+    ElMessage.error('加载商家列表失败，请稍后重试')
   }
 }
 
@@ -272,7 +272,7 @@ const loadServiceDetail = async (id: number) => {
       }
     }
   } catch (err) {
-    console.error('加载服务详情失败:', err)
+    ElMessage.error('加载服务详情失败，请稍后重试')
   }
 }
 
@@ -314,7 +314,7 @@ const uploadCoverImage = async (options: any) => {
       options.onError(response)
     }
   } catch (error) {
-    console.error('上传封面图片失败:', error)
+    ElMessage.error('上传封面图片失败，请稍后重试')
     options.onError(error)
   }
 }
@@ -339,7 +339,7 @@ const uploadDetailImage = async (options: any) => {
       options.onError(response)
     }
   } catch (error) {
-    console.error('上传详情图片失败:', error)
+    ElMessage.error('上传详情图片失败，请稍后重试')
     options.onError(error)
   }
 }
@@ -394,7 +394,6 @@ const submitForm = async () => {
               return
             }
           } catch (err) {
-            console.error('获取商家信息失败:', err)
             ElMessage.error('获取商家信息失败，请稍后重试')
             return
           }
@@ -421,7 +420,6 @@ const submitForm = async () => {
         emit('refresh')
       } catch (err) {
         ElMessage.error('操作失败，请稍后重试')
-        console.error('提交表单失败:', err)
       }
     }
   })

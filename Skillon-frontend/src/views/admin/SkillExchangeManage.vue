@@ -196,8 +196,7 @@ const loadData = async () => {
       pagination.total = data.total || data.data?.total || 0
     }
   } catch (error) {
-    console.error('加载数据失败:', error)
-    ElMessage.error('加载数据失败')
+    ElMessage.error('加载数据失败，请稍后重试')
   } finally {
     loading.value = false
   }
@@ -231,8 +230,7 @@ const handleUpdateStatus = async (row: any, status: string) => {
     ElMessage.success('状态更新成功')
     loadData()
   } catch (error) {
-    console.error('更新状态失败:', error)
-    ElMessage.error('更新状态失败')
+    ElMessage.error('更新状态失败，请稍后重试')
   }
 }
 
@@ -247,8 +245,7 @@ const handleDelete = async (row: any) => {
     ElMessage.success('删除成功')
     loadData()
   } catch (error) {
-    console.error('删除失败:', error)
-    ElMessage.error('删除失败')
+    ElMessage.error('删除失败，请稍后重试')
   }
 }
 

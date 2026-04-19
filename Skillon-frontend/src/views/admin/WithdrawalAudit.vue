@@ -238,8 +238,7 @@ const loadWithdrawalList = async () => {
     // 保存原始列表
     withdrawalList.value = list
   } catch (error) {
-    console.error('加载提现申请列表失败:', error)
-    ElMessage.error('加载提现申请列表失败')
+    ElMessage.error('加载提现申请列表失败，请稍后重试')
   } finally {
     loading.value = false
   }
@@ -314,8 +313,7 @@ const handleApprove = (row: any) => {
       viewDialogVisible.value = false
       loadWithdrawalList()
     } catch (error) {
-      console.error('操作失败:', error)
-      ElMessage.error('操作失败')
+      ElMessage.error('操作失败，请稍后重试')
     }
   }).catch(() => {})
 }
@@ -342,8 +340,7 @@ const submitReject = async () => {
     viewDialogVisible.value = false
     loadWithdrawalList()
   } catch (error) {
-    console.error('操作失败:', error)
-    ElMessage.error('操作失败')
+    ElMessage.error('操作失败，请稍后重试')
   } finally {
     submitting.value = false
   }

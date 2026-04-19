@@ -346,7 +346,7 @@ const submitChangePassword = async () => {
     }
   } catch (error: any) {
     if (error !== false) { // 不是表单验证失败
-      console.error('修改密码失败:', error)
+
       ElMessage.error(error?.message || '密码修改失败，请稍后重试')
     }
   } finally {
@@ -370,7 +370,7 @@ const loadPaymentMethods = async () => {
       paymentMethods.value = response.data
     }
   } catch (error) {
-    console.error('加载支付方式失败:', error)
+
     ElMessage.error('加载支付方式失败')
   }
 }
@@ -400,7 +400,7 @@ const savePaymentMethod = async () => {
       paymentDialogVisible.value = false
     }
   } catch (error: any) {
-    console.error('保存支付方式失败:', error)
+
     ElMessage.error(error?.message || '保存失败，请稍后重试')
   }
 }
@@ -427,7 +427,7 @@ const deletePaymentMethod = async (id: number) => {
     }
   } catch (error: any) {
     if (error !== 'cancel') {
-      console.error('删除支付方式失败:', error)
+  
       ElMessage.error(error?.message || '删除失败，请稍后重试')
     }
   }
@@ -449,7 +449,7 @@ const loadWithdrawalAccounts = async () => {
       withdrawalAccounts.value = response.data
     }
   } catch (error) {
-    console.error('加载提现账户失败:', error)
+
     ElMessage.error('加载提现账户失败')
   }
 }
@@ -485,7 +485,7 @@ const saveWithdrawalAccount = async () => {
       withdrawalDialogVisible.value = false
     }
   } catch (error: any) {
-    console.error('保存提现账户失败:', error)
+
     ElMessage.error(error?.message || '保存失败，请稍后重试')
   }
 }
@@ -515,7 +515,7 @@ const deleteWithdrawalAccount = async (id: number) => {
     }
   } catch (error: any) {
     if (error !== 'cancel') {
-      console.error('删除提现账户失败:', error)
+  
       ElMessage.error(error?.message || '删除失败，请稍后重试')
     }
   }
@@ -530,7 +530,7 @@ const setDefaultWithdrawalAccount = async (id: number) => {
       loadWithdrawalAccounts()
     }
   } catch (error: any) {
-    console.error('设置默认提现账户失败:', error)
+
     ElMessage.error(error?.message || '设置失败，请稍后重试')
   }
 }
@@ -576,7 +576,7 @@ const customLicenseUpload = async (options: any) => {
       ElMessage.error(response.message || '上传失败')
     }
   } catch (error: any) {
-    console.error('上传营业执照失败:', error)
+
     ElMessage.error(error?.message || '上传失败，请稍后重试')
   }
 }
@@ -592,7 +592,7 @@ const confirmLicense = async () => {
     const response = await merchantApi.updateMerchant(currentMerchantId.value, {
       businessLicense: tempLicenseUrl.value
     }) as any
-    console.log('保存营业执照响应:', response)
+
     if (response.data) {
       businessLicense.value = tempLicenseUrl.value
       ElMessage.success('营业执照保存成功')
@@ -601,7 +601,7 @@ const confirmLicense = async () => {
       ElMessage.error('保存失败')
     }
   } catch (error: any) {
-    console.error('保存营业执照失败:', error)
+
     ElMessage.error(error?.message || '保存失败，请稍后重试')
   }
 }
@@ -621,7 +621,8 @@ const loadMerchantInfo = async () => {
       }
     }
   } catch (error) {
-    console.error('加载商家信息失败:', error)
+
+    ElMessage.error('商家信息加载失败，请稍后重试')
   }
 }
 

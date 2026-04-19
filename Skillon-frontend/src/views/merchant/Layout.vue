@@ -208,7 +208,7 @@ const fetchUnreadCount = async () => {
       unreadCount.value = res.data
     }
   } catch (err) {
-    console.error('获取未读消息数量失败:', err)
+    ElMessage.error('获取未读消息数量失败，请稍后重试')
   }
 }
 
@@ -223,7 +223,7 @@ const fetchChatUnreadCount = async () => {
       chatUnreadCount.value = res.data
     }
   } catch (err) {
-    console.error('获取聊天未读消息数量失败:', err)
+    ElMessage.error('获取聊天未读消息数量失败，请稍后重试')
   }
 }
 
@@ -248,7 +248,7 @@ const loadMessages = async () => {
       unreadCount.value = messages.value.filter(m => !m.read).length
     }
   } catch (err) {
-    console.error('获取消息列表失败:', err)
+    ElMessage.error('获取消息列表失败，请稍后重试')
   }
 }
 
@@ -261,8 +261,7 @@ const viewMessage = async (id: number) => {
       unreadCount.value = messages.value.filter(m => !m.read).length
     }
   } catch (err) {
-    console.error('标记消息已读失败:', err)
-    ElMessage.error('标记消息已读失败')
+    ElMessage.error('标记消息已读失败，请稍后重试')
   }
 }
 
@@ -279,8 +278,7 @@ const markAllAsRead = async () => {
     })
     unreadCount.value = 0
   } catch (err) {
-    console.error('标记所有消息已读失败:', err)
-    ElMessage.error('标记所有消息已读失败')
+    ElMessage.error('标记所有消息已读失败，请稍后重试')
   }
 }
 

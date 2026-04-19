@@ -197,7 +197,6 @@ const loadEvaluations = async () => {
     evaluationList.value = filteredEvaluations
     total.value = filteredEvaluations.length || (response.data?.total || 0)
   } catch (error) {
-    console.error('加载评价列表失败:', error)
     ElMessage.error('加载评价列表失败')
   } finally {
     loading.value = false
@@ -250,6 +249,7 @@ const handleDelete = (row: any) => {
     }
   }).catch(() => {
     // 取消删除
+    ElMessage.info('已取消删除')
   })
 }
 

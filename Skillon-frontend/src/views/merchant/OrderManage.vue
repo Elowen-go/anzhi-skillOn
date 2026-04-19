@@ -467,7 +467,7 @@ const loadOrders = async () => {
 
     const merchantResponse = await merchantApi.getMerchantByUserId(parseInt(userId)) as any
     const merchant = merchantResponse.data?.data || merchantResponse.data || merchantResponse
-    console.log('获取到的商家信息:', merchant)
+
     if (!merchant || !merchant.id) {
       ElMessage.error('您还不是商家，请先申请成为商家')
       return
@@ -499,7 +499,7 @@ const loadOrders = async () => {
 
     const response = await orderApi.getOrders(params) as any
     const orderList = response.data?.data || response.data || response || []
-    console.log('获取到的订单列表:', orderList)
+
     orders.value = orderList.map((order: any) => ({
       ...order,
       status: order.status === 0 ? 'pending' :
@@ -521,7 +521,6 @@ const loadOrders = async () => {
     totalOrders.value = orders.value.length
   } catch (err) {
     error.value = '数据加载失败，请稍后重试'
-    console.error('数据加载失败:', err)
   } finally {
     loading.value = false
   }
@@ -587,12 +586,10 @@ const getPaymentMethodText = (method: number) => {
 }
 
 const viewOrderDetail = async (id: string) => {
-  console.log('查看订单详情:', id)
   detailDialogVisible.value = true
   detailLoading.value = true
   try {
     const response = await orderApi.getOrderDetail(id) as any
-    console.log('订单详情响应:', response)
     const data = response.data?.data || response.data || response
     if (data) {
       orderDetail.value = {
@@ -616,7 +613,6 @@ const viewOrderDetail = async (id: string) => {
     }
   } catch (err) {
     ElMessage.error('获取订单详情失败')
-    console.error('获取订单详情失败:', err)
   } finally {
     detailLoading.value = false
   }
@@ -634,9 +630,9 @@ const cancelOrder = async (id: string) => {
       loadOrders()
     } catch (err) {
       ElMessage.error('操作失败，请稍后重试')
-      console.error('取消订单失败:', err)
     }
   }).catch(() => {
+    ElMessage.info('已取消操作')
   })
 }
 
@@ -647,7 +643,6 @@ const acceptOrder = async (id: string) => {
     loadOrders()
   } catch (err) {
     ElMessage.error('操作失败，请稍后重试')
-    console.error('接单失败:', err)
   }
 }
 
@@ -663,9 +658,9 @@ const rejectOrder = async (id: string) => {
       loadOrders()
     } catch (err) {
       ElMessage.error('操作失败，请稍后重试')
-      console.error('拒单失败:', err)
     }
   }).catch(() => {
+    ElMessage.info('已取消操作')
   })
 }
 
@@ -676,7 +671,6 @@ const startService = async (id: string) => {
     loadOrders()
   } catch (err) {
     ElMessage.error('操作失败，请稍后重试')
-    console.error('开始服务失败:', err)
   }
 }
 
@@ -687,7 +681,6 @@ const applyComplete = async (id: string) => {
     loadOrders()
   } catch (err) {
     ElMessage.error('操作失败，请稍后重试')
-    console.error('申请完成失败:', err)
   }
 }
 
@@ -709,7 +702,6 @@ const handleRefund = async (order: any) => {
     }
   } catch (err) {
     ElMessage.error('获取退款信息失败')
-    console.error('获取退款信息失败:', err)
   }
 }
 
@@ -733,7 +725,6 @@ const approveRefund = async () => {
     }
   } catch (err) {
     ElMessage.error('操作失败，请稍后重试')
-    console.error('通过退款失败:', err)
   } finally {
     refundLoading.value = false
   }
@@ -759,7 +750,6 @@ const rejectRefund = async () => {
     }
   } catch (err) {
     ElMessage.error('操作失败，请稍后重试')
-    console.error('驳回退款失败:', err)
   } finally {
     refundLoading.value = false
   }
@@ -778,7 +768,6 @@ const handleCurrentChange = (current: number) => {
 
 onMounted(() => {
   loadOrders()
-  console.log('Order Manage loaded')
   // 启动倒计时更新
   countdownTimer.value = window.setInterval(updateCountdowns, 1000)
 })

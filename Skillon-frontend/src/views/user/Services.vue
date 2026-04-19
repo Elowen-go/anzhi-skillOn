@@ -155,7 +155,6 @@ const loadServices = async () => {
     if (searchForm.sort) params.sort = searchForm.sort
     
     const response = await serviceApi.getServices(params) as any
-    console.log('服务列表响应:', response)
     
     // 处理不同的响应结构
     let services = []
@@ -195,7 +194,7 @@ const loadServices = async () => {
     total.value = totalCount
   } catch (err) {
     error.value = '数据加载失败，请稍后重试'
-    console.error('数据加载失败:', err)
+
   } finally {
     loading.value = false
   }
@@ -219,7 +218,6 @@ const resetForm = () => {
 
 // 服务点击
 const handleServiceClick = (serviceId: number) => {
-  console.log('服务点击:', serviceId)
   // 跳转到服务详情页
   router.push(`/user/service/${serviceId}`)
 }
@@ -240,17 +238,14 @@ const handleCurrentChange = (current: number) => {
 const loadCategories = async () => {
   try {
     const categoryResponse = await categoryApi.getCategoryTree()
-    console.log('分类响应:', categoryResponse)
     
     // 保存原始的树形数据给级联选择器
     categoryOptions.value = categoryResponse.data || []
-    console.log('树形分类数据:', categoryOptions.value)
     
     // 同时也保存扁平化的一级分类数据
     categories.value = flattenCategories(categoryResponse.data || [])
-    console.log('处理后的分类:', categories.value)
   } catch (err) {
-    console.error('加载分类失败:', err)
+
   }
 }
 
@@ -281,7 +276,6 @@ onMounted(async () => {
   
   // 加载服务列表
   loadServices()
-  console.log('Services loaded')
 })
 </script>
 

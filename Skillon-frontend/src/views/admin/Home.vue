@@ -357,7 +357,6 @@ const loadDashboardData = async () => {
     pendingComplaintList.value = pendingComplaintsList.slice(0, 2)
   } catch (err) {
     error.value = '数据加载失败，请稍后重试'
-    console.error('数据加载失败:', err)
   } finally {
     loading.value = false
   }
@@ -365,14 +364,12 @@ const loadDashboardData = async () => {
 
 // 处理投诉
 const handleComplaint = (id: number) => {
-  console.log('处理投诉:', id)
   // 跳转到投诉管理页面，带投诉ID参数
   router.push(`/admin/complaint-manage?id=${id}`)
 }
 
 onMounted(() => {
   loadDashboardData()
-  console.log('Dashboard loaded')
 })
 </script>
 

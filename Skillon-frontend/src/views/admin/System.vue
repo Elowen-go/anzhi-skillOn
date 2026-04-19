@@ -197,7 +197,7 @@ const loadSystemInfo = async () => {
       Object.assign(systemInfo, res.data)
     }
   } catch (err) {
-    console.error('加载系统信息失败:', err)
+    ElMessage.error('加载系统信息失败，请稍后重试')
   } finally {
     systemInfoLoading.value = false
   }
@@ -223,8 +223,7 @@ const loadConfigs = async () => {
       Object.assign(paymentConfig, paymentRes.data)
     }
   } catch (err) {
-    console.error('加载配置失败:', err)
-    ElMessage.error('加载配置失败')
+    ElMessage.error('加载配置失败，请稍后重试')
   } finally {
     loading.value = false
   }
@@ -240,7 +239,7 @@ const loadLogs = async () => {
       total.value = res.data.total || 0
     }
   } catch (err) {
-    console.error('加载操作日志失败:', err)
+    ElMessage.error('加载操作日志失败，请稍后重试')
   } finally {
     logLoading.value = false
   }
@@ -254,8 +253,7 @@ const saveBasicConfig = async () => {
     ElMessage.success('保存成功')
     loadSystemInfo()
   } catch (err) {
-    console.error('保存基础配置失败:', err)
-    ElMessage.error('保存失败')
+    ElMessage.error('保存失败，请稍后重试')
   } finally {
     saving.value = false
   }
@@ -268,8 +266,7 @@ const saveEmailConfig = async () => {
     await systemApi.updateEmailConfig(emailConfig)
     ElMessage.success('保存成功')
   } catch (err) {
-    console.error('保存邮件配置失败:', err)
-    ElMessage.error('保存失败')
+    ElMessage.error('保存失败，请稍后重试')
   } finally {
     saving.value = false
   }
@@ -282,8 +279,7 @@ const savePaymentConfig = async () => {
     await systemApi.updatePaymentConfig(paymentConfig)
     ElMessage.success('保存成功')
   } catch (err) {
-    console.error('保存支付配置失败:', err)
-    ElMessage.error('保存失败')
+    ElMessage.error('保存失败，请稍后重试')
   } finally {
     saving.value = false
   }

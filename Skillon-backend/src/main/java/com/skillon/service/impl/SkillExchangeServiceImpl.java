@@ -35,7 +35,6 @@ public class SkillExchangeServiceImpl extends ServiceImpl<SkillExchangeMapper, S
      */
     @Override
     public SkillExchange createSkillExchange(SkillExchange skillExchange) {
-        System.out.println("iCan = " + skillExchange.getICan());  // 确认值是否为 "1"
         skillExchange.setStatus(1); // 已发布
         skillExchange.setViewCount(0);
         skillExchange.setApplyCount(0);
@@ -159,46 +158,36 @@ public class SkillExchangeServiceImpl extends ServiceImpl<SkillExchangeMapper, S
 
     @Override
     public boolean acceptApplication(Long applicationId) {
-        System.out.println("接受申请，applicationId: " + applicationId);
         SkillExchangeApply apply = skillExchangeApplyMapper.selectById(applicationId);
-        System.out.println("找到申请: " + apply);
         if (apply == null) {
-            System.out.println("申请不存在");
             return false;
         }
 
         // 获取技能交换ID
         Long skillExchangeId = apply.getSkillExchangeId();
-        System.out.println("技能交换ID: " + skillExchangeId);
 
         // 1. 接受当前申请
         apply.setStatus(1); // 已接受
-        int updateResult = skillExchangeApplyMapper.updateById(apply);
-        System.out.println("更新申请状态结果: " + updateResult);
+        skillExchangeApplyMapper.updateById(apply);
 
         // 2. 拒绝其他所有针对同一个技能交换的申请
-        System.out.println("拒绝其他申请...");
         List<SkillExchangeApply> otherApplications = skillExchangeApplyMapper.selectList(
                 new LambdaQueryWrapper<SkillExchangeApply>()
                         .eq(SkillExchangeApply::getSkillExchangeId, skillExchangeId)
                         .ne(SkillExchangeApply::getId, applicationId)
                         .eq(SkillExchangeApply::getStatus, 0) // 只处理待处理状态的申请
         );
-        System.out.println("找到其他申请数量: " + otherApplications.size());
         
         for (SkillExchangeApply otherApply : otherApplications) {
             otherApply.setStatus(2); // 已拒绝
             skillExchangeApplyMapper.updateById(otherApply);
-            System.out.println("拒绝申请: " + otherApply.getId());
         }
 
         // 3. 更新技能交换状态
         SkillExchange skillExchange = getById(skillExchangeId);
-        System.out.println("找到技能交换: " + skillExchange);
         if (skillExchange != null) {
             skillExchange.setStatus(2); // 进行中
-            boolean updateSkillResult = updateById(skillExchange);
-            System.out.println("更新技能交换状态结果: " + updateSkillResult);
+            updateById(skillExchange);
         }
 
         return true;

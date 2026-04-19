@@ -145,7 +145,6 @@ const loadSystemConfig = async () => {
       basicConfig.value = { ...basicConfig.value, ...res.data }
     }
   } catch (err) {
-    console.error('加载系统配置失败:', err)
   }
 }
 
@@ -201,7 +200,6 @@ const fetchUnreadCount = async () => {
       unreadCount.value = res.data
     }
   } catch (err) {
-    console.error('获取未读消息数量失败:', err)
   }
 }
 
@@ -215,7 +213,6 @@ const fetchChatUnreadCount = async () => {
       chatUnreadCount.value = res.data
     }
   } catch (err) {
-    console.error('获取聊天未读消息数量失败:', err)
   }
 }
 
@@ -242,7 +239,6 @@ const fetchMessages = async (page = 1, append = false) => {
       messagePage.value = page
     }
   } catch (err) {
-    console.error('获取消息列表失败:', err)
   } finally {
     messageLoading.value = false
   }
@@ -281,7 +277,8 @@ const markAllAsRead = async () => {
       fetchMessages(1, false)
     }
   } catch (err) {
-    console.error('标记全部已读失败:', err)
+    ElMessage.error('标记全部已读失败，请稍后重试')
+    return
   }
 }
 
@@ -294,7 +291,8 @@ const handleMessageClick = async (message: Message) => {
       message.status = 1
       unreadCount.value = Math.max(0, unreadCount.value - 1)
     } catch (err) {
-      console.error('标记已读失败:', err)
+      ElMessage.error('标记为已读失败，请稍后重试')
+      return
     }
   }
 
@@ -413,7 +411,6 @@ onMounted(() => {
   }
 
   // 模拟数据加载
-  console.log('User Layout loaded')
 
   // 监听滚动事件，实现导航栏滚动变色效果
   window.addEventListener('scroll', () => {

@@ -133,7 +133,6 @@ const loadCategories = async () => {
     const response: any = await categoryApi.getAllCategories(searchForm.name || undefined)
     categoryList.value = response.data || response || []
   } catch (error) {
-    console.error('加载分类列表失败:', error)
     ElMessage.error('加载分类列表失败')
   } finally {
     loading.value = false
@@ -184,11 +183,11 @@ const handleDelete = async (row: any) => {
       ElMessage.success('删除成功')
       loadCategories()
     } catch (error) {
-      ElMessage.error('删除失败')
-      console.error('删除分类失败:', error)
+      ElMessage.error('删除失败，请稍后重试')
     }
   }).catch(() => {
     // 取消删除
+    ElMessage.info('已取消删除')
   })
 }
 
@@ -210,7 +209,6 @@ const handleSubmit = async () => {
     loadCategories()
   } catch (error) {
     ElMessage.error('操作失败')
-    console.error('提交分类失败:', error)
   }
 }
 

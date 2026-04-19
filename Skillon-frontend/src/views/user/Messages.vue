@@ -136,7 +136,6 @@ const fetchMessages = async () => {
       total.value = res.data.total
     }
   } catch (err) {
-    console.error('获取消息列表失败:', err)
   } finally {
     loading.value = false
   }
@@ -151,7 +150,6 @@ const fetchUnreadCount = async () => {
       unreadCount.value = res.data
     }
   } catch (err) {
-    console.error('获取未读消息数量失败:', err)
   }
 }
 
@@ -178,7 +176,6 @@ const handleMarkAsRead = async (message: Message) => {
       ElMessage.success('已标记为已读')
     }
   } catch (err) {
-    console.error('标记已读失败:', err)
   }
 }
 
@@ -199,9 +196,6 @@ const handleDelete = async (message: Message) => {
       fetchMessages()
     }
   } catch (err) {
-    if (err !== 'cancel') {
-      console.error('删除消息失败:', err)
-    }
   }
 }
 
@@ -214,7 +208,6 @@ const handleMessageClick = async (message: Message) => {
       message.status = 1
       unreadCount.value = Math.max(0, unreadCount.value - 1)
     } catch (err) {
-      console.error('标记已读失败:', err)
     }
   }
 
@@ -236,9 +229,6 @@ const markAllAsRead = async () => {
       fetchMessages()
     }
   } catch (err) {
-    if (err !== 'cancel') {
-      console.error('标记全部已读失败:', err)
-    }
   }
 }
 

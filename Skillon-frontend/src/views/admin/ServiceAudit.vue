@@ -227,7 +227,9 @@ const loadMerchantNames = async () => {
       merchantNames.value.set(merchant.id, merchant.merchantName || merchant.name || '未知商家')
     })
   } catch (err) {
-    console.error('加载商家名称失败:', err)
+    ElMessage.error('加载商家名称失败，请稍后重试')
+  } finally {
+    loading.value = false
   }
 }
 
@@ -309,6 +311,7 @@ const handleApprove = async (row: any) => {
     }
   }).catch(() => {
     // 取消操作
+    ElMessage.info('已取消审核')
   })
 }
 

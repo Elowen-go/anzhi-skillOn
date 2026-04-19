@@ -113,7 +113,6 @@ const categories = ref<Array<{ id: number | string; name: string }>>([])
 const loadCategories = async () => {
   try {
     let response = await categoryApi.getAllCategories() as any
-    console.log('分类原始响应:', response)
     
     // 处理响应数据
     if (response.data) {
@@ -128,7 +127,6 @@ const loadCategories = async () => {
     } else if (response.data && Array.isArray(response.data)) {
       categoryList = response.data
     }
-    console.log('分类列表:', categoryList)
     
     // 只保存一级分类（用于选择）
     categories.value = categoryList
@@ -138,9 +136,9 @@ const loadCategories = async () => {
         id: cat.id,
         name: cat.name
       }))
-    console.log('一级分类列表:', categories.value)
   } catch (err) {
-    console.error('加载分类失败:', err)
+    ElMessage.error('加载分类失败，请稍后重试')
+    return
   }
 }
 
@@ -185,7 +183,6 @@ const loadSkillDetail = async () => {
   try {
     // 确保使用字符串ID调用API
     const response = await skillExchangeApi.getSkillExchangeDetail(String(skillId.value)) as any
-    console.log('技能详情响应:', response)
     
     // 处理完整的Axios响应对象
     let data = response.data ? response.data : response
@@ -210,7 +207,6 @@ const loadSkillDetail = async () => {
       }
     }
   } catch (err) {
-    console.error('获取技能详情失败:', err)
     ElMessage.error('获取技能详情失败，请稍后重试')
   } finally {
     loading.value = false
@@ -310,7 +306,6 @@ const submitForm = async () => {
       applyCount: 0,
       coverImage: skillForm.value.coverImage
     }
-    console.log('提交数据:', submitData)
     
     // 根据是否是编辑模式调用不同的API
     if (isEditMode.value) {
@@ -324,7 +319,6 @@ const submitForm = async () => {
     router.push('/user/skill-exchange')
   } catch (error) {
     ElMessage.error(isEditMode.value ? '技能编辑失败，请稍后重试' : '技能发布失败，请稍后重试')
-    console.error(isEditMode.value ? '技能编辑失败:' : '技能发布失败:', error)
   } finally {
     loading.value = false
   }

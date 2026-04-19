@@ -204,7 +204,7 @@ const loadCategories = async () => {
   try {
     const response = await categoryApi.getAllCategories() as any
     const categoryList = response.data?.data || response.data || response || []
-    console.log('获取到的分类列表:', categoryList)
+
     const categoryMap = new Map<number, string>()
     if (Array.isArray(categoryList)) {
       categoryList.forEach((category: any) => {
@@ -213,7 +213,7 @@ const loadCategories = async () => {
     }
     categories.value = categoryMap
   } catch (err) {
-    console.error('加载分类失败:', err)
+    ElMessage.error('分类信息加载失败，请稍后重试')
   }
 }
 
@@ -232,7 +232,7 @@ const loadServices = async () => {
     const merchantResponse = await merchantApi.getMerchantByUserId(parseInt(userId)) as any
     // 正确解析响应结构：response.data.data
     const merchant = merchantResponse.data?.data || merchantResponse.data || merchantResponse
-    console.log('获取到的商家信息:', merchant)
+
     if (!merchant || !merchant.id) {
       ElMessage.error('您还不是商家，请先申请成为商家')
       return
@@ -246,7 +246,7 @@ const loadServices = async () => {
     
     const response = await serviceApi.getAllServicesByMerchantId(merchant.id, params) as any
     const serviceList = response.data?.data || response.data || response || []
-    console.log('获取到的服务列表:', serviceList)
+
     // 转换状态为前端期望的格式
     services.value = serviceList.map((service: any) => ({
       ...service,
@@ -260,7 +260,6 @@ const loadServices = async () => {
     totalServices.value = services.value.length
   } catch (err) {
     error.value = '数据加载失败，请稍后重试'
-    console.error('数据加载失败:', err)
   } finally {
     loading.value = false
   }
@@ -301,7 +300,6 @@ const toggleStatus = async (id: number, status: string) => {
     loadServices()
   } catch (err) {
     ElMessage.error('操作失败，请稍后重试')
-    console.error('切换服务状态失败:', err)
   }
 }
 
@@ -312,7 +310,6 @@ const updateStock = async (id: number, stock: number) => {
     ElMessage.success('库存已更新')
   } catch (err) {
     ElMessage.error('更新库存失败，请稍后重试')
-    console.error('更新服务库存失败:', err)
     // 重新加载服务列表，恢复原始库存值
     loadServices()
   }
@@ -331,11 +328,11 @@ const deleteService = async (id: number) => {
       loadServices()
     } catch (err) {
       ElMessage.error('删除失败，请稍后重试')
-      console.error('删除服务失败:', err)
     }
   }).catch(() => {
     // 取消删除
-  })
+    ElMessage.info('已取消删除')
+   })
 }
 
 // 批量上架服务
@@ -353,7 +350,6 @@ const batchPublish = async () => {
     selectedServices.value = []
   } catch (err) {
     ElMessage.error('批量上架失败，请稍后重试')
-    console.error('批量上架服务失败:', err)
   }
 }
 
@@ -372,7 +368,6 @@ const batchUnpublish = async () => {
     selectedServices.value = []
   } catch (err) {
     ElMessage.error('批量下架失败，请稍后重试')
-    console.error('批量下架服务失败:', err)
   }
 }
 
@@ -396,10 +391,10 @@ const batchDelete = async () => {
       selectedServices.value = []
     } catch (err) {
       ElMessage.error('批量删除失败，请稍后重试')
-      console.error('批量删除服务失败:', err)
     }
   }).catch(() => {
     // 取消删除
+    ElMessage.info('已取消删除')
   })
 }
 
@@ -423,7 +418,6 @@ const handleCurrentChange = (current: number) => {
 onMounted(async () => {
   await loadCategories()
   loadServices()
-  console.log('Service Manage loaded')
 })
 </script>
 

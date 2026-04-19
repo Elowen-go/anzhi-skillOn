@@ -396,7 +396,7 @@ const loadOrderChart = async () => {
     
     orderChart.setOption(option)
   } catch (err) {
-    console.error('加载订单趋势失败:', err)
+    ElMessage.error('加载订单趋势失败，请稍后重试')
   }
 }
 
@@ -426,7 +426,7 @@ const loadRevenueChart = async () => {
     
     revenueChart.setOption(option)
   } catch (err) {
-    console.error('加载收入趋势失败:', err)
+    ElMessage.error('加载收入趋势失败，请稍后重试')
   }
 }
 
@@ -457,7 +457,7 @@ const loadSkillExchangeChart = async () => {
     
     skillExchangeChart.setOption(option)
   } catch (err) {
-    console.error('加载状态分布失败:', err)
+    ElMessage.error('加载状态分布失败，请稍后重试')
   }
 }
 
@@ -486,7 +486,7 @@ const loadCityChart = async () => {
     
     cityChart.setOption(option)
   } catch (err) {
-    console.error('加载热门城市失败:', err)
+    ElMessage.error('加载热门城市失败，请稍后重试')
   }
 }
 
@@ -522,7 +522,7 @@ const loadStatisticsData = async () => {
       const orders = ordersResponse.data.data || ordersResponse.data || []
       recentOrders.value = orders.slice(0, 5)
     } catch (err) {
-      console.error('获取最近订单失败:', err)
+      ElMessage.error('获取最近订单失败，请稍后重试')
     }
     
     // 获取最近技能交换
@@ -531,7 +531,7 @@ const loadStatisticsData = async () => {
       const skillExchanges = skillExchangesResponse.data.records || skillExchangesResponse.data.data?.records || skillExchangesResponse.data || []
       recentSkillExchanges.value = skillExchanges.slice(0, 5)
     } catch (err) {
-      console.error('获取最近技能交换失败:', err)
+      ElMessage.error('获取最近技能交换失败，请稍后重试')
     }
     
     // 初始化图表
@@ -542,7 +542,6 @@ const loadStatisticsData = async () => {
     await loadCityChart()
     
   } catch (err) {
-    console.error('数据加载失败:', err)
     ElMessage.error('数据加载失败，请稍后重试')
   }
 }

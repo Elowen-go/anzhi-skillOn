@@ -452,7 +452,6 @@ const loadOrderDetail = async () => {
           }
         }
       } catch (error) {
-        console.error('加载服务详情失败:', error)
       }
     }
 
@@ -466,7 +465,6 @@ const loadOrderDetail = async () => {
       }, 1000)
     }
   } catch (error) {
-    console.error('加载订单详情失败:', error)
     ElMessage.error('加载订单详情失败')
   }
 }
@@ -560,7 +558,6 @@ const handleSubmitEvaluate = async () => {
     await loadOrderDetail()
   } catch (err) {
     ElMessage.error('评价失败，请稍后重试')
-    console.error('提交评价失败:', err)
   }
 }
 
@@ -605,7 +602,6 @@ const submitComplaint = async () => {
       ElMessage.error(response.data?.message || '投诉提交失败')
     }
   } catch (error) {
-    console.error('提交投诉失败:', error)
     ElMessage.error('投诉提交失败，请稍后重试')
   } finally {
     submitting.value = false
@@ -644,7 +640,6 @@ const submitRefund = async () => {
       ElMessage.error(response.data?.message || '退款申请提交失败')
     }
   } catch (error) {
-    console.error('提交退款申请失败:', error)
     ElMessage.error('退款申请提交失败，请稍后重试')
   } finally {
     refundSubmitting.value = false
@@ -690,7 +685,6 @@ const handleImageUpload = async (options: any) => {
       ElMessage.error('图片上传失败')
     }
   } catch (error) {
-    console.error('图片上传失败:', error)
     onError(error)
     ElMessage.error('图片上传失败')
   }

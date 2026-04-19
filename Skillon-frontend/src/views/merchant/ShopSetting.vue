@@ -128,21 +128,18 @@ const announcementForm = reactive({
 const loadMerchantInfo = async () => {
   try {
     const userId = localStorage.getItem('userId');
-    console.log('店铺设置 - localStorage userId:', userId);
-    console.log('店铺设置 - localStorage数据:', localStorage);
+
     if (!userId) {
       ElMessage.error('用户未登录');
       return;
     }
 
     const response = await merchantApi.getMerchantByUserId(Number(userId));
-    console.log('店铺设置 - API响应:', response);
-    console.log('店铺设置 - response.data:', response.data);
-    console.log('店铺设置 - response.data.data:', response.data?.data);
+
 
     // 正确处理响应数据
     let merchant = response.data?.data || response.data;
-    console.log('店铺设置 - 解析后的merchant:', merchant);
+
 
     if (merchant) {
       merchantForm.id = merchant.id || 0;
@@ -154,7 +151,6 @@ const loadMerchantInfo = async () => {
       merchantForm.contactEmail = merchant.contactEmail || merchant.contact_email || '';
       merchantForm.logo = merchant.logo || '';
 
-      console.log('店铺设置 - merchantForm:', merchantForm);
 
       // 加载营业时间
       if (merchant.businessHours) {
@@ -166,7 +162,7 @@ const loadMerchantInfo = async () => {
             businessHoursForm.days = businessHours;
           }
         } catch (e) {
-          console.error('解析营业时间失败:', e);
+          ElMessage.error('营业时间解析失败，请检查格式');
         }
       }
 
@@ -176,11 +172,9 @@ const loadMerchantInfo = async () => {
         announcementForm.isVisible = true;
       }
     } else {
-      console.warn('店铺设置 - 未获取到商家信息');
       ElMessage.warning('未找到商家信息，请先申请成为商家');
     }
   } catch (error) {
-    console.error('获取店铺信息失败:', error);
     ElMessage.error('获取店铺信息失败，请检查网络连接');
   }
 };
@@ -207,7 +201,7 @@ const saveBasicInfo = async () => {
       logo: merchantForm.logo
     });
     
-    console.log('保存基本信息响应:', response);
+
     
     if (response.data) {
       ElMessage.success('保存成功');
@@ -216,7 +210,6 @@ const saveBasicInfo = async () => {
     }
   } catch (error) {
     ElMessage.error('保存失败');
-    console.error('保存基本信息失败:', error);
   }
 };
 
@@ -228,13 +221,12 @@ const saveBusinessHours = async () => {
     }
     
     const businessHours = JSON.stringify(businessHoursForm.days);
-    console.log('保存营业时间数据:', businessHours);
     
     const response = await merchantApi.updateMerchant(merchantForm.id, {
       businessHours: businessHours
     });
     
-    console.log('保存营业时间响应:', response);
+
     
     if (response.data) {
       ElMessage.success('保存成功');
@@ -243,7 +235,6 @@ const saveBusinessHours = async () => {
     }
   } catch (error) {
     ElMessage.error('保存失败');
-    console.error('保存营业时间失败:', error);
   }
 };
 
@@ -258,7 +249,7 @@ const saveAnnouncement = async () => {
       announcement: announcementForm.isVisible ? announcementForm.content : ''
     });
     
-    console.log('保存公告响应:', response);
+
     
     if (response.data) {
       ElMessage.success('保存成功');
@@ -267,7 +258,6 @@ const saveAnnouncement = async () => {
     }
   } catch (error) {
     ElMessage.error('保存失败');
-    console.error('保存公告失败:', error);
   }
 };
 
@@ -307,7 +297,6 @@ const uploadLogo = async (options: any) => {
       ElMessage.error('Logo上传失败');
     }
   } catch (error) {
-    console.error('上传Logo失败:', error);
     options.onError(error);
     ElMessage.error('Logo上传失败');
   }

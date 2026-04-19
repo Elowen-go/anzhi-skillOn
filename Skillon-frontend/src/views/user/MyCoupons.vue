@@ -211,7 +211,6 @@ const loadUserCoupons = async () => {
   loading.value = true
   try {
     const response = await userCouponApi.getUserCoupons(userId) as any
-    console.log('用户优惠券响应:', response)
 
     if (response?.data) {
       let actualData = response.data.data || response.data
@@ -228,7 +227,6 @@ const loadUserCoupons = async () => {
       }
     }
   } catch (error) {
-    console.error('加载优惠券失败:', error)
     ElMessage.error('加载优惠券失败')
   } finally {
     loading.value = false
@@ -245,7 +243,6 @@ const loadCouponDetail = async (userCoupon: UserCoupon) => {
 
     // 获取优惠券详情
     const response = await marketingApi.coupon.getCouponDetail(userCoupon.couponId) as any
-    console.log('优惠券详情响应:', response)
 
     if (response?.data) {
       let couponData = response.data.data || response.data
@@ -259,7 +256,6 @@ const loadCouponDetail = async (userCoupon: UserCoupon) => {
             couponData.merchantName = merchantData.merchantName || merchantData.name || '未知商家'
           }
         } catch (err) {
-          console.error('获取商家信息失败:', err)
         }
       }
 
@@ -268,7 +264,6 @@ const loadCouponDetail = async (userCoupon: UserCoupon) => {
       userCoupon.coupon = couponData
     }
   } catch (error) {
-    console.error('加载优惠券详情失败:', error)
   }
 }
 

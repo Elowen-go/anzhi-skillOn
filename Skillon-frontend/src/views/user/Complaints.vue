@@ -186,7 +186,6 @@ const loadComplaints = async () => {
     })
     totalComplaints.value = complaints.value.length
   } catch (err) {
-    console.error('加载投诉失败:', err)
     ElMessage.error('加载投诉失败，请稍后重试')
   }
 }
@@ -259,12 +258,12 @@ const cancelComplaint = async (id: number) => {
       ElMessage.success('投诉已取消')
       loadComplaints()
     } catch (err) {
-      console.error('取消投诉失败:', err)
       ElMessage.error('取消投诉失败，请稍后重试')
     }
   }).catch(() => {
-    // 取消操作
-  })
+    // 取消操作，不执行任何操作
+    ElMessage.info('投诉已取消')
+   })
 }
 
 // 提交投诉

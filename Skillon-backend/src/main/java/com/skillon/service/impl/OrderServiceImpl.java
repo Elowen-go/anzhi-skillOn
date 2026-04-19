@@ -195,21 +195,16 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
      */
     @Override
     public boolean completeOrder(Long orderId) {
-        System.out.println("开始完成订单，orderId: " + orderId);
         Order order = getById(orderId);
         if (order == null) {
-            System.out.println("订单不存在，orderId: " + orderId);
             return false;
         }
-        System.out.println("找到订单，当前状态: " + order.getStatus());
         if (order.getStatus() != 1 && order.getStatus() != 2 && order.getStatus() != 5) {
-            System.out.println("订单状态不满足条件，当前状态: " + order.getStatus());
             return false;
         }
         order.setStatus(6);
         order.setUpdateTime(LocalDateTime.now());
         boolean result = updateById(order);
-        System.out.println("更新订单结果: " + result);
         if (result) {
             FinanceRecord financeRecord = new FinanceRecord();
             financeRecord.setMerchantId(order.getMerchantId());
@@ -350,15 +345,12 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
      */
     @Override
     public void autoCompleteOverdueOrders() {
-        System.out.println("开始检查超时订单...");
-
         LambdaQueryWrapper<Order> queryWrapper = new LambdaQueryWrapper<Order>()
                 .eq(Order::getStatus, 5)
                 .isNotNull(Order::getApplyCompleteTime);
 
         List<Order> orders = list(queryWrapper);
 
-        int autoCompletedCount = 0;
         LocalDateTime now = LocalDateTime.now();
 
         for (Order order : orders) {
@@ -366,14 +358,10 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
                 long days = java.time.Duration.between(order.getApplyCompleteTime(), now).toDays();
 
                 if (days >= 3) {
-                    System.out.println("自动完成订单: " + order.getOrderNo() + "，申请时间: " + order.getApplyCompleteTime());
                     completeOrder(order.getId());
-                    autoCompletedCount++;
                 }
             }
         }
-
-        System.out.println("检查完成，自动完成订单数: " + autoCompletedCount);
     }
 
     /**
@@ -381,14 +369,11 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
      */
     @Override
     public void cancelUnpaidOrders() {
-        System.out.println("开始检查未支付订单超时...");
-
         LambdaQueryWrapper<Order> queryWrapper = new LambdaQueryWrapper<Order>()
                 .eq(Order::getStatus, 0);
 
         List<Order> orders = list(queryWrapper);
 
-        int cancelledCount = 0;
         LocalDateTime now = LocalDateTime.now();
 
         for (Order order : orders) {
@@ -396,17 +381,12 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
                 long minutes = java.time.Duration.between(order.getCreateTime(), now).toMinutes();
 
                 if (minutes >= 30) {
-                    System.out.println("自动取消未支付订单: " + order.getOrderNo() + "，下单时间: " + order.getCreateTime());
-
                     order.setStatus(9);
                     order.setUpdateTime(now);
                     updateById(order);
-                    cancelledCount++;
                 }
             }
         }
-
-        System.out.println("检查完成，自动取消未支付订单数: " + cancelledCount);
     }
 
     /**
@@ -414,14 +394,11 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
      */
     @Override
     public void cancelUnacceptedOrders() {
-        System.out.println("开始检查未接单订单超时...");
-
         LambdaQueryWrapper<Order> queryWrapper = new LambdaQueryWrapper<Order>()
                 .eq(Order::getStatus, 2);
 
         List<Order> orders = list(queryWrapper);
 
-        int cancelledCount = 0;
         LocalDateTime now = LocalDateTime.now();
 
         for (Order order : orders) {
@@ -429,16 +406,11 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
                 long hours = java.time.Duration.between(order.getPaymentTime(), now).toHours();
 
                 if (hours >= 24) {
-                    System.out.println("自动取消未接单订单: " + order.getOrderNo() + "，支付时间: " + order.getPaymentTime());
-
                     order.setStatus(9);
                     order.setUpdateTime(now);
                     updateById(order);
-                    cancelledCount++;
                 }
             }
         }
-
-        System.out.println("检查完成，自动取消未接单订单数: " + cancelledCount);
     }
 }

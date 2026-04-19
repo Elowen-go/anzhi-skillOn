@@ -288,7 +288,7 @@ const loadStatistics = async () => {
       const merchantResponse = await merchantApi.getMerchantByUserId(parseInt(userId)) as any
       // 正确解析响应结构：response.data.data
       const merchant = merchantResponse.data?.data || merchantResponse.data || merchantResponse
-      console.log('获取到的商家信息:', merchant)
+
       if (merchant && merchant.id) {
         merchantId = merchant.id
       } else {
@@ -296,7 +296,6 @@ const loadStatistics = async () => {
         return
       }
     } catch (err) {
-      console.error('获取商家信息失败:', err)
       ElMessage.error('获取商家信息失败，请稍后重试')
       return
     }
@@ -307,19 +306,19 @@ const loadStatistics = async () => {
         // 获取关键指标
         const metricsResponse = await dashboardApi.getMetrics(merchantId.toString()) as any
         const metrics = metricsResponse.data?.data || metricsResponse.data || metricsResponse
-        console.log('获取到的关键指标:', metrics)
+
         if (metrics) {
           totalOrders.value = metrics.totalOrders || 0
           totalRevenue.value = metrics.totalRevenue || 0
           // 待处理订单数
           const pendingOrders = metrics.pendingOrders || 0
-          console.log('待处理订单数:', pendingOrders)
+          pendingOrders.value = pendingOrders
         }
         
         // 获取销售趋势
         const salesTrendResponse = await dashboardApi.getSalesTrend(merchantId.toString()) as any
         const salesTrend = salesTrendResponse.data?.data || salesTrendResponse.data || salesTrendResponse
-        console.log('获取到的销售趋势:', salesTrend)
+
         if (Array.isArray(salesTrend)) {
           // 转换销售趋势数据
           const dates = salesTrend.map((item: any) => item.date)
@@ -333,7 +332,7 @@ const loadStatistics = async () => {
         // 获取热门服务
         const topServicesResponse = await dashboardApi.getTopServices(merchantId.toString()) as any
         const topServices = topServicesResponse.data?.data || topServicesResponse.data || topServicesResponse
-        console.log('获取到的热门服务:', topServices)
+
         if (Array.isArray(topServices)) {
           // 转换热门服务数据
           const services = topServices.map((item: any) => item.serviceName)
@@ -349,7 +348,6 @@ const loadStatistics = async () => {
         }
       }
     } catch (err) {
-      console.error('获取仪表盘数据失败:', err)
       ElMessage.error('获取仪表盘数据失败，请稍后重试')
     }
     
@@ -357,10 +355,9 @@ const loadStatistics = async () => {
     try {
       const servicesResponse = await serviceApi.getServicesByMerchantId(merchantId) as any
       const services = servicesResponse.data?.data || servicesResponse.data || servicesResponse
-      console.log('获取到的服务列表:', services)
+      
       totalServices.value = Array.isArray(services) ? services.length : 0
     } catch (err) {
-      console.error('获取服务数量失败:', err)
     }
     
     // 获取评价相关数据
@@ -369,19 +366,19 @@ const loadStatistics = async () => {
         // 获取评价数量
         const evaluationsResponse = await evaluationApi.getMerchantEvaluations(merchantId.toString()) as any
         const evaluations = evaluationsResponse.data?.data || evaluationsResponse.data || evaluationsResponse
-        console.log('获取到的评价列表:', evaluations)
+
         totalEvaluations.value = Array.isArray(evaluations) ? evaluations.length : 0
         
         // 获取平均评分
         const averageRatingResponse = await evaluationApi.getMerchantAverageRating(merchantId.toString()) as any
         const rating = averageRatingResponse.data?.data || averageRatingResponse.data || averageRatingResponse
-        console.log('获取到的平均评分:', rating)
+
         averageRating.value = rating || 0
         
         // 获取评价趋势
         const evaluationTrendResponse = await evaluationApi.getEvaluationTrend(merchantId.toString(), evaluationPeriod.value) as any
         const evaluationTrend = evaluationTrendResponse.data?.data || evaluationTrendResponse.data || evaluationTrendResponse
-        console.log('获取到的评价趋势:', evaluationTrend)
+
         if (Array.isArray(evaluationTrend)) {
           const periods = evaluationTrend.map((item: any) => item.period)
           const counts = evaluationTrend.map((item: any) => item.count)
@@ -396,7 +393,7 @@ const loadStatistics = async () => {
         // 获取服务评价对比
         const serviceEvaluationResponse = await evaluationApi.getServiceEvaluationComparison(merchantId.toString()) as any
         const serviceEvaluation = serviceEvaluationResponse.data?.data || serviceEvaluationResponse.data || serviceEvaluationResponse
-        console.log('获取到的服务评价对比:', serviceEvaluation)
+
         if (Array.isArray(serviceEvaluation)) {
           const services = serviceEvaluation.map((item: any) => item.serviceName || `服务${item.serviceId}`)
           const counts = serviceEvaluation.map((item: any) => item.count)
@@ -411,13 +408,12 @@ const loadStatistics = async () => {
         // 获取评价关键词
         const keywordsResponse = await evaluationApi.getEvaluationKeywords(merchantId.toString(), 10) as any
         const keywords = keywordsResponse.data?.data || keywordsResponse.data || keywordsResponse
-        console.log('获取到的评价关键词:', keywords)
+
         if (Array.isArray(keywords)) {
           evaluationKeywords.value = keywords
         }
       }
     } catch (err) {
-      console.error('获取评价数据失败:', err)
     }
     
     // 获取最近订单
@@ -425,7 +421,7 @@ const loadStatistics = async () => {
       if (merchantId) {
         const ordersResponse = await orderApi.getOrders({ merchantId: merchantId }) as any
         const orders = ordersResponse.data?.data || ordersResponse.data || ordersResponse
-        console.log('获取到的订单列表:', orders)
+
         if (Array.isArray(orders)) {
           // 保存订单数据
           ordersData.value = orders
@@ -441,7 +437,6 @@ const loadStatistics = async () => {
         }
       }
     } catch (err) {
-      console.error('获取订单数据失败:', err)
     }
     
     // 更新图表
@@ -453,7 +448,6 @@ const loadStatistics = async () => {
     }, 100)
   } catch (err) {
     error.value = '数据加载失败，请稍后重试'
-    console.error('数据加载失败:', err)
   } finally {
     loading.value = false
   }
@@ -979,7 +973,6 @@ onMounted(() => {
     initEvaluationTrendChart()
     initServiceEvaluationChart()
   }, 100)
-  console.log('Merchant Home loaded')
 })
 
 onUnmounted(() => {

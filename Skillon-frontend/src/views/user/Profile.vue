@@ -1146,7 +1146,6 @@ const loadEvaluations = async () => {
       skillEvaluations.value = data.skillEvaluations || []
     }
   } catch (err) {
-    console.error('加载评价数据失败:', err)
   } finally {
     loadingEvaluations.value = false
   }
@@ -1184,7 +1183,6 @@ const loadUserComplaints = async () => {
       }
     })
   } catch (err) {
-    console.error('加载投诉数据失败:', err)
   }
 }
 
@@ -1201,17 +1199,12 @@ const loadUserData = async () => {
       if (!userStore.userId) {
         // 用户未登录，显示默认数据
         ElMessage.info('请先登录以查看个人信息')
-        console.log('用户未登录，无法加载数据')
         return
       }
     }
     
-    // 打印用户ID，用于调试
-    console.log('加载用户数据，用户ID:', userStore.userId)
-    
     // 获取用户信息
     const userResponse = await userApi.getUserById(userStore.userId) as any
-    console.log('用户信息响应:', userResponse)
     const userData = userResponse.data.data || userResponse.data
     
     if (userData) {
@@ -1258,7 +1251,6 @@ const loadUserData = async () => {
           user.value.skillCount = skillExchanges.length
         }
       } catch (err) {
-        console.error('获取技能交换列表失败:', err)
       }
       
       // 获取用户作为申请者的技能交换申请
@@ -1288,12 +1280,10 @@ const loadUserData = async () => {
                 }
               }
             } catch (err) {
-              console.error('获取技能交换详情失败:', err)
             }
           }
         }
       } catch (err) {
-        console.error('获取我的技能交换申请失败:', err)
       }
       
       // 获取用户的订单列表
@@ -1317,7 +1307,6 @@ const loadUserData = async () => {
           user.value.completedOrders = orders.filter((order: any) => order.status === 6).length
         }
       } catch (err) {
-        console.error('获取订单列表失败:', err)
       }
       
       // 获取用户的收藏列表
@@ -1339,7 +1328,6 @@ const loadUserData = async () => {
                 createTime: collection.createTime
               }
             } catch (err) {
-              console.error('获取服务详情失败:', err)
               return null
             }
           })
@@ -1348,7 +1336,6 @@ const loadUserData = async () => {
           user.value.favorites = favoritesResults.filter((item: any): item is Favorite => item !== null)
         }
       } catch (err) {
-        console.error('获取收藏列表失败:', err)
       }
       
       // 获取用户的技能交换申请（作为发布者收到的申请）
@@ -1366,14 +1353,12 @@ const loadUserData = async () => {
             if (applications && Array.isArray(applications)) {
               // 为每个申请获取申请人信息
               return Promise.all(applications.map(async (application: any) => {
-                console.log('后端返回的申请ID:', application.id)
-                console.log('申请ID类型:', typeof application.id)
+
                 const userResponse = await userApi.getUserById(application.applicantId) as any
                 const userData = userResponse.data.data || userResponse.data
                 
                 // 确保ID是字符串类型，避免精度丢失
                 const idStr = String(application.id)
-                console.log('转换后的申请ID:', idStr)
                 
                 return {
                   id: idStr,
@@ -1396,7 +1381,6 @@ const loadUserData = async () => {
           skillApplications.value = applicationsResults.flat()
         }
       } catch (err) {
-        console.error('获取技能交换申请失败:', err)
       }
       
       // 获取用户作为申请者提交的技能交换申请
@@ -1409,7 +1393,6 @@ const loadUserData = async () => {
           const myApplicationsPromises = applications.map(async (application: any) => {
             // 确保ID是字符串类型，避免精度丢失
             const idStr = String(application.id)
-            console.log('我的申请ID:', idStr)
             
             // 获取技能交换信息
             const skillExchangeResponse = await skillExchangeApi.getSkillExchangeDetail(application.skillExchangeId) as any
@@ -1429,17 +1412,14 @@ const loadUserData = async () => {
           
           // 等待所有申请获取完成
           myApplications.value = await Promise.all(myApplicationsPromises)
-          console.log('我的技能交换申请:', myApplications.value)
         }
       } catch (err) {
-        console.error('获取我的技能交换申请失败:', err)
       }
       
       // 加载评价数据
       await loadEvaluations()
     }
   } catch (err) {
-    console.error('加载用户数据失败:', err)
     ElMessage.error('加载用户数据失败，请稍后重试')
   }
 }
@@ -1478,14 +1458,12 @@ const editProfile = () => {
 // 编辑技能交换
 const editSkillExchange = (id: string) => {
   // 这里可以实现编辑技能交换的逻辑
-  console.log('编辑技能交换:', id)
   ElMessage.success('编辑技能交换功能开发中')
 }
 
 // 删除技能交换
 const deleteSkillExchange = (id: string) => {
   // 这里可以实现删除技能交换的逻辑
-  console.log('删除技能交换:', id)
   ElMessage.success('技能交换已删除')
 }
 
@@ -1586,7 +1564,6 @@ const removeFavorite = async (favoriteId: string, serviceId: string) => {
       ElMessage.error('取消收藏失败')
     }
   } catch (err) {
-    console.error('取消收藏失败:', err)
     ElMessage.error('取消收藏失败')
   }
 }
@@ -1642,7 +1619,6 @@ const handleChangePassword = async () => {
     }
   } catch (error) {
     if (error !== false) { // 不是表单验证失败
-      console.error('修改密码失败:', error)
       ElMessage.error('修改密码失败，请稍后重试')
     }
   } finally {
@@ -1688,7 +1664,6 @@ const handleBindEmail = async () => {
     }
   } catch (error: any) {
     if (error !== false) { // 不是表单验证失败
-      console.error('绑定邮箱失败:', error)
       ElMessage.error(error?.message || '绑定邮箱失败，请稍后重试')
     }
   } finally {
@@ -1734,7 +1709,6 @@ const handleBindPhone = async () => {
     }
   } catch (error: any) {
     if (error !== false) { // 不是表单验证失败
-      console.error('绑定手机失败:', error)
       ElMessage.error(error?.message || '绑定手机失败，请稍后重试')
     }
   } finally {
@@ -1745,14 +1719,11 @@ const handleBindPhone = async () => {
 // 接受技能交换申请
 const acceptApplication = async (applicationId: string) => {
   try {
-    console.log('接受申请，applicationId:', applicationId)
-    console.log('applicationId类型:', typeof applicationId)
+
     const response = await skillExchangeApi.acceptApplication(applicationId)
-    console.log('接受申请响应:', response)
     
     // 检查后端返回的结果
     const result = response.data?.data || response.data
-    console.log('接受申请结果:', result)
     
     if (result === true) {
       ElMessage.success('申请已接受')
@@ -1760,10 +1731,8 @@ const acceptApplication = async (applicationId: string) => {
       loadUserData()
     } else {
       ElMessage.error('接受申请失败，申请可能不存在')
-      console.error('接受申请失败，返回结果:', result)
     }
   } catch (err) {
-    console.error('接受申请失败:', err)
     ElMessage.error('接受申请失败，请稍后重试')
   }
 }
@@ -1776,7 +1745,6 @@ const rejectApplication = async (applicationId: string) => {
     // 重新加载技能交换申请列表
     loadUserData()
   } catch (err) {
-    console.error('拒绝申请失败:', err)
     ElMessage.error('拒绝申请失败，请稍后重试')
   }
 }
@@ -1805,7 +1773,6 @@ const viewUserProfile = async (userId: string) => {
       ElMessage.error('获取用户信息失败')
     }
   } catch (err) {
-    console.error('获取用户信息失败:', err)
     ElMessage.error('获取用户信息失败，请稍后重试')
   } finally {
     loadingUser.value = false
@@ -1832,7 +1799,6 @@ const contactSkillOwner = async (skillExchangeId: string) => {
       ElMessage.error('无法获取技能发布者信息')
     }
   } catch (err) {
-    console.error('获取技能详情失败:', err)
     ElMessage.error('获取技能详情失败')
   }
 }
@@ -1863,7 +1829,6 @@ const saveProfile = async () => {
       ElMessage.error('个人资料更新失败')
     }
   } catch (err) {
-    console.error('更新个人资料失败:', err)
     ElMessage.error('个人资料更新失败，请稍后重试')
   } finally {
     loadingEdit.value = false
@@ -1893,7 +1858,6 @@ const handleAvatarUpload = async (options: any) => {
       options.onError(new Error('头像上传失败'))
     }
   } catch (error) {
-    console.error('头像上传失败:', error)
     ElMessage.error('头像上传失败，请重试')
     options.onError(error)
   }
@@ -1981,7 +1945,6 @@ const viewOrderDetail = (id: number) => {
 
 // 联系商家
 const handleContact = (orderId: number) => {
-  console.log('联系商家:', orderId)
   router.push(`/user/chat?orderId=${orderId}`)
 }
 
@@ -2002,13 +1965,6 @@ onMounted(() => {
       updateCountdowns()
     }
   }, 1000) // 每1秒更新一次
-  
-  // 打印用户状态，用于调试
-  console.log('用户状态:', {
-    isLoggedIn: userStore.isLoggedIn,
-    userId: userStore.userId,
-    username: userStore.username
-  })
 })
 
 // 清理定时器
@@ -2026,12 +1982,6 @@ watch(
     if (newValue) {
       // 用户登录后，重新加载用户数据
       loadUserData()
-      // 打印用户状态，用于调试
-      console.log('用户登录状态变化:', {
-        isLoggedIn: userStore.isLoggedIn,
-        userId: userStore.userId,
-        username: userStore.username
-      })
     }
   }
 )
@@ -2043,8 +1993,6 @@ watch(
     if (newValue) {
       // 用户ID变化后，重新加载用户数据
       loadUserData()
-      // 打印用户ID变化，用于调试
-      console.log('用户ID变化:', newValue)
     }
   }
 )

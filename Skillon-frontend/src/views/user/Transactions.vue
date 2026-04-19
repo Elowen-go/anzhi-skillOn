@@ -233,28 +233,27 @@ const getStatusText = (status: string) => {
 // 搜索交易
 const searchTransactions = () => {
   // 这里可以实现搜索交易的逻辑
-  console.log('搜索交易')
+
   ElMessage.success('搜索功能开发中')
 }
 
 // 导出交易记录
 const exportTransactions = () => {
   // 这里可以实现导出交易记录的逻辑
-  console.log('导出交易记录')
+
   ElMessage.success('导出功能开发中')
 }
 
 // 查看交易详情
 const viewTransactionDetail = (id: string) => {
   // 这里可以实现查看交易详情的逻辑
-  console.log('查看交易详情:', id)
+
   ElMessage.success('查看交易详情功能开发中')
 }
 
 // 取消交易
 const cancelTransaction = (id: string) => {
   // 这里可以实现取消交易的逻辑
-  console.log('取消交易:', id)
   ElMessage.success('交易已取消')
 }
 

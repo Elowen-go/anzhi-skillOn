@@ -111,7 +111,6 @@ const loadOrderDetail = async () => {
     }
     
     const orderData = await orderApi.getOrderDetail(orderId) as any
-    console.log('订单详情响应:', orderData)
     
     if (!orderData || !orderData.data) {
       ElMessage.error('订单不存在或已被删除')
@@ -138,7 +137,6 @@ const loadOrderDetail = async () => {
       await loadMerchantPaymentMethods()
     }
   } catch (error) {
-    console.error('加载订单详情失败:', error)
     ElMessage.error('加载订单详情失败')
   }
 }
@@ -152,7 +150,6 @@ const loadMerchantPaymentMethods = async () => {
   loadingPaymentMethods.value = true
   try {
     const response = await paymentMethodApi.getPaymentMethods(order.value.merchantId) as any
-    console.log('支付方式响应:', response)
     
     if (response?.data) {
       let actualData = response.data.data || response.data
@@ -160,7 +157,6 @@ const loadMerchantPaymentMethods = async () => {
       if (Array.isArray(actualData)) {
         // 只筛选启用的支付方式
         paymentMethods.value = actualData.filter((method: any) => method.status === 1)
-        console.log('可用支付方式:', paymentMethods.value)
         
         // 默认选择第一个支付方式
         if (paymentMethods.value.length > 0) {
@@ -169,7 +165,6 @@ const loadMerchantPaymentMethods = async () => {
       }
     }
   } catch (error) {
-    console.error('加载支付方式失败:', error)
   } finally {
     loadingPaymentMethods.value = false
   }
@@ -202,7 +197,6 @@ const handlePay = async () => {
     
     // 调用支付API
     const response = await orderApi.payOrder(orderId, parseInt(paymentMethod.value)) as any
-    console.log('支付响应:', response)
     
     let result = false
     if (response && response.data) {
@@ -221,7 +215,6 @@ const handlePay = async () => {
       ElMessage.error('支付失败')
     }
   } catch (error) {
-    console.error('支付失败:', error)
     ElMessage.error('支付失败，请稍后重试')
   } finally {
     loading.value = false

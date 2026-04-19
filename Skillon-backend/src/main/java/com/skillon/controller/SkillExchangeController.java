@@ -90,9 +90,6 @@ public class SkillExchangeController {
                     dto.setUsername(user.getUsername());
                     dto.setUserAvatar(user.getAvatar());
                     dto.setUserNickname(user.getNickname());
-                    System.out.println("技能ID: " + skill.getId() + ", 用户ID: " + skill.getUserId() + ", 用户名: " + user.getUsername());
-                } else {
-                    System.out.println("技能ID: " + skill.getId() + ", 用户ID: " + skill.getUserId() + " 未找到用户");
                 }
             }
             return dto;

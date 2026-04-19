@@ -140,7 +140,6 @@ const toggleCollapse = () => {
 
 const handleProfile = () => {
   // 跳转到个人中心
-  console.log('个人中心')
 }
 
 const handleLogout = () => {

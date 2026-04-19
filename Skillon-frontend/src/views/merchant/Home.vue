@@ -312,7 +312,7 @@ const loadStatistics = async () => {
           totalRevenue.value = metrics.totalRevenue || 0
           // 待处理订单数
           const pendingOrders = metrics.pendingOrders || 0
-          pendingOrders.value = pendingOrders
+          
         }
         
         // 获取销售趋势

@@ -214,8 +214,8 @@ const categoryTree = ref<Category[]>([])
 const allCategories = ref<Category[]>([])
 
 // 分类图标和颜色映射
-const categoryIconMap = ref<Record<number, any>>({})
-const categoryColorMap = ref<Record<number, string>>({})
+const categoryIconMap: Record<number, any> = {}
+const categoryColorMap: Record<number, string> = {}
 
 // 抽屉相关
 const drawerVisible = ref(false)
@@ -326,8 +326,8 @@ onMounted(async () => {
     
     // 为每个分类添加默认的图标和颜色
     categories.value.forEach((cat, index) => {
-      categoryIconMap.value[cat.id] = defaultIcons[index % defaultIcons.length]
-      categoryColorMap.value[cat.id] = defaultColors[index % defaultColors.length]
+      categoryIconMap[cat.id] = defaultIcons[index % defaultIcons.length]
+      categoryColorMap[cat.id] = defaultColors[index % defaultColors.length]
     })
     
     // 获取推荐服务

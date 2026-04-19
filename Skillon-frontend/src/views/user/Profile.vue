@@ -9,7 +9,7 @@
         <div class="user-info">
           <div class="user-top">
             <h2 class="username">{{ user.nickname || user.username }}</h2>
-            <el-tag size="medium" type="primary">{{ user.level }}</el-tag>
+            <el-tag size="small" type="primary">{{ user.level }}</el-tag>
             <el-button type="primary" @click="editProfile" class="edit-btn">
               编辑
             </el-button>
@@ -171,11 +171,11 @@
                         <p class="skill-application-time">申请时间: {{ formatTime(application.createTime) }}</p>
                         <div style="display: flex; gap: 8px; margin-top: 8px; align-items: center;">
                           <span style="font-size: 14px; color: #303133; font-weight: 600;">申请状态:</span>
-                          <el-tag :type="getApplicationStatusType(application.status)" effect="dark" size="medium" style="font-weight: 600; padding: 4px 12px;">
+                          <el-tag :type="getApplicationStatusType(application.status)" effect="dark" size="small" style="font-weight: 600; padding: 4px 12px;">
                             {{ getApplicationStatusText(application.status) }}
                           </el-tag>
                           <span v-if="application.skillExchangeStatus" style="font-size: 14px; color: #303133; margin-left: 12px; font-weight: 600;">交换状态:</span>
-                          <el-tag v-if="application.skillExchangeStatus" :type="getSkillStatusType(application.skillExchangeStatus)" effect="dark" size="medium" style="font-weight: 600; padding: 4px 12px;">
+                          <el-tag v-if="application.skillExchangeStatus"<el-tag :type="getSkillStatusType(application.skillExchangeStatus)" effect="dark" size="small" style="font-weight: 600; padding: 4px 12px;">
                             {{ getSkillStatusText(application.skillExchangeStatus) }}
                           </el-tag>
                         </div>
@@ -219,11 +219,11 @@
                   <h4 class="my-application-skill-title">{{ application.skillExchangeTitle }}</h4>
                   <div style="display: flex; gap: 8px; align-items: center;">
                     <span style="font-size: 14px; color: #303133; font-weight: 600;">申请状态:</span>
-                    <el-tag :type="getApplicationStatusType(application.status)" effect="dark" size="medium" style="font-weight: 600; padding: 4px 12px;">
+                    <el-tag :type="getApplicationStatusType(application.status)" effect="dark" size="small" style="font-weight: 600; padding: 4px 12px;">
                       {{ getApplicationStatusText(application.status) }}
                     </el-tag>
                     <span v-if="application.skillExchangeStatus" style="font-size: 14px; color: #303133; margin-left: 12px; font-weight: 600;">交换状态:</span>
-                    <el-tag v-if="application.skillExchangeStatus" :type="getSkillStatusType(application.skillExchangeStatus)" effect="dark" size="medium" style="font-weight: 600; padding: 4px 12px;">
+                    <el-tag v-if="application.skillExchangeStatus"<el-tag :type="getSkillStatusType(application.skillExchangeStatus)" effect="dark" size="small" style="font-weight: 600; padding: 4px 12px;">
                       {{ getSkillStatusText(application.skillExchangeStatus) }}
                     </el-tag>
                   </div>
@@ -781,7 +781,7 @@
 <script setup lang="ts">
 import { ref, onMounted, watch, computed, onUnmounted } from 'vue'
 import { useRouter } from 'vue-router'
-import { Camera, Edit, Plus, View, Star, User, Message, ShoppingCart, Setting, Medal, InfoFilled, Warning } from '@element-plus/icons-vue'
+import { Camera, Edit, Plus, View, Star, User, Message, ShoppingCart, Setting, Medal, InfoFilled, Warning, Tickets } from '@element-plus/icons-vue'
 import { ElMessage } from 'element-plus'
 import { userApi } from '../../api/user'
 import { serviceApi } from '../../api/service'

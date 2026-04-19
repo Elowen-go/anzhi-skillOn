@@ -30,7 +30,7 @@
             clearable
             @change="handleCategoryChange"
           >
-            <el-option label="全部" :value="null" />
+            <el-option label="全部" value="" />
             <el-option
               v-for="category in topLevelCategories"
               :key="category.id"
@@ -163,7 +163,7 @@ const topLevelCategories = ref<Category[]>([])
 
 // 搜索和筛选
 const searchQuery = ref('')
-const selectedCategory = ref<number | null>(null)
+const selectedCategory = ref<number | string>('')
 const sortBy = ref('newest')
 
 // 分页
@@ -233,7 +233,7 @@ const loadSkills = async () => {
     
     // 添加搜索条件
     if (searchQuery.value) params.keyword = searchQuery.value
-    if (selectedCategory.value !== null) params.categoryId = selectedCategory.value
+    if (selectedCategory.value !== '') params.categoryId = selectedCategory.value
     
 
     let response = await skillExchangeApi.getSkillExchanges(params) as any
@@ -265,7 +265,7 @@ const loadSkills = async () => {
           createdAt: formatDate(skill.createTime || '')
         }
       })
-      totalSkills.value = response.length
+      totalSkills.value = Number(response.length || 0)
     } else if (response && response.records) {
       // 后端返回的是带有records和total属性的对象
 
@@ -286,7 +286,7 @@ const loadSkills = async () => {
           createdAt: formatDate(skill.createTime || '')
         }
       })
-      totalSkills.value = response.total || 0
+      totalSkills.value = Number(response.total || 0)
     } else if (response && response.data && response.data.records) {
       // 后端返回的是带有data.records和data.total属性的对象
 
@@ -307,7 +307,7 @@ const loadSkills = async () => {
           createdAt: formatDate(skill.createTime || '')
         }
       })
-      totalSkills.value = response.data.total || 0
+      totalSkills.value = Number(response.total || 0)
     } else {
       skills.value = []
       totalSkills.value = 0

@@ -169,7 +169,7 @@ import * as echarts from 'echarts';
 import financeApi from '../../api/finance';
 import { withdrawalApi } from '../../api/withdrawal';
 import { withdrawalAccountApi } from '../../api/payment';
-import type { WithdrawalAccount } from '../../api/withdrawal';
+import type { WithdrawalAccount, FinanceStats } from '../../types';
 import { ElMessage } from 'element-plus';
 
 // 图表实例
@@ -177,18 +177,6 @@ const chartRef = ref<HTMLElement | null>(null);
 let chartInstance: echarts.ECharts | null = null;
 
 // 类型定义
-interface FinanceStats {
-  totalIncome?: number;
-  totalWithdrawal?: number;
-  totalRefund?: number;
-  netIncome?: number;
-  balance?: number;
-  incomeTrend?: Array<{
-    time: string;
-    income: number;
-  }>;
-}
-
 interface FinanceRecord {
   id: number;
   type: number;
@@ -359,7 +347,7 @@ const loadWithdrawalAccounts = async () => {
 const handleSelectAccount = (accountId: number | null) => {
   selectedAccountId.value = accountId;
   if (accountId) {
-    const account = withdrawalAccounts.value.find(a => a.id === accountId);
+    const account = withdrawalAccounts.value.find((a: WithdrawalAccount) => a.id === accountId);
     if (account) {
       // 后端字段映射：accountNumber -> bankAccount
       withdrawalForm.value.bankName = account.bankName;

@@ -146,3 +146,28 @@ export interface WithdrawalApply {
   createTime: string;
   updateTime: string;
 }
+
+// 提现账户类型
+export interface WithdrawalAccount {
+  id: number;
+  merchantId: number;
+  accountType?: number;
+  accountName: string;
+  accountNumber: string;
+  bankName: string;
+  isDefault?: boolean;
+  status?: number;
+  createTime?: string;
+  updateTime?: string;
+}
+
+// 财务统计类型
+export interface FinanceStats {
+  totalIncome?: number;
+  totalWithdrawal?: number;
+  totalRefund?: number;
+  netIncome?: number;
+  balance?: number;
+  frozenAmount?: number;
+  incomeTrend?: Array<{ time: string; income: number }>;
+}

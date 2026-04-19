@@ -53,6 +53,7 @@
             </el-table-column>
           </el-table>
         </el-tab-pane>
+        <!-- 促销活动tab暂时隐藏，方便以后恢复
         <el-tab-pane label="促销活动" name="promotion">
           <div class="flex justify-between items-center mb-4">
             <div></div>
@@ -99,6 +100,7 @@
             </el-table-column>
           </el-table>
         </el-tab-pane>
+        -->
       </el-tabs>
     </el-card>
     

@@ -142,6 +142,7 @@ export interface WithdrawalApply {
   bankName: string;
   bankAccount: string;
   accountName: string;
+  remark?: string;
   processingNotes?: string;
   createTime: string;
   updateTime: string;

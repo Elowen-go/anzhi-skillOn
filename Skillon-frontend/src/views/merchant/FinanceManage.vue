@@ -408,7 +408,7 @@ const submitWithdrawal = async () => {
       bankName: withdrawalForm.value.bankName,
       bankAccount: withdrawalForm.value.bankAccount,
       accountName: withdrawalForm.value.accountName,
-      remark: withdrawalForm.value.remark
+      remark: withdrawalForm.value.remark || ''
     });
     ElMessage.success('提现申请提交成功');
     withdrawalDialogVisible.value = false;

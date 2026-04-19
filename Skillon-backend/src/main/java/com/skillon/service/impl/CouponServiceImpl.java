@@ -13,8 +13,41 @@ import java.util.List;
 @Service
 public class CouponServiceImpl extends ServiceImpl<CouponMapper, Coupon> implements CouponService {
 
+    private void updateExpiredCoupons() {
+        LocalDateTime now = LocalDateTime.now();
+        QueryWrapper<Coupon> queryWrapper = new QueryWrapper<>();
+        queryWrapper.and(wrapper -> 
+            wrapper.eq("status", 1) // 未开始但已过开始时间
+                  .le("start_time", now)
+        ).or(wrapper -> 
+            wrapper.eq("status", 2) // 进行中但已过结束时间
+                  .le("end_time", now)
+        );
+        
+        List<Coupon> couponsToUpdate = baseMapper.selectList(queryWrapper);
+        for (Coupon coupon : couponsToUpdate) {
+            Integer newStatus = calculateStatus(coupon.getStartTime(), coupon.getEndTime(), now);
+            if (!newStatus.equals(coupon.getStatus())) {
+                coupon.setStatus(newStatus);
+                coupon.setUpdateTime(now);
+                updateById(coupon);
+            }
+        }
+    }
+
+    private Integer calculateStatus(LocalDateTime startTime, LocalDateTime endTime, LocalDateTime now) {
+        if (now.isBefore(startTime)) {
+            return 1; // 未开始
+        } else if (now.isAfter(endTime)) {
+            return 3; // 已结束
+        } else {
+            return 2; // 进行中
+        }
+    }
+
     @Override
     public List<Coupon> getCouponsByMerchantId(Long merchantId) {
+        updateExpiredCoupons();
         QueryWrapper<Coupon> queryWrapper = new QueryWrapper<>();
         queryWrapper.eq("merchant_id", merchantId);
         queryWrapper.orderByDesc("create_time");

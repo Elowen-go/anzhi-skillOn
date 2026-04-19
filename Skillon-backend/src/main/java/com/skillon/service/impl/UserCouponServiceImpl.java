@@ -22,9 +22,35 @@ public class UserCouponServiceImpl extends ServiceImpl<UserCouponMapper, UserCou
         this.couponService = couponService;
     }
 
+    private void updateExpiredUserCoupons(Long userId) {
+        LocalDateTime now = LocalDateTime.now();
+        
+        // 获取用户未使用的优惠券
+        QueryWrapper<UserCoupon> queryWrapper = new QueryWrapper<>();
+        queryWrapper.eq("user_id", userId);
+        queryWrapper.eq("status", 0); // 未使用
+        queryWrapper.eq("is_deleted", 0);
+        
+        List<UserCoupon> userCoupons = list(queryWrapper);
+        
+        for (UserCoupon userCoupon : userCoupons) {
+            // 获取关联的优惠券信息
+            Coupon coupon = couponService.getById(userCoupon.getCouponId());
+            if (coupon != null && coupon.getEndTime() != null && now.isAfter(coupon.getEndTime())) {
+                // 更新为已过期状态
+                userCoupon.setStatus(2);
+                userCoupon.setUpdateTime(now);
+                updateById(userCoupon);
+            }
+        }
+    }
+
     @Override
     @Transactional
     public boolean claimCoupon(Long userId, Long couponId) {
+        // 先更新用户过期优惠券的状态
+        updateExpiredUserCoupons(userId);
+        
         // 检查优惠券是否存在
         Coupon coupon = couponService.getById(couponId);
         if (coupon == null) {
@@ -75,6 +101,9 @@ public class UserCouponServiceImpl extends ServiceImpl<UserCouponMapper, UserCou
 
     @Override
     public List<UserCoupon> getUserCoupons(Long userId) {
+        // 先更新用户过期优惠券的状态
+        updateExpiredUserCoupons(userId);
+        
         QueryWrapper<UserCoupon> queryWrapper = new QueryWrapper<>();
         queryWrapper.eq("user_id", userId);
         queryWrapper.eq("is_deleted", 0);
@@ -87,6 +116,17 @@ public class UserCouponServiceImpl extends ServiceImpl<UserCouponMapper, UserCou
     public boolean useCoupon(Long userCouponId, Long orderId) {
         UserCoupon userCoupon = getById(userCouponId);
         if (userCoupon == null || userCoupon.getStatus() != 0) {
+            return false;
+        }
+
+        // 检查优惠券是否已过期
+        Coupon coupon = couponService.getById(userCoupon.getCouponId());
+        LocalDateTime now = LocalDateTime.now();
+        if (coupon != null && coupon.getEndTime() != null && now.isAfter(coupon.getEndTime())) {
+            // 更新为已过期状态
+            userCoupon.setStatus(2);
+            userCoupon.setUpdateTime(now);
+            updateById(userCoupon);
             return false;
         }
 

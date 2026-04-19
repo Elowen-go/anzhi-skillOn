@@ -14,6 +14,7 @@ interface SkillExchange {
   status: number
   viewCount: number
   applyCount: number
+  coverImage?: string
   createTime: string
   updateTime: string
   // 其他技能交换信息

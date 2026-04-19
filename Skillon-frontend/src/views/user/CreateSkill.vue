@@ -28,11 +28,12 @@
         </el-form-item>
         <el-form-item label="技能分类" required>
           <el-select v-model="skillForm.categoryId" placeholder="请选择技能分类">
-            <el-option label="编程开发" value="1" />
-            <el-option label="设计创意" value="2" />
-            <el-option label="语言翻译" value="3" />
-            <el-option label="教育培训" value="4" />
-            <el-option label="生活服务" value="5" />
+            <el-option
+              v-for="category in categories"
+              :key="category.id"
+              :label="category.name"
+              :value="String(category.id)"
+            />
           </el-select>
         </el-form-item>
         <el-form-item label="所在城市" required>
@@ -51,6 +52,19 @@
             :rows="4"
             placeholder="请详细描述您的技能和交换需求"
           />
+        </el-form-item>
+        <el-form-item label="封面图片">
+          <el-upload
+            class="cover-image-uploader"
+            :show-file-list="false"
+            :on-success="handleCoverImageSuccess"
+            :before-upload="beforeCoverImageUpload"
+            action="/api/files/upload"
+          >
+            <img v-if="skillForm.coverImage" :src="skillForm.coverImage" class="cover-image" />
+            <el-icon v-else class="cover-image-uploader-icon"><Plus /></el-icon>
+          </el-upload>
+          <div class="cover-image-tip">建议上传 400x300 像素的图片</div>
         </el-form-item>
         <el-form-item label="技能标签">
           <el-input
@@ -85,10 +99,50 @@
 import { ref, onMounted } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { ElMessage } from 'element-plus'
+import { Plus } from '@element-plus/icons-vue'
 import { skillExchangeApi } from '../../api/skillexchange'
+import { categoryApi } from '../../api/category'
 
 const router = useRouter()
 const route = useRoute()
+
+// 分类数据
+const categories = ref<Array<{ id: number | string; name: string }>>([])
+
+// 加载分类
+const loadCategories = async () => {
+  try {
+    let response = await categoryApi.getAllCategories() as any
+    console.log('分类原始响应:', response)
+    
+    // 处理响应数据
+    if (response.data) {
+      response = response.data
+    }
+    
+    let categoryList: any[] = []
+    if (Array.isArray(response)) {
+      categoryList = response
+    } else if (response.records) {
+      categoryList = response.records
+    } else if (response.data && Array.isArray(response.data)) {
+      categoryList = response.data
+    }
+    console.log('分类列表:', categoryList)
+    
+    // 只保存一级分类（用于选择）
+    categories.value = categoryList
+      .filter((cat: any) => cat.parentId === 0 || cat.parentId === '0')
+      .sort((a: any, b: any) => (a.sort || 0) - (b.sort || 0))
+      .map((cat: any) => ({
+        id: cat.id,
+        name: cat.name
+      }))
+    console.log('一级分类列表:', categories.value)
+  } catch (err) {
+    console.error('加载分类失败:', err)
+  }
+}
 
 // 技能表单数据
 const skillForm = ref({
@@ -100,7 +154,8 @@ const skillForm = ref({
   city: '',
   learnType: '',
   description: '',
-  tags: [] as string[]
+  tags: [] as string[],
+  coverImage: ''
 })
 
 // 标签输入
@@ -114,7 +169,8 @@ const isEditMode = ref(false)
 const skillId = ref(route.params.id as string)
 
 // 页面加载时检查是否是编辑模式
-onMounted(() => {
+onMounted(async () => {
+  await loadCategories()
   if (skillId.value) {
     isEditMode.value = true
     loadSkillDetail()
@@ -149,7 +205,8 @@ const loadSkillDetail = async () => {
         city: data.city || '',
         learnType: String(data.learnType || ''),
         description: data.description || '',
-        tags: data.tags ? data.tags.split(',') : []
+        tags: data.tags ? data.tags.split(',') : [],
+        coverImage: data.coverImage || ''
       }
     }
   } catch (err) {
@@ -171,6 +228,33 @@ const addTag = () => {
 // 移除标签
 const removeTag = (index: number) => {
   skillForm.value.tags.splice(index, 1)
+}
+
+// 封面图片上传前检查
+const beforeCoverImageUpload = (file: File) => {
+  const isJPG = file.type === 'image/jpeg'
+  const isPNG = file.type === 'image/png'
+  const isLt2M = file.size / 1024 / 1024 < 2
+
+  if (!isJPG && !isPNG) {
+    ElMessage.error('上传封面图片只能是 JPG/PNG 格式!')
+    return false
+  }
+  if (!isLt2M) {
+    ElMessage.error('上传封面图片大小不能超过 2MB!')
+    return false
+  }
+  return true
+}
+
+// 封面图片上传成功
+const handleCoverImageSuccess = (response: any) => {
+  if (response.code === 200) {
+    skillForm.value.coverImage = response.data
+    ElMessage.success('封面图片上传成功')
+  } else {
+    ElMessage.error(response.message || '封面图片上传失败')
+  }
 }
 
 
@@ -223,7 +307,8 @@ const submitForm = async () => {
       userId: parseInt(localStorage.getItem('userId') || '1'), // 从localStorage获取用户ID
       status: 1, // 1表示发布中
       viewCount: 0,
-      applyCount: 0
+      applyCount: 0,
+      coverImage: skillForm.value.coverImage
     }
     console.log('提交数据:', submitData)
     
@@ -256,7 +341,8 @@ const resetForm = () => {
     city: '',
     learnType: '',
     description: '',
-    tags: []
+    tags: [],
+    coverImage: ''
   }
   tagInput.value = ''
 }
@@ -298,5 +384,42 @@ const navigateBack = () => {
   gap: 10px;
 }
 
+.cover-image-uploader {
+  :deep(.el-upload) {
+    border: 1px dashed var(--el-border-color);
+    border-radius: 6px;
+    cursor: pointer;
+    position: relative;
+    overflow: hidden;
+    transition: var(--el-transition-duration-fast);
+  }
 
+  :deep(.el-upload:hover) {
+    border-color: var(--el-color-primary);
+  }
+}
+
+.cover-image-uploader-icon {
+  font-size: 28px;
+  color: #8c939d;
+  width: 178px;
+  height: 178px;
+  text-align: center;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.cover-image {
+  width: 178px;
+  height: 178px;
+  display: block;
+  object-fit: cover;
+}
+
+.cover-image-tip {
+  font-size: 12px;
+  color: #909399;
+  margin-top: 8px;
+}
 </style>

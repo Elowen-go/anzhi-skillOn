@@ -30,6 +30,7 @@ public class SkillExchange {
     private Integer status;
     private Integer viewCount;
     private Integer applyCount;
+    private String coverImage;
     private Boolean initiatorCompleted;
     private Boolean applicantCompleted;
     private Boolean initiatorEvaluated;

@@ -27,13 +27,16 @@
             v-model="selectedCategory"
             placeholder="选择技能分类"
             class="filter-select"
+            clearable
+            @change="handleCategoryChange"
           >
-            <el-option label="全部" value="" />
-            <el-option label="编程开发" value="programming" />
-            <el-option label="设计创意" value="design" />
-            <el-option label="语言翻译" value="language" />
-            <el-option label="教育培训" value="education" />
-            <el-option label="生活服务" value="life" />
+            <el-option label="全部" :value="null" />
+            <el-option
+              v-for="category in topLevelCategories"
+              :key="category.id"
+              :label="category.name"
+              :value="category.id"
+            />
           </el-select>
         </div>
         <div class="filter-item">
@@ -125,6 +128,13 @@ import { ElMessage } from 'element-plus'
 import { Plus } from '@element-plus/icons-vue'
 import { skillExchangeApi } from '../../api/skillexchange'
 import { userApi } from '../../api/user'
+import { categoryApi } from '../../api/category'
+
+// 分类类型定义
+interface Category {
+  id: number
+  name: string
+}
 
 // 技能交换类型定义
 interface Skill {
@@ -146,9 +156,14 @@ const router = useRouter()
 // 当前登录用户ID
 const currentUserId = ref(localStorage.getItem('userId'))
 
+// 分类数据
+const categories = ref<Category[]>([])
+// 用于筛选显示的一级分类
+const topLevelCategories = ref<Category[]>([])
+
 // 搜索和筛选
 const searchQuery = ref('')
-const selectedCategory = ref('')
+const selectedCategory = ref<number | null>(null)
 const sortBy = ref('newest')
 
 // 分页
@@ -163,6 +178,50 @@ const loading = ref(false)
 // 错误信息
 const error = ref('')
 
+// 加载分类
+const loadCategories = async () => {
+  try {
+    let response = await categoryApi.getAllCategories() as any
+    console.log('分类原始响应:', response)
+    
+    // 处理响应数据
+    if (response.data) {
+      response = response.data
+    }
+    
+    let categoryList: any[] = []
+    if (Array.isArray(response)) {
+      categoryList = response
+    } else if (response.records) {
+      categoryList = response.records
+    } else if (response.data && Array.isArray(response.data)) {
+      categoryList = response.data
+    }
+    console.log('分类列表:', categoryList)
+    
+    // 保存所有分类（用于显示技能的分类）
+    categories.value = categoryList
+      .sort((a: any, b: any) => (a.sort || 0) - (b.sort || 0))
+      .map((cat: any) => ({
+        id: cat.id,
+        name: cat.name
+      }))
+    console.log('所有分类列表:', categories.value)
+    
+    // 只保存一级分类（用于筛选下拉框显示）
+    topLevelCategories.value = categoryList
+      .filter((cat: any) => cat.parentId === 0 || cat.parentId === '0')
+      .sort((a: any, b: any) => (a.sort || 0) - (b.sort || 0))
+      .map((cat: any) => ({
+        id: cat.id,
+        name: cat.name
+      }))
+    console.log('一级分类列表:', topLevelCategories.value)
+  } catch (err) {
+    console.error('加载分类失败:', err)
+  }
+}
+
 // 加载技能交换列表
 const loadSkills = async () => {
   loading.value = true
@@ -174,7 +233,7 @@ const loadSkills = async () => {
     
     // 添加搜索条件
     if (searchQuery.value) params.keyword = searchQuery.value
-    if (selectedCategory.value) params.categoryId = selectedCategory.value
+    if (selectedCategory.value !== null) params.categoryId = selectedCategory.value
     
     console.log('请求参数:', params)
     let response = await skillExchangeApi.getSkillExchanges(params) as any
@@ -188,51 +247,66 @@ const loadSkills = async () => {
     // 转换后端返回的数据格式
     if (Array.isArray(response)) {
       // 后端返回的是直接的数组
-      skills.value = response.map((skill: any) => ({
-        id: String(skill.id || 0),
-        title: skill.title || '未知技能',
-        description: skill.description || '暂无描述',
-        category: getCategoryName(skill.categoryId?.toString() || ''),
-        tags: skill.tags ? skill.tags.split(',') : [],
-        image: `https://trae-api-cn.mchost.guru/api/ide/v1/text_to_image?prompt=${encodeURIComponent(skill.title || 'skill')}&image_size=square`,
-        username: skill.userName || '未知用户',
-        userId: skill.userId || 0,
-        city: skill.city || '未知城市',
-        learnType: getLearnType(skill.learnType || 1),
-        createdAt: formatDate(skill.createTime || '')
-      }))
+      console.log('处理技能列表 - response:', response)
+      skills.value = response.map((skill: any, index: number) => {
+        console.log(`技能${index}原始数据:`, skill)
+        console.log(`技能${index}categoryId:`, skill.categoryId, '类型:', typeof skill.categoryId)
+        return {
+          id: String(skill.id || 0),
+          title: skill.title || '未知技能',
+          description: skill.description || '暂无描述',
+          category: getCategoryName(skill.categoryId), // 直接传原始值
+          tags: skill.tags ? skill.tags.split(',') : [],
+          image: skill.coverImage || `https://trae-api-cn.mchost.guru/api/ide/v1/text_to_image?prompt=${encodeURIComponent(skill.title || 'skill')}&image_size=square`,
+          username: skill.userName || '未知用户',
+          userId: skill.userId || 0,
+          city: skill.city || '未知城市',
+          learnType: getLearnType(skill.learnType || 1),
+          createdAt: formatDate(skill.createTime || '')
+        }
+      })
       totalSkills.value = response.length
     } else if (response && response.records) {
       // 后端返回的是带有records和total属性的对象
-      skills.value = response.records.map((skill: any) => ({
-        id: String(skill.id || 0),
-        title: skill.title || '未知技能',
-        description: skill.description || '暂无描述',
-        category: getCategoryName(skill.categoryId?.toString() || ''),
-        tags: skill.tags ? skill.tags.split(',') : [],
-        image: `https://trae-api-cn.mchost.guru/api/ide/v1/text_to_image?prompt=${encodeURIComponent(skill.title || 'skill')}&image_size=square`,
-        username: skill.userName || '未知用户',
-        userId: skill.userId || 0,
-        city: skill.city || '未知城市',
-        learnType: getLearnType(skill.learnType || 1),
-        createdAt: formatDate(skill.createTime || '')
-      }))
+      console.log('处理技能列表 - response.records:', response.records)
+      skills.value = response.records.map((skill: any, index: number) => {
+        console.log(`技能${index}原始数据:`, skill)
+        console.log(`技能${index}categoryId:`, skill.categoryId, '类型:', typeof skill.categoryId)
+        return {
+          id: String(skill.id || 0),
+          title: skill.title || '未知技能',
+          description: skill.description || '暂无描述',
+          category: getCategoryName(skill.categoryId), // 直接传原始值
+          tags: skill.tags ? skill.tags.split(',') : [],
+          image: skill.coverImage || `https://trae-api-cn.mchost.guru/api/ide/v1/text_to_image?prompt=${encodeURIComponent(skill.title || 'skill')}&image_size=square`,
+          username: skill.userName || '未知用户',
+          userId: skill.userId || 0,
+          city: skill.city || '未知城市',
+          learnType: getLearnType(skill.learnType || 1),
+          createdAt: formatDate(skill.createTime || '')
+        }
+      })
       totalSkills.value = response.total || 0
     } else if (response && response.data && response.data.records) {
       // 后端返回的是带有data.records和data.total属性的对象
-      skills.value = response.data.records.map((skill: any) => ({
-        id: String(skill.id || 0),
-        title: skill.title || '未知技能',
-        description: skill.description || '暂无描述',
-        category: getCategoryName(skill.categoryId?.toString() || ''),
-        tags: skill.tags ? skill.tags.split(',') : [],
-        image: `https://trae-api-cn.mchost.guru/api/ide/v1/text_to_image?prompt=${encodeURIComponent(skill.title || 'skill')}&image_size=square`,
-        username: skill.userName || '未知用户',
-        userId: skill.userId || 0,
-        city: skill.city || '未知城市',
-        learnType: getLearnType(skill.learnType || 1),
-        createdAt: formatDate(skill.createTime || '')
-      }))
+      console.log('处理技能列表 - response.data.records:', response.data.records)
+      skills.value = response.data.records.map((skill: any, index: number) => {
+        console.log(`技能${index}原始数据:`, skill)
+        console.log(`技能${index}categoryId:`, skill.categoryId, '类型:', typeof skill.categoryId)
+        return {
+          id: String(skill.id || 0),
+          title: skill.title || '未知技能',
+          description: skill.description || '暂无描述',
+          category: getCategoryName(skill.categoryId), // 直接传原始值
+          tags: skill.tags ? skill.tags.split(',') : [],
+          image: skill.coverImage || `https://trae-api-cn.mchost.guru/api/ide/v1/text_to_image?prompt=${encodeURIComponent(skill.title || 'skill')}&image_size=square`,
+          username: skill.userName || '未知用户',
+          userId: skill.userId || 0,
+          city: skill.city || '未知城市',
+          learnType: getLearnType(skill.learnType || 1),
+          createdAt: formatDate(skill.createTime || '')
+        }
+      })
       totalSkills.value = response.data.total || 0
     } else {
       skills.value = []
@@ -291,15 +365,42 @@ const loadSkills = async () => {
 }
 
 // 根据分类ID获取分类名称
-const getCategoryName = (categoryId: string): string => {
-  const categories = {
-    '1': '编程开发',
-    '2': '设计创意',
-    '3': '语言翻译',
-    '4': '教育培训',
-    '5': '生活服务'
+const getCategoryName = (categoryId: number | string | null | undefined): string => {
+  console.log('=== 查找分类 ===')
+  console.log('输入的 categoryId:', categoryId, '类型:', typeof categoryId)
+  console.log('所有可用分类:', categories.value)
+  
+  if (categoryId == null) return '其他'
+  
+  // 尝试各种方式匹配
+  const id = Number(categoryId)
+  const idStr = String(categoryId)
+  
+  console.log('尝试匹配 - 数字ID:', id, '字符串ID:', idStr)
+  
+  // 1. 数字匹配
+  let category = categories.value.find(cat => cat.id === id)
+  if (category) {
+    console.log('✅ 通过数字ID找到:', category)
+    return category.name
   }
-  return categoryId in categories ? categories[categoryId as keyof typeof categories] : '其他'
+  
+  // 2. 字符串匹配
+  category = categories.value.find(cat => String(cat.id) === idStr)
+  if (category) {
+    console.log('✅ 通过字符串ID找到:', category)
+    return category.name
+  }
+  
+  // 3. 宽松匹配（兼容不同类型）
+  category = categories.value.find(cat => cat.id == categoryId) // == 而不是 ===
+  if (category) {
+    console.log('✅ 通过宽松匹配找到:', category)
+    return category.name
+  }
+  
+  console.log('❌ 未找到匹配的分类，返回「其他」')
+  return '其他'
 }
 
 // 格式化日期
@@ -338,6 +439,12 @@ const handleCurrentChange = (current: number) => {
 
 // 搜索
 const handleSearch = () => {
+  currentPage.value = 1
+  loadSkills()
+}
+
+// 分类变更
+const handleCategoryChange = () => {
   currentPage.value = 1
   loadSkills()
 }
@@ -382,7 +489,8 @@ const navigateToCreateSkill = () => {
 }
 
 // 组件挂载时加载数据
-onMounted(() => {
+onMounted(async () => {
+  await loadCategories()
   loadSkills()
 })
 </script>

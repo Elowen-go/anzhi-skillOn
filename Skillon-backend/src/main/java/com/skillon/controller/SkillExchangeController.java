@@ -189,6 +189,8 @@ public class SkillExchangeController {
     @GetMapping("/{id}")
     public Response<SkillExchange> getSkillExchangeDetail(@PathVariable String id) {
         Long skillId = Long.parseLong(id);
+        // 增加浏览次数
+        skillExchangeService.incrementViewCount(skillId);
         SkillExchange skillExchange = skillExchangeService.getById(skillId);
         return Response.success(skillExchange);
     }

@@ -210,6 +210,8 @@ const searchKeyword = ref('')
 const categories = ref<Category[]>([])
 // 完整的分类树（带children）
 const categoryTree = ref<Category[]>([])
+// 所有分类列表（包括一级和二级，用于技能交换卡片分类显示）
+const allCategories = ref<Category[]>([])
 
 // 分类图标和颜色映射
 const categoryIconMap = ref<Record<number, any>>({})
@@ -296,16 +298,39 @@ const goToSkillExchanges = () => {
 onMounted(async () => {
   loading.value = true
   try {
-    // 获取分类树
-    const categoryResponse = await categoryApi.getCategoryTree()
-    console.log('分类响应:', categoryResponse)
+    // 1. 获取分类树（用于服务分类筛选）
+    const categoryTreeResponse = await categoryApi.getCategoryTree()
+    console.log('分类树响应:', categoryTreeResponse)
     
     // 保存完整的分类树
-    categoryTree.value = categoryResponse.data || []
+    categoryTree.value = categoryTreeResponse.data || []
     
-    // 处理分类数据 - 扁平化为一级分类
-    categories.value = flattenCategories(categoryResponse.data || [])
+    // 处理分类数据 - 扁平化为一级分类（用于服务分类筛选）
+    categories.value = flattenCategories(categoryTreeResponse.data || [])
     console.log('处理后的分类:', categories.value)
+    
+    // 2. 获取所有分类列表（用于技能交换分类显示）
+    const allCategoriesResponse = await categoryApi.getAllCategories() as any
+    console.log('所有分类响应:', allCategoriesResponse)
+    
+    let categoryList: any[] = []
+    if (Array.isArray(allCategoriesResponse.data)) {
+      categoryList = allCategoriesResponse.data
+    } else if (allCategoriesResponse.data?.records) {
+      categoryList = allCategoriesResponse.data.records
+    } else if (allCategoriesResponse.data?.data) {
+      categoryList = allCategoriesResponse.data.data
+    } else if (allCategoriesResponse.records) {
+      categoryList = allCategoriesResponse.records
+    }
+    
+    allCategories.value = categoryList
+      .sort((a: any, b: any) => (a.sort || 0) - (b.sort || 0))
+      .map((cat: any) => ({
+        id: cat.id,
+        name: cat.name
+      }))
+    console.log('首页所有分类列表:', allCategories.value)
     
     // 为每个分类添加默认的图标和颜色
     categories.value.forEach((cat, index) => {
@@ -366,11 +391,12 @@ onMounted(async () => {
     skillExchanges.value = skillsData.map((skill: any, index: number) => {
       console.log(`技能${index}的原始数据:`, skill)
       console.log(`技能${index}的所有字段:`, Object.keys(skill))
+      console.log(`技能${index}categoryId:`, skill.categoryId, '类型:', typeof skill.categoryId)
       return {
         id: String(skill.id || 0),
         title: skill.title || '未知技能',
         description: skill.description || '暂无描述',
-        category: getCategoryName(skill.categoryId?.toString() || ''),
+        category: getCategoryName(skill.categoryId), // 直接传原始值
         tags: skill.tags ? skill.tags.split(',') : [],
         image: `https://trae-api-cn.mchost.guru/api/ide/v1/text_to_image?prompt=${encodeURIComponent(skill.title || 'skill')}&image_size=square`,
         username: skill.username || skill.userName || '未知用户',
@@ -431,9 +457,42 @@ const flattenCategories = (categoryTree: Category[]): Category[] => {
 }
 
 // 根据分类ID获取分类名称
-const getCategoryName = (categoryId: string): string => {
-  const cat = categories.value.find(c => c.id.toString() === categoryId)
-  return cat?.name || '其他'
+const getCategoryName = (categoryId: number | string | null | undefined): string => {
+  console.log('=== 首页查找分类 ===')
+  console.log('输入的 categoryId:', categoryId, '类型:', typeof categoryId)
+  console.log('所有可用分类:', allCategories.value)
+  
+  if (categoryId == null) return '其他'
+  
+  // 尝试各种方式匹配
+  const id = Number(categoryId)
+  const idStr = String(categoryId)
+  
+  console.log('尝试匹配 - 数字ID:', id, '字符串ID:', idStr)
+  
+  // 1. 数字匹配
+  let category = allCategories.value.find(cat => cat.id === id)
+  if (category) {
+    console.log('✅ 通过数字ID找到:', category)
+    return category.name
+  }
+  
+  // 2. 字符串匹配
+  category = allCategories.value.find(cat => String(cat.id) === idStr)
+  if (category) {
+    console.log('✅ 通过字符串ID找到:', category)
+    return category.name
+  }
+  
+  // 3. 宽松匹配（兼容不同类型）
+  category = allCategories.value.find(cat => cat.id == categoryId) // == 而不是 ===
+  if (category) {
+    console.log('✅ 通过宽松匹配找到:', category)
+    return category.name
+  }
+  
+  console.log('❌ 未找到匹配的分类，返回「其他」')
+  return '其他'
 }
 
 // 格式化日期

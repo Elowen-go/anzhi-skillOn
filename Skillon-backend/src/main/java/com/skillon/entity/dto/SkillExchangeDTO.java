@@ -18,6 +18,7 @@ public class SkillExchangeDTO {
     private Integer status;
     private Integer viewCount;
     private Integer applyCount;
+    private String coverImage;
     private String createTime;
     private String updateTime;
     
@@ -42,6 +43,7 @@ public class SkillExchangeDTO {
         this.status = skillExchange.getStatus();
         this.viewCount = skillExchange.getViewCount();
         this.applyCount = skillExchange.getApplyCount();
+        this.coverImage = skillExchange.getCoverImage();
         this.createTime = skillExchange.getCreateTime() != null ? skillExchange.getCreateTime().toString() : null;
         this.updateTime = skillExchange.getUpdateTime() != null ? skillExchange.getUpdateTime().toString() : null;
     }

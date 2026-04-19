@@ -51,19 +51,31 @@ public class SkillExchangeServiceImpl extends ServiceImpl<SkillExchangeMapper, S
     @Override
     public Page<SkillExchange> searchSkillExchanges(String keyword, Long categoryId, String city, int page, int size) {
         LambdaQueryWrapper<SkillExchange> queryWrapper = new LambdaQueryWrapper<SkillExchange>();
+        
+        // 先确保只查询发布中的技能交换（status = 1）
+        queryWrapper.eq(SkillExchange::getStatus, 1);
+        
+        // 然后添加搜索条件，使用 and() 包裹，避免 or() 破坏查询逻辑
         if (keyword != null && !keyword.isEmpty()) {
-            queryWrapper.like(SkillExchange::getTitle, keyword).or()
-                    .like(SkillExchange::getDescription, keyword).or()
-                    .like(SkillExchange::getICan, keyword).or()
-                    .like(SkillExchange::getIWant, keyword);
+            queryWrapper.and(wrapper -> wrapper
+                .like(SkillExchange::getTitle, keyword)
+                .or()
+                .like(SkillExchange::getDescription, keyword)
+                .or()
+                .like(SkillExchange::getICan, keyword)
+                .or()
+                .like(SkillExchange::getIWant, keyword));
         }
+        
+        // 添加分类条件
         if (categoryId != null) {
             queryWrapper.eq(SkillExchange::getCategoryId, categoryId);
         }
+        
+        // 添加城市条件
         if (city != null && !city.isEmpty()) {
             queryWrapper.eq(SkillExchange::getCity, city);
         }
-        queryWrapper.eq(SkillExchange::getStatus, 1); // 只查询发布中的
         
         // 排序：优先按创建时间倒序，然后按申请次数倒序
         queryWrapper.orderByDesc(SkillExchange::getCreateTime)
@@ -407,6 +419,16 @@ public class SkillExchangeServiceImpl extends ServiceImpl<SkillExchangeMapper, S
                         .eq(com.skillon.entity.SkillExchangeEvaluation::getEvaluatorId, userId)
         );
         return count > 0;
+    }
+    
+    @Override
+    public boolean incrementViewCount(Long skillExchangeId) {
+        SkillExchange skillExchange = getById(skillExchangeId);
+        if (skillExchange != null) {
+            skillExchange.setViewCount(skillExchange.getViewCount() + 1);
+            return updateById(skillExchange);
+        }
+        return false;
     }
 
     @Override

@@ -1,12 +1,17 @@
 package com.skillon.controller;
 
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.skillon.entity.Response;
 import com.skillon.entity.SkillExchange;
 import com.skillon.entity.SkillExchangeApply;
+import com.skillon.entity.User;
+import com.skillon.entity.dto.SkillExchangeDTO;
 import com.skillon.service.SkillExchangeService;
+import com.skillon.service.UserService;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.stream.Collectors;
 
 
 /**
@@ -17,9 +22,11 @@ import java.util.List;
 public class SkillExchangeController {
 
     private final SkillExchangeService skillExchangeService;
+    private final UserService userService;
 
-    public SkillExchangeController(SkillExchangeService skillExchangeService) {
+    public SkillExchangeController(SkillExchangeService skillExchangeService, UserService userService) {
         this.skillExchangeService = skillExchangeService;
+        this.userService = userService;
     }
 
     /**
@@ -65,14 +72,37 @@ public class SkillExchangeController {
      * @return 搜索到的技能交换列表
      */
     @GetMapping("/search")
-    public Response<com.baomidou.mybatisplus.extension.plugins.pagination.Page<SkillExchange>> searchSkillExchanges(
+    public Response<Page<SkillExchangeDTO>> searchSkillExchanges(
             @RequestParam(required = false) String keyword,
             @RequestParam(required = false) Long categoryId,
             @RequestParam(required = false) String city,
             @RequestParam(defaultValue = "1") int page,
             @RequestParam(defaultValue = "10") int size) {
-        com.baomidou.mybatisplus.extension.plugins.pagination.Page<SkillExchange> skillExchanges = skillExchangeService.searchSkillExchanges(keyword, categoryId, city, page, size);
-        return Response.success(skillExchanges);
+        Page<SkillExchange> skillExchanges = skillExchangeService.searchSkillExchanges(keyword, categoryId, city, page, size);
+        
+        // 转换为DTO并添加用户信息
+        List<SkillExchangeDTO> skillDTOs = skillExchanges.getRecords().stream().map(skill -> {
+            SkillExchangeDTO dto = new SkillExchangeDTO(skill);
+            // 添加用户信息
+            if (skill.getUserId() != null) {
+                User user = userService.getById(skill.getUserId());
+                if (user != null) {
+                    dto.setUsername(user.getUsername());
+                    dto.setUserAvatar(user.getAvatar());
+                    dto.setUserNickname(user.getNickname());
+                    System.out.println("技能ID: " + skill.getId() + ", 用户ID: " + skill.getUserId() + ", 用户名: " + user.getUsername());
+                } else {
+                    System.out.println("技能ID: " + skill.getId() + ", 用户ID: " + skill.getUserId() + " 未找到用户");
+                }
+            }
+            return dto;
+        }).collect(Collectors.toList());
+        
+        // 创建新的Page对象
+        Page<SkillExchangeDTO> resultPage = new Page<>(page, size, skillExchanges.getTotal());
+        resultPage.setRecords(skillDTOs);
+        
+        return Response.success(resultPage);
     }
 
     /**

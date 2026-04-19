@@ -81,30 +81,44 @@
           <a href="/user/skill-exchanges" class="view-more">查看更多</a>
         </div>
         <div class="skill-grid">
-          <div class="skill-card" v-for="skill in skillExchanges" :key="skill.id" @click="handleSkillClick(skill.id)">
-            <div class="skill-content">
-              <h3 class="skill-title">{{ skill.title }}</h3>
+          <el-card
+            v-for="skill in skillExchanges"
+            :key="skill.id"
+            class="skill-card"
+            :body-style="{ padding: '0' }"
+            @click="handleSkillClick(skill.id)"
+          >
+            <div class="skill-card-content">
+              <div class="skill-image">
+                <img :src="skill.image" alt="技能图片" />
+              </div>
               <div class="skill-info">
-                <div class="skill-offer">
-                  <span class="skill-label">我提供：</span>
-                  <span class="skill-value">{{ skill.offerSkill }}</span>
+                <h3 class="skill-title">{{ skill.title }}</h3>
+                <div class="skill-meta">
+                  <span class="skill-category">{{ skill.category }}</span>
+                  <span class="skill-user">{{ skill.username }}</span>
+                  <span class="skill-city">{{ skill.city }}</span>
+                  <span class="skill-learn-type">{{ skill.learnType }}</span>
                 </div>
-                <div class="skill-want">
-                  <span class="skill-label">我想学：</span>
-                  <span class="skill-value">{{ skill.wantSkill }}</span>
+                <p class="skill-description">{{ skill.description }}</p>
+                <div class="skill-tags">
+                  <el-tag
+                    v-for="tag in skill.tags"
+                    :key="tag"
+                    size="small"
+                    effect="plain"
+                  >
+                    {{ tag }}
+                  </el-tag>
                 </div>
-              </div>
-              <div class="skill-user">
-                <el-avatar :size="32" :src="skill.userAvatar"></el-avatar>
-                <span class="skill-username">{{ skill.username }}</span>
-              </div>
-              <div class="skill-apply">
-                <el-button type="primary" size="small" @click.stop="handleApplySkill(skill.id)">
-                  申请交换
-                </el-button>
+                <div class="skill-actions">
+                  <el-button type="primary" size="small" @click.stop="handleSkillClick(skill.id)">
+                    查看详情
+                  </el-button>
+                </div>
               </div>
             </div>
-          </div>
+          </el-card>
         </div>
       </div>
     </section>
@@ -142,14 +156,19 @@ interface Service {
   tags: string[]
 }
 
-// 技能交换类型定义
+// 技能交换类型定义 - 更新为新的数据结构
 interface SkillExchange {
-  id: number
+  id: string
   title: string
-  offerSkill: string
-  wantSkill: string
+  description: string
+  category: string
+  tags: string[]
+  image: string
   username: string
-  userAvatar: string
+  userId: number
+  city: string
+  learnType: string
+  createdAt: string
 }
 import {
   Monitor,
@@ -233,17 +252,17 @@ const handleServiceClick = (serviceId: number) => {
 }
 
 // 技能交换点击
-const handleSkillClick = (skillId: number) => {
+const handleSkillClick = (skillId: string) => {
   console.log('技能交换点击:', skillId)
   // 跳转到技能交换详情页
-  router.push(`/user/skill-exchange/${skillId}`)
+  router.push(`/user/skill-detail/${skillId}`)
 }
 
 // 申请技能交换
-const handleApplySkill = (skillId: number) => {
+const handleApplySkill = (skillId: string) => {
   console.log('申请技能交换:', skillId)
   // 跳转到申请页面
-  router.push(`/user/skill-exchange/${skillId}/apply`)
+  router.push(`/user/skill-detail/${skillId}`)
 }
 
 // 跳转到服务列表
@@ -264,14 +283,62 @@ onMounted(async () => {
       page: 1,
       size: 4
     })
-    recommendedServices.value = servicesResponse.data?.data || []
+    console.log('服务列表响应:', servicesResponse)
+    
+    // 处理服务数据映射
+    const servicesData = servicesResponse.data?.data || []
+    recommendedServices.value = servicesData.map((service: any) => ({
+      id: service.id,
+      title: service.title,
+      price: service.price || 0,
+      rating: service.rating || 0,
+      merchantName: service.merchantName || '商家',
+      image: service.coverImage || getDefaultServiceImage(),
+      tags: service.tags ? service.tags.split(',').map((tag: string) => tag.trim()) : []
+    }))
     
     // 获取技能交换
     const skillsResponse = await skillExchangeApi.getSkillExchanges({
       page: 1,
       size: 3
     })
-    skillExchanges.value = skillsResponse.data || []
+    console.log('技能交换响应:', skillsResponse)
+    console.log('完整响应数据:', JSON.stringify(skillsResponse, null, 2))
+    
+    // 处理技能交换数据映射 - 使用和技能交换页面一样的数据结构
+    let skillsData: any[] = []
+    if (Array.isArray(skillsResponse.data)) {
+      skillsData = skillsResponse.data
+    } else if (skillsResponse.data && skillsResponse.data.records) {
+      skillsData = skillsResponse.data.records
+    } else if (skillsResponse.data && skillsResponse.data.data) {
+      skillsData = skillsResponse.data.data
+    } else if (skillsResponse.records) {
+      skillsData = skillsResponse.records
+    }
+    
+    console.log('技能数据数组:', skillsData)
+    
+    skillExchanges.value = skillsData.map((skill: any, index: number) => {
+      console.log(`技能${index}的原始数据:`, skill)
+      console.log(`技能${index}的所有字段:`, Object.keys(skill))
+      return {
+        id: String(skill.id || 0),
+        title: skill.title || '未知技能',
+        description: skill.description || '暂无描述',
+        category: getCategoryName(skill.categoryId?.toString() || ''),
+        tags: skill.tags ? skill.tags.split(',') : [],
+        image: `https://trae-api-cn.mchost.guru/api/ide/v1/text_to_image?prompt=${encodeURIComponent(skill.title || 'skill')}&image_size=square`,
+        username: skill.username || skill.userName || '未知用户',
+        userId: skill.userId || 0,
+        city: skill.city || '未知城市',
+        learnType: getLearnType(skill.learnType || 1),
+        createdAt: formatDate(skill.createTime || '')
+      }
+    })
+    
+    console.log('最终的技能交换数据:', skillExchanges.value)
+    
   } catch (err) {
     error.value = '数据加载失败，请稍后重试'
     console.error('数据加载失败:', err)
@@ -280,6 +347,57 @@ onMounted(async () => {
   }
   console.log('Home loaded')
 })
+
+// 获取默认服务图片
+const getDefaultServiceImage = () => {
+  const serviceImages = [
+    'https://images.unsplash.com/photo-1486312338219-ce68d2c6f44d?w=800',
+    'https://images.unsplash.com/photo-1522202176988-66273c2fd55f?w=800',
+    'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=800',
+    'https://images.unsplash.com/photo-1519389950473-47ba0277781c?w=800'
+  ]
+  return serviceImages[Math.floor(Math.random() * serviceImages.length)]
+}
+
+// 获取默认头像
+const getDefaultAvatar = () => {
+  const avatars = [
+    'https://api.dicebear.com/7.x/avataaars/svg?seed=Felix',
+    'https://api.dicebear.com/7.x/avataaars/svg?seed=Lucy',
+    'https://api.dicebear.com/7.x/avataaars/svg?seed=John',
+    'https://api.dicebear.com/7.x/avataaars/svg?seed=Jane'
+  ]
+  return avatars[Math.floor(Math.random() * avatars.length)]
+}
+
+// 根据分类ID获取分类名称
+const getCategoryName = (categoryId: string): string => {
+  const categories = {
+    '1': '编程开发',
+    '2': '设计创意',
+    '3': '语言翻译',
+    '4': '教育培训',
+    '5': '生活服务'
+  }
+  return categoryId in categories ? categories[categoryId as keyof typeof categories] : '其他'
+}
+
+// 格式化日期
+const formatDate = (dateString: string): string => {
+  if (!dateString) return ''
+  const date = new Date(dateString)
+  return date.toLocaleDateString('zh-CN')
+}
+
+// 获取学习类型文本
+const getLearnType = (learnType: number | string): string => {
+  const learnTypes = {
+    '0': '线上',
+    '1': '线下'
+  }
+  const key = learnType.toString()
+  return learnTypes[key as keyof typeof learnTypes] || '未知'
+}
 </script>
 
 <style scoped>
@@ -565,7 +683,7 @@ onMounted(async () => {
   gap: 8px;
 }
 
-/* 技能交换 */
+/* 技能交换 - 使用和技能交换页面一样的样式 */
 .skill-section {
   padding: 80px 0;
   background-color: var(--bg-light);
@@ -573,78 +691,88 @@ onMounted(async () => {
 
 .skill-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
-  gap: 32px;
+  grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
+  gap: 20px;
 }
 
 .skill-card {
-  border-radius: var(--border-radius);
   transition: all 0.3s ease;
-  background-color: var(--white);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
 }
 
 .skill-card:hover {
-  transform: translateY(-8px);
-  box-shadow: var(--shadow);
+  transform: translateY(-5px);
+  box-shadow: 0 10px 20px rgba(0, 0, 0, 0.1);
 }
 
-.skill-content {
-  padding: 28px;
+.skill-card-content {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
 }
 
-.skill-title {
-  font-size: 20px;
-  font-weight: 600;
-  margin-bottom: 20px;
-  color: var(--text-primary);
-  line-height: 1.3;
+.skill-image {
+  width: 100%;
+  height: 200px;
+  overflow: hidden;
+}
+
+.skill-image img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.3s ease;
+}
+
+.skill-card:hover .skill-image img {
+  transform: scale(1.05);
 }
 
 .skill-info {
-  margin-bottom: 20px;
-}
-
-.skill-offer,
-.skill-want {
-  margin-bottom: 12px;
-  display: flex;
-  align-items: center;
-  padding: 12px;
-  background-color: var(--bg-light);
-  border-radius: 6px;
-}
-
-.skill-label {
-  font-size: 14px;
-  color: var(--text-secondary);
-  margin-right: 12px;
-  width: 80px;
-  font-weight: 500;
-}
-
-.skill-value {
-  font-size: 16px;
-  color: var(--text-primary);
-  font-weight: 500;
+  padding: 15px;
   flex: 1;
+  display: flex;
+  flex-direction: column;
 }
 
-.skill-user {
+.skill-title {
+  margin: 0 0 10px 0;
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.skill-meta {
   display: flex;
-  align-items: center;
-  gap: 12px;
-  margin-bottom: 20px;
-  font-size: 16px;
+  gap: 15px;
+  margin-bottom: 10px;
+  font-size: 12px;
   color: var(--text-secondary);
-  padding: 12px 0;
-  border-top: 1px solid #e4e7ed;
-  border-bottom: 1px solid #e4e7ed;
 }
 
-.skill-apply {
+.skill-description {
+  margin: 0 0 15px 0;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--text-primary);
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  display: -webkit-box;
+  line-clamp: 3;
+  -webkit-box-orient: vertical;
+}
+
+.skill-tags {
+  margin-bottom: 15px;
   display: flex;
-  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.skill-actions {
+  display: flex;
+  gap: 10px;
+  margin-top: auto;
 }
 
 /* 行动号召 */

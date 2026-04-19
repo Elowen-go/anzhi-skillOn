@@ -1,13 +1,18 @@
 package com.skillon.controller;
 
+import com.skillon.entity.Merchant;
 import com.skillon.entity.Response;
 import com.skillon.entity.ServiceEntity;
+import com.skillon.entity.dto.ServiceDTO;
+import com.skillon.service.MerchantService;
 import com.skillon.service.ServiceService;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.bind.annotation.RequestMethod;
 
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.Map;
+import java.util.HashMap;
 import java.util.stream.Collectors;
 
 /**
@@ -19,9 +24,11 @@ import java.util.stream.Collectors;
 public class ServiceController {
 
     private final ServiceService serviceService;
+    private final MerchantService merchantService;
 
-    public ServiceController(ServiceService serviceService) {
+    public ServiceController(ServiceService serviceService, MerchantService merchantService) {
         this.serviceService = serviceService;
+        this.merchantService = merchantService;
     }
 
 
@@ -70,7 +77,7 @@ public class ServiceController {
      * @return 服务实体列表或错误信息
      */
     @GetMapping("/search")
-    public Response<java.util.Map<String, Object>> searchServices(
+    public Response<Map<String, Object>> searchServices(
             @RequestParam(required = false) String keyword,
             @RequestParam(required = false) String category,
             @RequestParam(required = false) BigDecimal minPrice,
@@ -96,9 +103,22 @@ public class ServiceController {
         int end = Math.min(start + size, total);
         List<ServiceEntity> paginatedServices = services.subList(start, end);
         
+        // 转换为DTO并添加商家信息
+        List<ServiceDTO> serviceDTOs = paginatedServices.stream().map(service -> {
+            ServiceDTO dto = new ServiceDTO(service);
+            // 添加商家信息
+            if (service.getMerchantId() != null) {
+                Merchant merchant = merchantService.getById(service.getMerchantId());
+                if (merchant != null) {
+                    dto.setMerchantName(merchant.getMerchantName());
+                }
+            }
+            return dto;
+        }).collect(Collectors.toList());
+        
         // 构建响应对象
-        java.util.Map<String, Object> response = new java.util.HashMap<>();
-        response.put("data", paginatedServices);
+        Map<String, Object> response = new HashMap<>();
+        response.put("data", serviceDTOs);
         response.put("total", total);
         
         return Response.success(response);

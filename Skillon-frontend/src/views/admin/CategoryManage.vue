@@ -120,7 +120,7 @@ const currentCategoryId = ref<number | null>(null)
 
 const categoryForm = reactive({
   name: '',
-  parentId: null as number | null,
+  parentId: undefined as number | undefined,
   level: 1,
   sort: 0
 })
@@ -154,7 +154,7 @@ const handleAdd = () => {
   currentCategoryId.value = null
   Object.assign(categoryForm, {
     name: '',
-    parentId: null,
+    parentId: undefined,
     level: 1,
     sort: 0
   })

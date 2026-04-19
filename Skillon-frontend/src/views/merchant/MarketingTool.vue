@@ -417,7 +417,7 @@ const handleDeleteCoupon = async (couponId: number) => {
   }
 };
 
-const handleCreatePromotion = () => {
+const _handleCreatePromotion = () => {
   const merchantId = loadMerchantId();
   if (!merchantId) return;
   

@@ -243,7 +243,6 @@ const handleSearch = () => {
 
 // 分类点击
 const handleCategoryClick = (categoryId: number) => {
-  console.log('分类点击:', categoryId)
   
   // 查找选中的分类
   const category = categoryTree.value.find(cat => cat.id === categoryId)
@@ -258,7 +257,7 @@ const handleCategoryClick = (categoryId: number) => {
 
 // 选择二级分类
 const selectSubcategory = (subcategoryId: number) => {
-  console.log('选择二级分类:', subcategoryId)
+  
   drawerVisible.value = false
   // 跳转到服务列表页，带上二级分类
   router.push(`/user/services?category=${subcategoryId}`)
@@ -266,14 +265,13 @@ const selectSubcategory = (subcategoryId: number) => {
 
 // 服务点击
 const handleServiceClick = (serviceId: number) => {
-  console.log('服务点击:', serviceId)
+  
   // 跳转到服务详情页
   router.push(`/user/service/${serviceId}`)
 }
 
 // 技能交换点击
 const handleSkillClick = (skillId: string) => {
-  console.log('技能交换点击:', skillId)
   // 跳转到技能交换详情页
   router.push(`/user/skill-detail/${skillId}`)
 }

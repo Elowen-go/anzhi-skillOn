@@ -9,15 +9,14 @@
           <el-input v-model="searchForm.keyword" placeholder="搜索服务" />
         </el-form-item>
         <el-form-item label="分类">
-          <el-select v-model="searchForm.category" placeholder="选择分类" style="width: 120px;">
-            <el-option label="全部" value="" />
-            <el-option label="编程开发" value="1" />
-            <el-option label="设计创意" value="2" />
-            <el-option label="语言学习" value="3" />
-            <el-option label="教育培训" value="4" />
-            <el-option label="音视频制作" value="5" />
-            <el-option label="其他服务" value="6" />
-          </el-select>
+          <el-cascader 
+            v-model="searchForm.category" 
+            :options="categoryOptions" 
+            :props="cascaderProps" 
+            placeholder="选择分类" 
+            clearable
+            style="width: 200px;" 
+          />
         </el-form-item>
         <el-form-item label="价格范围">
           <el-select v-model="searchForm.priceRange" placeholder="选择价格范围" style="width: 120px;">
@@ -89,6 +88,7 @@
 import { ref, onMounted, reactive } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { serviceApi } from '../../api/service'
+import { categoryApi, type Category } from '../../api/category'
 
 // 服务类型定义
 interface Service {
@@ -105,6 +105,19 @@ interface Service {
 
 const router = useRouter()
 const route = useRoute()
+
+// 分类数据
+const categories = ref<Category[]>([])
+
+// 级联选择器配置
+const categoryOptions = ref<any[]>([])
+const cascaderProps = {
+  value: 'id',
+  label: 'name',
+  children: 'children',
+  emitPath: false, // 只返回最后选中的值
+  checkStrictly: true // 可以选择任意一级
+}
 
 // 搜索表单
 const searchForm = reactive({
@@ -170,7 +183,7 @@ const loadServices = async () => {
       title: service.title,
       price: service.price,
       rating: service.rating || 0,
-      merchantName: '商家' + service.merchantId, // 暂时使用商家ID作为商家名称
+      merchantName: service.merchantName || '商家',
       sales: service.orderCount || 0,
       orders: service.orderCount || 0,
       image: service.coverImage || 'https://trae-api-cn.mchost.guru/api/ide/v1/text_to_image?prompt=service%20cover&image_size=landscape_16_9',
@@ -220,7 +233,43 @@ const handleCurrentChange = (current: number) => {
   loadServices()
 }
 
-onMounted(() => {
+// 加载分类
+const loadCategories = async () => {
+  try {
+    const categoryResponse = await categoryApi.getCategoryTree()
+    console.log('分类响应:', categoryResponse)
+    
+    // 保存原始的树形数据给级联选择器
+    categoryOptions.value = categoryResponse.data || []
+    console.log('树形分类数据:', categoryOptions.value)
+    
+    // 同时也保存扁平化的一级分类数据
+    categories.value = flattenCategories(categoryResponse.data || [])
+    console.log('处理后的分类:', categories.value)
+  } catch (err) {
+    console.error('加载分类失败:', err)
+  }
+}
+
+// 扁平化分类树 - 只使用一级分类
+const flattenCategories = (categoryTree: Category[]): Category[] => {
+  const result: Category[] = []
+  categoryTree.forEach(cat => {
+    result.push({
+      id: cat.id,
+      name: cat.name,
+      parentId: cat.parentId,
+      level: cat.level,
+      sort: cat.sort
+    })
+  })
+  return result
+}
+
+onMounted(async () => {
+  // 先加载分类
+  await loadCategories()
+  
   // 从URL参数获取搜索条件
   const keyword = route.query.keyword as string
   const category = route.query.category as string

@@ -3,12 +3,15 @@ package com.skillon.controller;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.skillon.entity.Category;
 import com.skillon.entity.Response;
+import com.skillon.entity.dto.CategoryTreeNode;
 import com.skillon.service.CategoryService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.stream.Collectors;
 
 /**
  * 分类控制器
@@ -34,6 +37,39 @@ public class CategoryController {
         queryWrapper.orderByAsc("sort");
         List<Category> categories = categoryService.list(queryWrapper);
         return Response.success(categories);
+    }
+
+    /**
+     * 获取树形结构分类
+     * @return 树形结构分类列表
+     */
+    @GetMapping("/tree")
+    public Response<List<CategoryTreeNode>> getCategoryTree() {
+        QueryWrapper<Category> queryWrapper = new QueryWrapper<>();
+        queryWrapper.orderByAsc("sort");
+        List<Category> allCategories = categoryService.list(queryWrapper);
+        
+        // 转换为树形结构
+        List<CategoryTreeNode> allNodes = allCategories.stream()
+            .map(CategoryTreeNode::new)
+            .collect(Collectors.toList());
+        
+        // 构建树
+        List<CategoryTreeNode> rootNodes = new ArrayList<>();
+        for (CategoryTreeNode node : allNodes) {
+            if (node.getParentId() == null || node.getParentId() == 0) {
+                rootNodes.add(node);
+            } else {
+                for (CategoryTreeNode parent : allNodes) {
+                    if (parent.getId().equals(node.getParentId())) {
+                        parent.getChildren().add(node);
+                        break;
+                    }
+                }
+            }
+        }
+        
+        return Response.success(rootNodes);
     }
 
     /**

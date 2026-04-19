@@ -34,14 +34,36 @@
         <h2 class="section-title">服务分类</h2>
         <div class="category-grid">
           <div class="category-card" v-for="category in categories" :key="category.id" @click="handleCategoryClick(category.id)">
-            <div class="category-icon" :style="{ backgroundColor: category.color }">
-              <el-icon :size="40"><component :is="category.icon" /></el-icon>
+            <div class="category-icon" :style="{ backgroundColor: categoryColorMap[category.id] || '#409EFF' }">
+              <el-icon :size="40"><component :is="categoryIconMap[category.id] || Monitor" /></el-icon>
             </div>
             <div class="category-name">{{ category.name }}</div>
           </div>
         </div>
       </div>
     </section>
+    
+    <!-- 二级分类抽屉 -->
+    <el-drawer
+      v-model="drawerVisible"
+      :title="selectedCategory?.name || '选择分类'"
+      direction="rtl"
+      size="400px"
+    >
+      <div class="subcategory-content">
+        <el-empty v-if="!selectedCategory?.children || selectedCategory.children.length === 0" description="暂无二级分类" />
+        <div v-else class="subcategory-grid">
+          <div
+            class="subcategory-item"
+            v-for="subcategory in selectedCategory.children"
+            :key="subcategory.id"
+            @click="selectSubcategory(subcategory.id)"
+          >
+            <span class="subcategory-name">{{ subcategory.name }}</span>
+          </div>
+        </div>
+      </div>
+    </el-drawer>
     
     <!-- 推荐服务 -->
     <section class="service-section">
@@ -144,6 +166,7 @@ import { ref, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { serviceApi } from '../../api/service'
 import { skillExchangeApi } from '../../api/skillexchange'
+import { categoryApi, type Category } from '../../api/category'
 
 // 服务类型定义
 interface Service {
@@ -181,45 +204,22 @@ const router = useRouter()
 // 搜索关键词
 const searchKeyword = ref('')
 
-// 服务分类
-const categories = ref([
-  {
-    id: 1,
-    name: '编程开发',
-    icon: Monitor,
-    color: '#409EFF'
-  },
-  {
-    id: 2,
-    name: '设计创意',
-    icon: VideoPlay,
-    color: '#67C23A'
-  },
-  {
-    id: 3,
-    name: '语言学习',
-    icon: Message,
-    color: '#E6A23C'
-  },
-  {
-    id: 4,
-    name: '教育培训',
-    icon: Message,
-    color: '#F56C6C'
-  },
-  {
-    id: 5,
-    name: '音视频制作',
-    icon: VideoPlay,
-    color: '#909399'
-  },
-  {
-    id: 6,
-    name: '其他服务',
-    icon: Monitor,
-    color: '#722ED1'
-  }
-])
+// 服务分类 - 动态从后端获取
+const categories = ref<Category[]>([])
+// 完整的分类树（带children）
+const categoryTree = ref<Category[]>([])
+
+// 分类图标和颜色映射
+const categoryIconMap = ref<Record<number, any>>({})
+const categoryColorMap = ref<Record<number, string>>({})
+
+// 抽屉相关
+const drawerVisible = ref(false)
+const selectedCategory = ref<Category | null>(null)
+
+// 默认的图标和颜色，用于没有映射的分类
+const defaultIcons = [Monitor, VideoPlay, Message]
+const defaultColors = ['#409EFF', '#67C23A', '#E6A23C', '#F56C6C', '#909399', '#722ED1']
 
 // 推荐服务
 const recommendedServices = ref<Service[]>([])
@@ -240,8 +240,24 @@ const handleSearch = () => {
 // 分类点击
 const handleCategoryClick = (categoryId: number) => {
   console.log('分类点击:', categoryId)
-  // 跳转到分类服务页
-  router.push(`/user/services?category=${categoryId}`)
+  
+  // 查找选中的分类
+  const category = categoryTree.value.find(cat => cat.id === categoryId)
+  if (category) {
+    selectedCategory.value = category
+    drawerVisible.value = true
+  } else {
+    // 如果没有找到或者没有子分类，直接跳转
+    router.push(`/user/services?category=${categoryId}`)
+  }
+}
+
+// 选择二级分类
+const selectSubcategory = (subcategoryId: number) => {
+  console.log('选择二级分类:', subcategoryId)
+  drawerVisible.value = false
+  // 跳转到服务列表页，带上二级分类
+  router.push(`/user/services?category=${subcategoryId}`)
 }
 
 // 服务点击
@@ -278,6 +294,23 @@ const goToSkillExchanges = () => {
 onMounted(async () => {
   loading.value = true
   try {
+    // 获取分类树
+    const categoryResponse = await categoryApi.getCategoryTree()
+    console.log('分类响应:', categoryResponse)
+    
+    // 保存完整的分类树
+    categoryTree.value = categoryResponse.data || []
+    
+    // 处理分类数据 - 扁平化为一级分类
+    categories.value = flattenCategories(categoryResponse.data || [])
+    console.log('处理后的分类:', categories.value)
+    
+    // 为每个分类添加默认的图标和颜色
+    categories.value.forEach((cat, index) => {
+      categoryIconMap.value[cat.id] = defaultIcons[index % defaultIcons.length]
+      categoryColorMap.value[cat.id] = defaultColors[index % defaultColors.length]
+    })
+    
     // 获取推荐服务
     const servicesResponse = await serviceApi.getServices({
       page: 1,
@@ -370,16 +403,26 @@ const getDefaultAvatar = () => {
   return avatars[Math.floor(Math.random() * avatars.length)]
 }
 
+// 扁平化分类树 - 只使用一级分类
+const flattenCategories = (categoryTree: Category[]): Category[] => {
+  const result: Category[] = []
+  categoryTree.forEach(cat => {
+    result.push({
+      id: cat.id,
+      name: cat.name,
+      parentId: cat.parentId,
+      level: cat.level,
+      sort: cat.sort
+    })
+    // 如果有子分类，也可以添加，但这里我们只展示一级分类
+  })
+  return result
+}
+
 // 根据分类ID获取分类名称
 const getCategoryName = (categoryId: string): string => {
-  const categories = {
-    '1': '编程开发',
-    '2': '设计创意',
-    '3': '语言翻译',
-    '4': '教育培训',
-    '5': '生活服务'
-  }
-  return categoryId in categories ? categories[categoryId as keyof typeof categories] : '其他'
+  const cat = categories.value.find(c => c.id.toString() === categoryId)
+  return cat?.name || '其他'
 }
 
 // 格式化日期
@@ -904,5 +947,37 @@ const getLearnType = (learnType: number | string): string => {
   .section-title {
     font-size: 20px;
   }
+}
+
+/* 二级分类抽屉样式 */
+.subcategory-content {
+  padding: 20px;
+}
+
+.subcategory-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 16px;
+}
+
+.subcategory-item {
+  padding: 16px;
+  background-color: #f5f7fa;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  text-align: center;
+}
+
+.subcategory-item:hover {
+  background-color: #e6a23c;
+  color: white;
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+}
+
+.subcategory-name {
+  font-size: 14px;
+  font-weight: 500;
 }
 </style>

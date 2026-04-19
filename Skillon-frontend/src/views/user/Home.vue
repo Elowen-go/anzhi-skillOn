@@ -83,6 +83,7 @@
                 <span class="service-price">¥{{ service.price ? service.price.toFixed(2) : '0.00' }}</span>
                 <div class="service-rating">
                   <el-rate :value="service.rating" disabled :max="5" show-score />
+                  <span class="rating-count">({{ service.ratingCount }})</span>
                 </div>
               </div>
               <div class="service-merchant">{{ service.merchantName }}</div>
@@ -174,6 +175,7 @@ interface Service {
   title: string
   price: number
   rating: number
+  ratingCount: number
   merchantName: string
   image: string
   tags: string[]
@@ -325,6 +327,7 @@ onMounted(async () => {
       title: service.title,
       price: service.price || 0,
       rating: service.rating || 0,
+      ratingCount: service.ratingCount || 0,
       merchantName: service.merchantName || '商家',
       image: service.coverImage || getDefaultServiceImage(),
       tags: service.tags ? service.tags.split(',').map((tag: string) => tag.trim()) : []

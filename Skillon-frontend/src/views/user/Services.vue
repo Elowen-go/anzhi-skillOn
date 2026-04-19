@@ -55,6 +55,7 @@
             <span class="service-price">¥{{ service.price.toFixed(2) }}</span>
             <div class="service-rating">
               <el-rate v-model="service.rating" disabled :max="5" show-score />
+              <span class="rating-count">({{ service.ratingCount }})</span>
             </div>
           </div>
           <div class="service-merchant">{{ service.merchantName }}</div>
@@ -96,6 +97,7 @@ interface Service {
   title: string
   price: number
   rating: number
+  ratingCount: number
   merchantName: string
   sales: number
   orders: number
@@ -183,6 +185,7 @@ const loadServices = async () => {
       title: service.title,
       price: service.price,
       rating: service.rating || 0,
+      ratingCount: service.ratingCount || 0,
       merchantName: service.merchantName || '商家',
       sales: service.orderCount || 0,
       orders: service.orderCount || 0,

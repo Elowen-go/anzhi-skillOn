@@ -21,6 +21,7 @@ public class ServiceDTO {
     private Integer viewCount;
     private Integer orderCount;
     private BigDecimal rating;
+    private Integer ratingCount;
     private Integer stock;
     private Boolean isLimited;
     private String createTime;
@@ -47,6 +48,7 @@ public class ServiceDTO {
         this.viewCount = service.getViewCount();
         this.orderCount = service.getOrderCount();
         this.rating = service.getRating();
+        this.ratingCount = service.getRatingCount();
         this.stock = service.getStock();
         this.isLimited = service.getIsLimited();
         this.createTime = service.getCreateTime() != null ? service.getCreateTime().toString() : null;

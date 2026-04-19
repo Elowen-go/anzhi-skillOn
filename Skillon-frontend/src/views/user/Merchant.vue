@@ -133,7 +133,7 @@
               </div>
               <div class="service-stats">
                 <span class="sales">销量: {{ service.orderCount }}</span>
-                <span class="rating">评分: {{ service.rating }}</span>
+                <span class="rating">评分: {{ service.rating }} ({{ service.ratingCount }}条评价)</span>
               </div>
               <el-button type="primary" class="view-service" @click="handleViewService(service.id)">
                 查看详情
@@ -351,24 +351,12 @@ const loadMerchantInfo = async () => {
       let ratingCount = 0
       
       for (const service of actualServicesData) {
-        // 获取服务的平均评分
-        let serviceRating = 0
-        try {
-          const rating = await evaluationApi.getMerchantAverageRating(Number(service.id).toString()) as any
-          console.log('服务评分响应:', rating)
-          
-          let actualRatingData = rating.data
-          if (actualRatingData?.data) {
-            actualRatingData = actualRatingData.data
-          }
-          
-          if (actualRatingData) {
-            serviceRating = actualRatingData
-            totalRating += actualRatingData
-            ratingCount++
-          }
-        } catch (error) {
-          console.error('Failed to get service rating:', error)
+        const serviceRating = service.rating || 0
+        const serviceRatingCount = service.ratingCount || 0
+        
+        if (serviceRatingCount > 0) {
+          totalRating += serviceRating
+          ratingCount++
         }
         
         serviceItems.push({
@@ -376,6 +364,7 @@ const loadMerchantInfo = async () => {
           title: service.title || '',
           price: service.price || 0,
           rating: serviceRating,
+          ratingCount: serviceRatingCount,
           orderCount: service.orderCount || 0,
           coverImage: service.coverImage || '',
           tags: service.tags ? service.tags.split(',').map((tag: string) => tag.trim()) : []

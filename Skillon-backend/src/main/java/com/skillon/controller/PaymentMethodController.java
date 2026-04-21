@@ -4,7 +4,6 @@ import com.skillon.entity.PaymentMethod;
 import com.skillon.entity.Response;
 import com.skillon.service.PaymentMethodService;
 import com.skillon.service.UserService;
-import com.skillon.utils.JwtUtils;
 import org.springframework.web.bind.annotation.*;
 
 import jakarta.servlet.http.HttpServletRequest;

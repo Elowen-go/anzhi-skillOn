@@ -169,13 +169,17 @@
                       <div class="skill-application-item-info">
                         <p class="skill-application-applicant">申请人: {{ application.applicantName }}</p>
                         <p class="skill-application-time">申请时间: {{ formatTime(application.createTime) }}</p>
+                        <div v-if="application.applyDescription" class="skill-application-reason">
+                          <span class="reason-label">申请理由:</span>
+                          <span class="reason-text">{{ application.applyDescription }}</span>
+                        </div>
                         <div style="display: flex; gap: 8px; margin-top: 8px; align-items: center;">
                           <span style="font-size: 14px; color: #303133; font-weight: 600;">申请状态:</span>
                           <el-tag :type="getApplicationStatusType(application.status)" effect="dark" size="small" style="font-weight: 600; padding: 4px 12px;">
                             {{ getApplicationStatusText(application.status) }}
                           </el-tag>
                           <span v-if="application.skillExchangeStatus" style="font-size: 14px; color: #303133; margin-left: 12px; font-weight: 600;">交换状态:</span>
-                          <el-tag v-if="application.skillExchangeStatus"<el-tag :type="getSkillStatusType(application.skillExchangeStatus)" effect="dark" size="small" style="font-weight: 600; padding: 4px 12px;">
+                          <el-tag v-if="application.skillExchangeStatus" :type="getSkillStatusType(application.skillExchangeStatus)" effect="dark" size="small" style="font-weight: 600; padding: 4px 12px;">
                             {{ getSkillStatusText(application.skillExchangeStatus) }}
                           </el-tag>
                         </div>
@@ -231,6 +235,10 @@
                 <div class="my-application-info">
                   <p class="my-application-time">申请时间: {{ formatTime(application.createTime) }}</p>
                   <p class="my-application-status">状态: {{ getApplicationStatusText(application.status) }}</p>
+                  <div v-if="application.applyDescription" class="skill-application-reason">
+                    <span class="reason-label">申请理由:</span>
+                    <span class="reason-text">{{ application.applyDescription }}</span>
+                  </div>
                 </div>
                 <div class="my-application-actions">
                   <el-button type="primary" size="small" @click="viewSkillExchangeDetail(application.skillExchangeId)">
@@ -813,6 +821,7 @@ interface SkillApplication {
   status: number
   skillExchangeStatus?: number
   createTime: string
+  applyDescription?: string
 }
 
 interface Badge {
@@ -1368,7 +1377,8 @@ const loadUserData = async () => {
                   applicantName: userData?.username || '未知用户',
                   status: application.status,
                   skillExchangeStatus: skillExchange.status || 1,
-                  createTime: application.createTime
+                  createTime: application.createTime,
+                  applyDescription: application.applyDescription || ''
                 }
               }))
             }
@@ -1406,7 +1416,8 @@ const loadUserData = async () => {
               applicantName: user.value.username || '我',
               status: application.status,
               skillExchangeStatus: skillExchange?.status || 1,
-              createTime: application.createTime
+              createTime: application.createTime,
+              applyDescription: application.applyDescription || ''
             }
           })
           
@@ -2482,6 +2493,27 @@ watch(
   margin: 0;
   font-size: 14px;
   color: var(--el-text-color-secondary);
+}
+
+.skill-application-reason {
+  margin-top: 8px;
+  padding: 12px;
+  background-color: var(--el-color-primary-light-9);
+  border-radius: var(--el-border-radius);
+  border-left: 3px solid var(--el-color-primary);
+}
+
+.reason-label {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--el-color-primary);
+  margin-right: 8px;
+}
+
+.reason-text {
+  font-size: 14px;
+  color: var(--el-text-color-primary);
+  line-height: 1.6;
 }
 
 .skill-application-item-actions {

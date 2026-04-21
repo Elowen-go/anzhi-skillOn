@@ -7,7 +7,9 @@ import com.skillon.entity.SkillExchange;
 import com.skillon.entity.SkillExchangeApply;
 import com.skillon.mapper.SkillExchangeApplyMapper;
 import com.skillon.mapper.SkillExchangeMapper;
+import com.skillon.entity.Message;
 import com.skillon.service.CreditService;
+import com.skillon.service.MessageService;
 import com.skillon.service.SkillExchangeEvaluationService;
 import com.skillon.service.SkillExchangeService;
 import org.springframework.stereotype.Service;
@@ -20,11 +22,13 @@ public class SkillExchangeServiceImpl extends ServiceImpl<SkillExchangeMapper, S
     private final SkillExchangeApplyMapper skillExchangeApplyMapper;
     private final CreditService creditService;
     private final SkillExchangeEvaluationService skillExchangeEvaluationService;
+    private final MessageService messageService;
 
-    public SkillExchangeServiceImpl(SkillExchangeApplyMapper skillExchangeApplyMapper, CreditService creditService, SkillExchangeEvaluationService skillExchangeEvaluationService) {
+    public SkillExchangeServiceImpl(SkillExchangeApplyMapper skillExchangeApplyMapper, CreditService creditService, SkillExchangeEvaluationService skillExchangeEvaluationService, MessageService messageService) {
         this.skillExchangeApplyMapper = skillExchangeApplyMapper;
         this.creditService = creditService;
         this.skillExchangeEvaluationService = skillExchangeEvaluationService;
+        this.messageService = messageService;
     }
 
 
@@ -124,6 +128,13 @@ public class SkillExchangeServiceImpl extends ServiceImpl<SkillExchangeMapper, S
         skillExchange.setApplyCount(skillExchange.getApplyCount() + 1);
         updateById(skillExchange);
 
+        // 发送通知给技能交换发布者
+        messageService.sendSystemMessage(
+                skillExchange.getUserId(),
+                "您的技能交换 \"" + skillExchange.getTitle() + "\" 收到了新的申请，请及时处理。",
+                3 // 技能交换类型
+        );
+
         return skillExchange;
     }
 
@@ -190,6 +201,22 @@ public class SkillExchangeServiceImpl extends ServiceImpl<SkillExchangeMapper, S
             updateById(skillExchange);
         }
 
+        // 发送通知给申请者
+        messageService.sendSystemMessage(
+                apply.getApplicantId(),
+                "您对技能交换 \"" + skillExchange.getTitle() + "\" 的申请已被接受，请开始进行技能交换。",
+                3 // 技能交换类型
+        );
+
+        // 发送通知给其他被拒绝的申请者
+        for (SkillExchangeApply otherApply : otherApplications) {
+            messageService.sendSystemMessage(
+                    otherApply.getApplicantId(),
+                    "您对技能交换 \"" + skillExchange.getTitle() + "\" 的申请已被拒绝。",
+                    3 // 技能交换类型
+            );
+        }
+
         return true;
     }
 
@@ -203,6 +230,16 @@ public class SkillExchangeServiceImpl extends ServiceImpl<SkillExchangeMapper, S
         // 更新申请状态
         apply.setStatus(2); // 已拒绝
         skillExchangeApplyMapper.updateById(apply);
+
+        // 获取技能交换信息
+        SkillExchange skillExchange = getById(apply.getSkillExchangeId());
+
+        // 发送通知给申请者
+        messageService.sendSystemMessage(
+                apply.getApplicantId(),
+                "您对技能交换 \"" + skillExchange.getTitle() + "\" 的申请已被拒绝。",
+                3 // 技能交换类型
+        );
 
         return true;
     }
@@ -329,6 +366,18 @@ public class SkillExchangeServiceImpl extends ServiceImpl<SkillExchangeMapper, S
                 // 为发布者和申请者都发放积分
                 creditService.addCredit(initiatorId, 1, 10, "技能交换完成");
                 creditService.addCredit(applicantId, 1, 10, "技能交换完成");
+                
+                // 发送通知给双方
+                messageService.sendSystemMessage(
+                        initiatorId,
+                        "技能交换 \"" + skillExchange.getTitle() + "\" 已完成，请及时评价。",
+                        3 // 技能交换类型
+                );
+                messageService.sendSystemMessage(
+                        applicantId,
+                        "技能交换 \"" + skillExchange.getTitle() + "\" 已完成，请及时评价。",
+                        3 // 技能交换类型
+                );
             }
         }
         

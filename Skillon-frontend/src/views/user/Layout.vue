@@ -10,6 +10,7 @@
         <nav class="navbar-nav">
           <a href="/user/home" class="nav-item" :class="{ active: activeNav === 'home' }">首页</a>
           <a href="/user/services" class="nav-item" :class="{ active: activeNav === 'services' }">服务</a>
+          <a href="/user/activities" class="nav-item" :class="{ active: activeNav === 'activities' }">活动</a>
           <a href="/user/skill-exchange" class="nav-item" :class="{ active: activeNav === 'skill-exchange' }">技能交换</a>
           <a href="/user/orders" class="nav-item" :class="{ active: activeNav === 'orders' }">订单</a>
           <a href="/user/profile" class="nav-item" :class="{ active: activeNav === 'profile' }">个人中心</a>
@@ -154,6 +155,7 @@ const updateDocumentTitle = () => {
   const pageTitles: Record<string, string> = {
     '/user/home': '首页',
     '/user/services': '服务',
+    '/user/activities': '活动中心',
     '/user/skill-exchange': '技能交换',
     '/user/orders': '我的订单',
     '/user/profile': '个人中心',
@@ -354,6 +356,7 @@ const activeNav = computed(() => {
   const path = route.path
   if (path.includes('/home')) return 'home'
   if (path.includes('/services')) return 'services'
+  if (path.includes('/activities')) return 'activities'
   if (path.includes('/skill-exchange')) return 'skill-exchange'
   if (path.includes('/orders')) return 'orders'
   if (path.includes('/profile')) return 'profile'

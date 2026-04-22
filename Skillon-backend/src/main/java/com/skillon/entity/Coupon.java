@@ -18,6 +18,8 @@ public class Coupon {
     private BigDecimal minOrderAmount; // 最低订单金额
     private Integer quantity; // 发放数量
     private Integer usedQuantity; // 已使用数量
+    private Long viewCount; // 浏览量
+    private Integer isRecommend; // 是否推荐：0-否，1-是
     private LocalDateTime startTime; // 开始时间
     private LocalDateTime endTime; // 结束时间
     private Integer status; // 1: 未开始, 2: 进行中, 3: 已结束

@@ -21,7 +21,7 @@ public class PromotionServiceImpl extends ServiceImpl<PromotionMapper, Promotion
         this.promotionServiceMapper = promotionServiceMapper;
     }
 
-    private void updateExpiredPromotions() {
+    public void updateExpiredPromotions() {
         LocalDateTime now = LocalDateTime.now();
         QueryWrapper<Promotion> queryWrapper = new QueryWrapper<>();
         queryWrapper.and(wrapper -> 
@@ -43,7 +43,7 @@ public class PromotionServiceImpl extends ServiceImpl<PromotionMapper, Promotion
         }
     }
 
-    private Integer calculateStatus(LocalDateTime startTime, LocalDateTime endTime, LocalDateTime now) {
+    public Integer calculateStatus(LocalDateTime startTime, LocalDateTime endTime, LocalDateTime now) {
         if (now.isBefore(startTime)) {
             return 1; // 未开始
         } else if (now.isAfter(endTime)) {

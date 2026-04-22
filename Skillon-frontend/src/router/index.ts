@@ -266,6 +266,12 @@ const router = createRouter({
           name: 'UserMessages',
           component: () => import('../views/user/Messages.vue'),
           meta: { title: '消息中心' }
+        },
+        {
+          path: 'activities',
+          name: 'Activities',
+          component: () => import('../views/user/Activities.vue'),
+          meta: { title: '活动中心' }
         }
       ]
     },

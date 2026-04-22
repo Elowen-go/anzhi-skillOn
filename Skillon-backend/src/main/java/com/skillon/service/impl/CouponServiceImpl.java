@@ -13,7 +13,7 @@ import java.util.List;
 @Service
 public class CouponServiceImpl extends ServiceImpl<CouponMapper, Coupon> implements CouponService {
 
-    private void updateExpiredCoupons() {
+    public void updateExpiredCoupons() {
         LocalDateTime now = LocalDateTime.now();
         QueryWrapper<Coupon> queryWrapper = new QueryWrapper<>();
         queryWrapper.and(wrapper -> 
@@ -35,7 +35,7 @@ public class CouponServiceImpl extends ServiceImpl<CouponMapper, Coupon> impleme
         }
     }
 
-    private Integer calculateStatus(LocalDateTime startTime, LocalDateTime endTime, LocalDateTime now) {
+    public Integer calculateStatus(LocalDateTime startTime, LocalDateTime endTime, LocalDateTime now) {
         if (now.isBefore(startTime)) {
             return 1; // 未开始
         } else if (now.isAfter(endTime)) {

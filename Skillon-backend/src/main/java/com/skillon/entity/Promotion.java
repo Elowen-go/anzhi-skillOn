@@ -20,6 +20,8 @@ public class Promotion {
     private LocalDateTime startTime; // 开始时间
     private LocalDateTime endTime; // 结束时间
     private Integer status; // 1: 未开始, 2: 进行中, 3: 已结束
+    private Long viewCount; // 浏览量
+    private Integer isRecommend; // 是否推荐：0-否，1-是
     private LocalDateTime createTime;
     private LocalDateTime updateTime;
 }

@@ -172,7 +172,7 @@ import { Plus } from '@element-plus/icons-vue'
 import { skillExchangeApi } from '../../api/skillexchange'
 import { userApi } from '../../api/user'
 import { categoryApi } from '../../api/category'
-import skillExchangeMatchApi from '../../api/skillExchangeMatch'
+import { skillExchangeMatchApi } from '../../api/skillExchangeMatch'
 
 // 分类类型定义
 interface Category {

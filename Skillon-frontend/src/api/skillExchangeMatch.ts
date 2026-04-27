@@ -2,7 +2,7 @@ import request from './request'
 
 const API_PREFIX = '/skill-exchange/match'
 
-export default {
+export const skillExchangeMatchApi = {
   getMatchesForUser(userId: number, limit = 10) {
     return request.get(`${API_PREFIX}/user/${userId}`, { limit })
   },

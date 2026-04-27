@@ -567,7 +567,7 @@ const loadAIMatches = async () => {
           tags: match.skillExchange.tags ? match.skillExchange.tags.split(',') : [],
           image: match.skillExchange.coverImage || 
             `https://trae-api-cn.mchost.guru/api/ide/v1/text_to_image?prompt=${encodeURIComponent(match.skillExchange.title || 'skill')}&image_size=square`,
-          username: match.skillExchange.userName || '未知用户',
+          username: match.skillExchange.username || match.skillExchange.userName || '未知用户',
           userId: match.skillExchange.userId || 0,
           city: match.skillExchange.city || '未知城市',
           learnType: getLearnType(match.skillExchange.learnType || 1),

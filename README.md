@@ -49,12 +49,13 @@ Skillon（Skill + On）是一款专注于技能服务的综合性平台，寓意
 
 ### 后端技术栈
 
-- **框架**：Spring Boot 2.x
+- **框架**：Spring Boot 3.2.x
 - **持久层**：MyBatis Plus
 - **数据库**：MySQL 8.0
 - **安全认证**：Spring Security + JWT
 - **API文档**：Swagger
 - **构建工具**：Maven
+- **JDK 版本**：21
 
 ### 前端技术栈
 
@@ -118,7 +119,7 @@ Skillon/
 
 ### 环境要求
 
-- **JDK**：1.8+
+- **JDK**：21+
 - **Node.js**：16+
 - **MySQL**：8.0+
 - **Maven**：3.6+

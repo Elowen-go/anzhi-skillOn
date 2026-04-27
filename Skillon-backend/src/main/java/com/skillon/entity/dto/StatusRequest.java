@@ -1,4 +1,4 @@
-package com.skillon.controller;
+package com.skillon.entity.dto;
 
 public class StatusRequest {
     private Integer status;

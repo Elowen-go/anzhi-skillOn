@@ -1,4 +1,4 @@
-package com.skillon.controller;
+package com.skillon.entity.dto;
 
 /**
  * 修改密码请求

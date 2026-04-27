@@ -10,7 +10,7 @@ import com.skillon.service.CategoryService;
 import com.skillon.service.SkillExchangeMatchService;
 import com.skillon.service.SkillExchangeService;
 import com.skillon.service.UserService;
-import com.skillon.util.TextSimilarityUtil;
+import com.skillon.utils.TextSimilarityUtil;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;

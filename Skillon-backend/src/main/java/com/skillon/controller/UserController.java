@@ -5,6 +5,7 @@ import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.skillon.entity.Response;
 import com.skillon.entity.User;
+import com.skillon.entity.dto.ChangePasswordRequest;
 import com.skillon.service.UserService;
 import org.springframework.web.bind.annotation.*;
 

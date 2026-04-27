@@ -1,4 +1,4 @@
-package com.skillon.util;
+package com.skillon.utils;
 
 import java.util.*;
 

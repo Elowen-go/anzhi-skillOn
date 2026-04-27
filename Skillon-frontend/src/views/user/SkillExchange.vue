@@ -53,6 +53,37 @@
       </div>
     </el-card>
 
+    <el-card v-if="recommendedMatches.length > 0" class="ai-recommend-card">
+      <div class="ai-recommend-header">
+        <h3>🤖 AI智能匹配</h3>
+        <span class="ai-desc">基于你的技能需求，为你精准推荐</span>
+      </div>
+      <div class="ai-recommend-list">
+        <div
+          v-for="match in recommendedMatches"
+          :key="match.skillExchange.id"
+          class="ai-recommend-item"
+        >
+          <div class="match-score-badge">
+            <span class="score-number">{{ Math.round(match.matchScore * 100) }}%</span>
+            <span class="score-label">匹配度</span>
+          </div>
+          <div class="match-content">
+            <h4 class="match-title">{{ match.skillExchange.title }}</h4>
+            <p class="match-reason">{{ match.matchReason }}</p>
+            <div class="match-meta">
+              <el-tag size="small" v-if="match.isSkillMatch" type="success">技能互补</el-tag>
+              <el-tag size="small" v-if="match.isLocationMatch" type="primary">同城</el-tag>
+              <el-tag size="small" v-if="match.isCategoryMatch" type="info">同类</el-tag>
+            </div>
+          </div>
+          <el-button type="primary" size="small" @click="viewSkillDetail(match.skillExchange.id)">
+            查看详情
+          </el-button>
+        </div>
+      </div>
+    </el-card>
+
     <div class="skill-list">
       <el-card
         v-for="skill in filteredSkills"
@@ -129,6 +160,7 @@ import { Plus } from '@element-plus/icons-vue'
 import { skillExchangeApi } from '../../api/skillexchange'
 import { userApi } from '../../api/user'
 import { categoryApi } from '../../api/category'
+import skillExchangeMatchApi from '../../api/skillExchangeMatch'
 
 // 分类类型定义
 interface Category {
@@ -151,7 +183,21 @@ interface Skill {
   createdAt: string
 }
 
+interface MatchDTO {
+  skillExchange: Skill
+  matchScore: number
+  matchReason: string
+  skillMatchReason?: string
+  locationMatchReason?: string
+  categoryMatchReason?: string
+  isSkillMatch: boolean
+  isLocationMatch: boolean
+  isCategoryMatch: boolean
+}
+
 const router = useRouter()
+
+const recommendedMatches = ref<MatchDTO[]>([])
 
 // 当前登录用户ID
 const currentUserId = ref(localStorage.getItem('userId'))
@@ -487,10 +533,35 @@ const navigateToCreateSkill = () => {
   router.push('/user/create-skill')
 }
 
+// 加载AI智能推荐
+const loadAIMatches = async () => {
+  try {
+    const userId = localStorage.getItem('userId')
+    if (!userId) {
+      return
+    }
+    
+    const response = await skillExchangeMatchApi.getMatchesForUser(Number(userId), 5)
+    let data = response.data?.data || response.data
+    
+    if (Array.isArray(data)) {
+      recommendedMatches.value = data.map((match: any) => ({
+        ...match,
+        skillExchange: {
+          ...match.skillExchange,
+          id: String(match.skillExchange.id)
+        }
+      }))
+    }
+  } catch (err) {
+  }
+}
+
 // 组件挂载时加载数据
 onMounted(async () => {
   await loadCategories()
   loadSkills()
+  loadAIMatches()
 })
 </script>
 
@@ -501,6 +572,102 @@ onMounted(async () => {
 
 .filter-card {
   margin-bottom: 20px;
+}
+
+.ai-recommend-card {
+  margin-bottom: 20px;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  border: none;
+}
+
+.ai-recommend-card :deep(.el-card__body) {
+  background: rgba(255, 255, 255, 0.98);
+  border-radius: 8px;
+}
+
+.ai-recommend-header {
+  margin-bottom: 20px;
+  padding-bottom: 15px;
+  border-bottom: 2px solid #f0f0f0;
+}
+
+.ai-recommend-header h3 {
+  margin: 0 0 8px 0;
+  font-size: 20px;
+  color: #333;
+  font-weight: 600;
+}
+
+.ai-desc {
+  font-size: 14px;
+  color: #999;
+}
+
+.ai-recommend-list {
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+}
+
+.ai-recommend-item {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  padding: 15px;
+  background: #f8f9ff;
+  border-radius: 8px;
+  transition: all 0.3s ease;
+}
+
+.ai-recommend-item:hover {
+  background: #eef1ff;
+  transform: translateX(5px);
+}
+
+.match-score-badge {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 70px;
+  height: 70px;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  border-radius: 8px;
+  color: white;
+}
+
+.score-number {
+  font-size: 22px;
+  font-weight: 700;
+}
+
+.score-label {
+  font-size: 12px;
+  opacity: 0.9;
+}
+
+.match-content {
+  flex: 1;
+  min-width: 0;
+}
+
+.match-title {
+  margin: 0 0 8px 0;
+  font-size: 16px;
+  color: #333;
+  font-weight: 600;
+}
+
+.match-reason {
+  margin: 0 0 10px 0;
+  font-size: 14px;
+  color: #666;
+}
+
+.match-meta {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
 }
 
 .filter-header {

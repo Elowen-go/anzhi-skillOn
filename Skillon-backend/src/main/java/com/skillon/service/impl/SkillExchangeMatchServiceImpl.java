@@ -1,0 +1,163 @@
+package com.skillon.service.impl;
+
+import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
+import com.skillon.entity.SkillExchange;
+import com.skillon.entity.dto.SkillExchangeDTO;
+import com.skillon.entity.dto.SkillExchangeMatchDTO;
+import com.skillon.service.SkillExchangeMatchService;
+import com.skillon.service.SkillExchangeService;
+import com.skillon.util.TextSimilarityUtil;
+import org.springframework.beans.BeanUtils;
+import org.springframework.stereotype.Service;
+
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+
+@Service
+public class SkillExchangeMatchServiceImpl implements SkillExchangeMatchService {
+
+    private final SkillExchangeService skillExchangeService;
+
+    public SkillExchangeMatchServiceImpl(SkillExchangeService skillExchangeService) {
+        this.skillExchangeService = skillExchangeService;
+    }
+
+    @Override
+    public List<SkillExchangeMatchDTO> findMatchesForUser(Long userId, int limit) {
+        List<SkillExchange> userSkillExchanges = skillExchangeService.list(
+            new QueryWrapper<SkillExchange>()
+                .eq("user_id", userId)
+                .eq("status", 1)
+        );
+
+        if (userSkillExchanges.isEmpty()) {
+            return new ArrayList<>();
+        }
+
+        List<SkillExchangeMatchDTO> allMatches = new ArrayList<>();
+        for (SkillExchange target : userSkillExchanges) {
+            allMatches.addAll(findMatchesForSkillExchange(target.getId(), limit));
+        }
+
+        allMatches.sort(Comparator.comparingDouble(SkillExchangeMatchDTO::getMatchScore).reversed());
+        
+        return allMatches.stream()
+            .distinct()
+            .limit(limit)
+            .toList();
+    }
+
+    @Override
+    public List<SkillExchangeMatchDTO> findMatchesForSkillExchange(Long skillExchangeId, int limit) {
+        SkillExchange target = skillExchangeService.getById(skillExchangeId);
+        if (target == null || target.getStatus() != 1) {
+            return new ArrayList<>();
+        }
+
+        QueryWrapper<SkillExchange> queryWrapper = new QueryWrapper<>();
+        queryWrapper.eq("status", 1)
+            .ne("id", skillExchangeId)
+            .ne("user_id", target.getUserId());
+
+        List<SkillExchange> candidates = skillExchangeService.list(queryWrapper);
+        List<SkillExchangeMatchDTO> matches = new ArrayList<>();
+
+        for (SkillExchange candidate : candidates) {
+            SkillExchangeMatchDTO match = calculateMatch(target, candidate);
+            if (match.getMatchScore() > 0.1) {
+                matches.add(match);
+            }
+        }
+
+        matches.sort(Comparator.comparingDouble(SkillExchangeMatchDTO::getMatchScore).reversed());
+        
+        return matches.stream()
+            .limit(limit)
+            .toList();
+    }
+
+    private SkillExchangeMatchDTO calculateMatch(SkillExchange target, SkillExchange candidate) {
+        SkillExchangeMatchDTO match = new SkillExchangeMatchDTO();
+        SkillExchangeDTO dto = new SkillExchangeDTO();
+        BeanUtils.copyProperties(candidate, dto);
+        match.setSkillExchange(dto);
+
+        double score = 0.0;
+        StringBuilder reasonBuilder = new StringBuilder();
+
+        double skillMatch = calculateSkillMatchScore(target, candidate);
+        if (skillMatch > 0) {
+            score += skillMatch * 0.6;
+            match.setSkillMatch(true);
+            match.setSkillMatchReason(generateSkillMatchReason(skillMatch));
+        }
+
+        boolean cityMatch = target.getCity() != null && target.getCity().equals(candidate.getCity());
+        if (cityMatch) {
+            score += 0.15;
+            match.setLocationMatch(true);
+            match.setLocationMatchReason("同城市: " + target.getCity());
+        }
+
+        boolean categoryMatch = target.getCategoryId() != null && target.getCategoryId().equals(candidate.getCategoryId());
+        if (categoryMatch) {
+            score += 0.15;
+            match.setCategoryMatch(true);
+            match.setCategoryMatchReason("同类技能");
+        }
+
+        double tagMatch = calculateTagMatchScore(target, candidate);
+        if (tagMatch > 0) {
+            score += tagMatch * 0.1;
+        }
+
+        match.setMatchScore(Math.min(1.0, score));
+        match.setMatchReason(generateOverallReason(match, score));
+
+        return match;
+    }
+
+    private double calculateSkillMatchScore(SkillExchange target, SkillExchange candidate) {
+        double score1 = TextSimilarityUtil.calculateCosineSimilarity(target.getIWant(), candidate.getICan());
+        double score2 = TextSimilarityUtil.calculateCosineSimilarity(target.getICan(), candidate.getIWant());
+        
+        return (score1 + score2) / 2;
+    }
+
+    private double calculateTagMatchScore(SkillExchange target, SkillExchange candidate) {
+        if (target.getTags() == null || candidate.getTags() == null) {
+            return 0.0;
+        }
+        return TextSimilarityUtil.calculateJaccardSimilarity(target.getTags(), candidate.getTags());
+    }
+
+    private String generateSkillMatchReason(double score) {
+        if (score >= 0.6) {
+            return "完美匹配！技能高度互补";
+        } else if (score >= 0.3) {
+            return "技能比较匹配";
+        } else {
+            return "有一定匹配度";
+        }
+    }
+
+    private String generateOverallReason(SkillExchangeMatchDTO match, double score) {
+        List<String> reasons = new ArrayList<>();
+
+        if (match.isSkillMatch() && match.getSkillMatchReason() != null) {
+            reasons.add(match.getSkillMatchReason());
+        }
+        if (match.isLocationMatch() && match.getLocationMatchReason() != null) {
+            reasons.add(match.getLocationMatchReason());
+        }
+        if (match.isCategoryMatch() && match.getCategoryMatchReason() != null) {
+            reasons.add(match.getCategoryMatchReason());
+        }
+
+        if (reasons.isEmpty()) {
+            return "推荐给你";
+        }
+        return String.join("，", reasons);
+    }
+}

@@ -67,12 +67,12 @@
         >
           <div class="skill-card-content">
             <div class="skill-image">
-              <img :src="match.skillExchange.coverImage" alt="技能图片" />
+              <img :src="match.skillExchange.image" alt="技能图片" />
             </div>
             <div class="skill-info">
               <h3 class="skill-title">{{ match.skillExchange.title }}</h3>
               <div class="skill-meta" style="display: flex; align-items: center; gap: 10px;">
-                <span class="skill-category">{{ match.skillExchange.categoryName || '技能交换' }}</span>
+                <span class="skill-category">{{ match.skillExchange.category }}</span>
                 <span class="skill-user">{{ match.skillExchange.username || '用户' }}</span>
                 <span class="skill-city">{{ match.skillExchange.city }}</span>
                 <el-tag type="primary" size="small" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); border: none;">
@@ -560,8 +560,18 @@ const loadAIMatches = async () => {
       recommendedMatches.value = data.map((match: any) => ({
         ...match,
         skillExchange: {
-          ...match.skillExchange,
-          id: String(match.skillExchange.id)
+          id: String(match.skillExchange.id),
+          title: match.skillExchange.title || '未知技能',
+          description: match.skillExchange.description || '暂无描述',
+          category: match.skillExchange.categoryName || '技能交换',
+          tags: match.skillExchange.tags ? match.skillExchange.tags.split(',') : [],
+          image: match.skillExchange.coverImage || 
+            `https://trae-api-cn.mchost.guru/api/ide/v1/text_to_image?prompt=${encodeURIComponent(match.skillExchange.title || 'skill')}&image_size=square`,
+          username: match.skillExchange.userName || '未知用户',
+          userId: match.skillExchange.userId || 0,
+          city: match.skillExchange.city || '未知城市',
+          learnType: getLearnType(match.skillExchange.learnType || 1),
+          createdAt: formatDate(match.skillExchange.createTime || '')
         }
       }))
     }

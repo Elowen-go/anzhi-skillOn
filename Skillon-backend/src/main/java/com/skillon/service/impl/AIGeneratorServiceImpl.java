@@ -34,8 +34,8 @@ public class AIGeneratorServiceImpl implements AIGeneratorService {
         String learnTypeText = (request.getLearnType() != null && request.getLearnType() == 0) ? "线上" : "线下";
         
         String description = generateByStyle(
-            request.getICan(), 
-            request.getIWant(), 
+            request.getCanProvide(), 
+            request.getWantLearn(), 
             categoryName, 
             request.getCity(), 
             learnTypeText, 

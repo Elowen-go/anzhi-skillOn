@@ -18,10 +18,10 @@ public class AIController {
     public Response<GenerateDescriptionResponse> generateDescription(
             @RequestBody GenerateDescriptionRequest request) {
         
-        if (request.getICan() == null || request.getICan().isEmpty()) {
+        if (request.getCanProvide() == null || request.getCanProvide().isEmpty()) {
             return Response.error("请输入「我能提供」的内容");
         }
-        if (request.getIWant() == null || request.getIWant().isEmpty()) {
+        if (request.getWantLearn() == null || request.getWantLearn().isEmpty()) {
             return Response.error("请输入「我想学习」的内容");
         }
         

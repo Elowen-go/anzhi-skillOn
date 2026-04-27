@@ -5,9 +5,9 @@ import lombok.Data;
 @Data
 public class GenerateDescriptionRequest {
     
-    private String iCan;
+    private String canProvide;
     
-    private String iWant;
+    private String wantLearn;
     
     private Long categoryId;
     

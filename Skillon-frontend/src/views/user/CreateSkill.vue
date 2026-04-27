@@ -373,8 +373,8 @@ const generateDescription = async () => {
   isGenerating.value = true
   try {
     const response: any = await aiApi.generateDescription({
-      iCan: skillForm.value.iCan,
-      iWant: skillForm.value.iWant,
+      canProvide: skillForm.value.iCan,
+      wantLearn: skillForm.value.iWant,
       categoryId: skillForm.value.categoryId ? Number(skillForm.value.categoryId) : undefined,
       city: skillForm.value.city,
       learnType: skillForm.value.learnType !== '' ? Number(skillForm.value.learnType) : undefined,

@@ -1,8 +1,8 @@
 import request from './request'
 
 export interface GenerateDescriptionParams {
-  iCan: string
-  iWant: string
+  canProvide: string
+  wantLearn: string
   categoryId?: number
   city?: string
   learnType?: number

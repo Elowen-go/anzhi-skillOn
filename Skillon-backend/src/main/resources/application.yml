@@ -15,3 +15,11 @@ mybatis-plus:
 
 server:
   port: 8080
+
+# 日志配置
+logging:
+  level:
+    root: INFO
+    com.skillon: INFO
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss} [%thread] %-5level %logger{36} - %msg%n"

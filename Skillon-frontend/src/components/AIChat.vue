@@ -80,10 +80,13 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted, nextTick } from 'vue'
+import { ref, onMounted, nextTick } from 'vue'
 import { ElMessage } from 'element-plus'
 import { ChatDotRound, Service, User } from '@element-plus/icons-vue'
+import { useUserStore } from '../stores/user'
 import { aiApi, type AIChatMessageVO } from '../api/ai'
+
+const userStore = useUserStore()
 
 const isChatOpen = ref(false)
 const isLoading = ref(false)
@@ -110,9 +113,19 @@ const scrollToBottom = () => {
   })
 }
 
+onMounted(() => {
+  if (userStore.user) {
+    userId.value = userStore.user.id
+  }
+})
+
 const loadSession = async () => {
   isLoading.value = true
   try {
+    if (userStore.user) {
+      userId.value = userStore.user.id
+    }
+    
     const savedSessionId = localStorage.getItem(STORAGE_KEY)
     const currentSessionId = savedSessionId ? parseInt(savedSessionId) : undefined
 
@@ -121,7 +134,7 @@ const loadSession = async () => {
       userId: userId.value
     })
 
-    if (response.code === 0 && response.data) {
+    if (response.code === 200 && response.data) {
       sessionId.value = response.data.sessionId
       messages.value = response.data.messages
       localStorage.setItem(STORAGE_KEY, response.data.sessionId.toString())
@@ -173,7 +186,7 @@ const sendMessage = async (content: string) => {
       message: content
     })
 
-    if (response.code === 0 && response.data) {
+    if (response.code === 200 && response.data) {
       sessionId.value = response.data.sessionId
       messages.value = response.data.messages
       localStorage.setItem(STORAGE_KEY, sessionId.value.toString())

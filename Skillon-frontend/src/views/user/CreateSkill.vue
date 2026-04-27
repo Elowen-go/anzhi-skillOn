@@ -46,11 +46,25 @@
           </el-select>
         </el-form-item>
         <el-form-item label="技能描述" required>
+          <div class="description-header">
+            <span class="description-label">AI 助手</span>
+            <div class="description-actions">
+              <el-select v-model="generateStyle" size="small" style="width: 120px; margin-right: 10px;">
+                <el-option label="简洁版" value="concise" />
+                <el-option label="详细版" value="detailed" />
+                <el-option label="专业版" value="professional" />
+              </el-select>
+              <el-button type="primary" size="small" @click="generateDescription" :loading="isGenerating">
+                <el-icon><Plus /></el-icon>
+                生成描述
+              </el-button>
+            </div>
+          </div>
           <el-input
             v-model="skillForm.description"
             type="textarea"
-            :rows="4"
-            placeholder="请详细描述您的技能和交换需求"
+            :rows="6"
+            placeholder="请详细描述您的技能和交换需求，或点击上方「生成描述」让 AI 帮你写！"
           />
         </el-form-item>
         <el-form-item label="封面图片">
@@ -102,6 +116,7 @@ import { ElMessage } from 'element-plus'
 import { Plus } from '@element-plus/icons-vue'
 import { skillExchangeApi } from '../../api/skillexchange'
 import { categoryApi } from '../../api/category'
+import { aiApi } from '../../api/ai'
 
 const router = useRouter()
 const route = useRoute()
@@ -155,6 +170,9 @@ const skillForm = ref({
   tags: [] as string[],
   coverImage: ''
 })
+
+const generateStyle = ref<'concise' | 'detailed' | 'professional'>('detailed')
+const isGenerating = ref(false)
 
 // 标签输入
 const tagInput = ref('')
@@ -342,6 +360,41 @@ const resetForm = () => {
 }
 
 // 返回上一页
+const generateDescription = async () => {
+  if (!skillForm.value.iCan) {
+    ElMessage.warning('请先输入「我能提供」')
+    return
+  }
+  if (!skillForm.value.iWant) {
+    ElMessage.warning('请先输入「我想学习」')
+    return
+  }
+  
+  isGenerating.value = true
+  try {
+    const response: any = await aiApi.generateDescription({
+      iCan: skillForm.value.iCan,
+      iWant: skillForm.value.iWant,
+      categoryId: skillForm.value.categoryId ? Number(skillForm.value.categoryId) : undefined,
+      city: skillForm.value.city,
+      learnType: skillForm.value.learnType !== '' ? Number(skillForm.value.learnType) : undefined,
+      style: generateStyle.value
+    })
+    
+    if (response.data && response.data.description) {
+      skillForm.value.description = response.data.description
+      ElMessage.success('生成成功！你可以继续编辑')
+    } else if (response.description) {
+      skillForm.value.description = response.description
+      ElMessage.success('生成成功！你可以继续编辑')
+    }
+  } catch (error: any) {
+    ElMessage.error(error.message || '生成失败，请稍后重试')
+  } finally {
+    isGenerating.value = false
+  }
+}
+
 const navigateBack = () => {
   if (isEditMode.value) {
     router.push(`/user/skill-detail/${skillForm.value.id}`)
@@ -354,6 +407,27 @@ const navigateBack = () => {
 <style scoped>
 .create-skill-container {
   padding: 20px;
+}
+
+.description-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 10px;
+  padding: 8px 12px;
+  background: linear-gradient(135deg, #f5f7fa 0%, #e8ecf1 100%);
+  border-radius: 6px;
+}
+
+.description-label {
+  font-weight: 600;
+  color: #409eff;
+  font-size: 14px;
+}
+
+.description-actions {
+  display: flex;
+  align-items: center;
 }
 
 .create-skill-card {

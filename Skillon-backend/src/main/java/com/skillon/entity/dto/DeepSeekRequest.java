@@ -1,5 +1,6 @@
 package com.skillon.entity.dto;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -15,7 +16,8 @@ public class DeepSeekRequest {
     
     private List<Message> messages;
     
-    private Integer max_tokens;
+    @JsonProperty("max_tokens")
+    private Integer maxTokens;
     
     private Double temperature;
     

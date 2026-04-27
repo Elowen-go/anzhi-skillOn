@@ -13,6 +13,7 @@ import org.springframework.security.config.annotation.web.configurers.AbstractHt
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import org.springframework.http.HttpMethod;
+import org.springframework.web.client.RestTemplate;
 
 @Configuration
 @EnableWebSecurity
@@ -36,6 +37,11 @@ public class SecurityConfig {
     @Bean
     public AuthenticationManager authenticationManager(AuthenticationConfiguration authenticationConfiguration) throws Exception {
         return authenticationConfiguration.getAuthenticationManager();
+    }
+    
+    @Bean
+    public RestTemplate restTemplate() {
+        return new RestTemplate();
     }
 
     @Bean
@@ -114,6 +120,8 @@ public class SecurityConfig {
                 .requestMatchers("/api/coupons/**").permitAll()
                 .requestMatchers(HttpMethod.GET, "/user-coupons/**").permitAll()
                 .requestMatchers("/api/user-coupons/**").permitAll()
+                .requestMatchers("/api/ai/**").permitAll()
+                .requestMatchers("/ai/**").permitAll()
 
                 // 提现申请API - 管理端需要访问
                 .requestMatchers(HttpMethod.GET, "/api/withdrawal-applies/**").permitAll()

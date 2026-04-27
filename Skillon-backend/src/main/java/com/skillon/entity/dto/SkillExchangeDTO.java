@@ -27,6 +27,9 @@ public class SkillExchangeDTO {
     private String userAvatar;
     private String userNickname;
     
+    // 关联的分类信息
+    private String categoryName;
+    
     public SkillExchangeDTO() {}
     
     public SkillExchangeDTO(SkillExchange skillExchange) {

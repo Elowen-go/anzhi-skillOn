@@ -1,13 +1,16 @@
 package com.skillon.service.impl;
 
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
+import com.skillon.entity.Category;
 import com.skillon.entity.SkillExchange;
+import com.skillon.entity.User;
 import com.skillon.entity.dto.SkillExchangeDTO;
 import com.skillon.entity.dto.SkillExchangeMatchDTO;
+import com.skillon.service.CategoryService;
 import com.skillon.service.SkillExchangeMatchService;
 import com.skillon.service.SkillExchangeService;
+import com.skillon.service.UserService;
 import com.skillon.util.TextSimilarityUtil;
-import org.springframework.beans.BeanUtils;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
@@ -18,9 +21,13 @@ import java.util.List;
 public class SkillExchangeMatchServiceImpl implements SkillExchangeMatchService {
 
     private final SkillExchangeService skillExchangeService;
+    private final UserService userService;
+    private final CategoryService categoryService;
 
-    public SkillExchangeMatchServiceImpl(SkillExchangeService skillExchangeService) {
+    public SkillExchangeMatchServiceImpl(SkillExchangeService skillExchangeService, UserService userService, CategoryService categoryService) {
         this.skillExchangeService = skillExchangeService;
+        this.userService = userService;
+        this.categoryService = categoryService;
     }
 
     @Override
@@ -79,8 +86,26 @@ public class SkillExchangeMatchServiceImpl implements SkillExchangeMatchService 
 
     private SkillExchangeMatchDTO calculateMatch(SkillExchange target, SkillExchange candidate) {
         SkillExchangeMatchDTO match = new SkillExchangeMatchDTO();
-        SkillExchangeDTO dto = new SkillExchangeDTO();
-        BeanUtils.copyProperties(candidate, dto);
+        SkillExchangeDTO dto = new SkillExchangeDTO(candidate);
+        
+        // 补充用户信息
+        if (candidate.getUserId() != null) {
+            User user = userService.getById(candidate.getUserId());
+            if (user != null) {
+                dto.setUsername(user.getUsername());
+                dto.setUserAvatar(user.getAvatar());
+                dto.setUserNickname(user.getNickname());
+            }
+        }
+        
+        // 补充分类信息
+        if (candidate.getCategoryId() != null) {
+            Category category = categoryService.getById(candidate.getCategoryId());
+            if (category != null) {
+                dto.setCategoryName(category.getName());
+            }
+        }
+        
         match.setSkillExchange(dto);
 
         double score = 0.0;

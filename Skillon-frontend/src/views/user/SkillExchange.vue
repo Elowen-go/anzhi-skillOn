@@ -56,7 +56,7 @@
     <el-card v-if="recommendedMatches.length > 0" class="filter-card" style="margin-bottom: 20px;">
       <div class="filter-header" style="border-bottom: 2px solid #f0f0f0; padding-bottom: 15px; margin-bottom: 15px;">
         <h3>🤖 AI智能匹配</h3>
-        <span style="font-size: 14px; color: #999;">基于你的技能需求，为你精准推荐</span>
+        <span style="font-size: 14px; color: #999;">基于你的技能需求，为你精准推荐（最多{{ recommendedMatches.length }}条</span>
       </div>
       <div class="skill-list">
         <el-card
@@ -67,13 +67,13 @@
         >
           <div class="skill-card-content">
             <div class="skill-image">
-              <img :src="match.skillExchange.image" alt="技能图片" />
+              <img :src="match.skillExchange.coverImage" alt="技能图片" />
             </div>
             <div class="skill-info">
               <h3 class="skill-title">{{ match.skillExchange.title }}</h3>
               <div class="skill-meta" style="display: flex; align-items: center; gap: 10px;">
-                <span class="skill-category">{{ match.skillExchange.category }}</span>
-                <span class="skill-user">{{ match.skillExchange.username }}</span>
+                <span class="skill-category">{{ match.skillExchange.categoryName || '技能交换' }}</span>
+                <span class="skill-user">{{ match.skillExchange.username || '用户' }}</span>
                 <span class="skill-city">{{ match.skillExchange.city }}</span>
                 <el-tag type="primary" size="small" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); border: none;">
                   {{ Math.round(match.matchScore * 100) }}% 匹配

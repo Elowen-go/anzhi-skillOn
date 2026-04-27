@@ -115,6 +115,9 @@
         </div>
       </div>
     </footer>
+
+    <!-- AI客服 -->
+    <AIChat />
   </div>
 </template>
 
@@ -127,6 +130,7 @@ import { systemApi } from '../../api/system'
 import { messageApi, type Message } from '../../api/message'
 import { chatApi } from '../../api/chat'
 import { ElMessage } from 'element-plus'
+import AIChat from '../../components/AIChat.vue'
 
 const router = useRouter()
 const route = useRoute()

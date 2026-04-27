@@ -14,8 +14,8 @@ build/
 .env.*.local
 
 # 配置文件（包含敏感信息）
-application.yml
-Skillon-backend/src/main/resources/application.yml
+application-local.yml
+Skillon-backend/src/main/resources/application-local.yml
 
 # IDE相关文件
 .vscode/

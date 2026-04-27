@@ -42,15 +42,23 @@ public class SkillExchangeMatchServiceImpl implements SkillExchangeMatchService 
             return new ArrayList<>();
         }
 
-        List<SkillExchangeMatchDTO> allMatches = new ArrayList<>();
+        // 使用 Map 去重，保留最高分
+        java.util.Map<Long, SkillExchangeMatchDTO> matchMap = new java.util.HashMap<>();
         for (SkillExchange target : userSkillExchanges) {
-            allMatches.addAll(findMatchesForSkillExchange(target.getId(), limit));
+            List<SkillExchangeMatchDTO> matches = findMatchesForSkillExchange(target.getId(), limit);
+            for (SkillExchangeMatchDTO match : matches) {
+                Long candidateId = match.getSkillExchange().getId();
+                if (!matchMap.containsKey(candidateId) || 
+                    match.getMatchScore() > matchMap.get(candidateId).getMatchScore()) {
+                    matchMap.put(candidateId, match);
+                }
+            }
         }
 
+        List<SkillExchangeMatchDTO> allMatches = new ArrayList<>(matchMap.values());
         allMatches.sort(Comparator.comparingDouble(SkillExchangeMatchDTO::getMatchScore).reversed());
         
         return allMatches.stream()
-            .distinct()
             .limit(limit)
             .toList();
     }

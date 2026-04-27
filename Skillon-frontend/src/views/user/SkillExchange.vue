@@ -53,34 +53,46 @@
       </div>
     </el-card>
 
-    <el-card v-if="recommendedMatches.length > 0" class="ai-recommend-card">
-      <div class="ai-recommend-header">
+    <el-card v-if="recommendedMatches.length > 0" class="filter-card" style="margin-bottom: 20px;">
+      <div class="filter-header" style="border-bottom: 2px solid #f0f0f0; padding-bottom: 15px; margin-bottom: 15px;">
         <h3>🤖 AI智能匹配</h3>
-        <span class="ai-desc">基于你的技能需求，为你精准推荐</span>
+        <span style="font-size: 14px; color: #999;">基于你的技能需求，为你精准推荐</span>
       </div>
-      <div class="ai-recommend-list">
-        <div
+      <div class="skill-list">
+        <el-card
           v-for="match in recommendedMatches"
           :key="match.skillExchange.id"
-          class="ai-recommend-item"
+          class="skill-card"
+          :body-style="{ padding: '0' }"
         >
-          <div class="match-score-badge">
-            <span class="score-number">{{ Math.round(match.matchScore * 100) }}%</span>
-            <span class="score-label">匹配度</span>
-          </div>
-          <div class="match-content">
-            <h4 class="match-title">{{ match.skillExchange.title }}</h4>
-            <p class="match-reason">{{ match.matchReason }}</p>
-            <div class="match-meta">
-              <el-tag size="small" v-if="match.isSkillMatch" type="success">技能互补</el-tag>
-              <el-tag size="small" v-if="match.isLocationMatch" type="primary">同城</el-tag>
-              <el-tag size="small" v-if="match.isCategoryMatch" type="info">同类</el-tag>
+          <div class="skill-card-content">
+            <div class="skill-image">
+              <img :src="match.skillExchange.image" alt="技能图片" />
+            </div>
+            <div class="skill-info">
+              <h3 class="skill-title">{{ match.skillExchange.title }}</h3>
+              <div class="skill-meta" style="display: flex; align-items: center; gap: 10px;">
+                <span class="skill-category">{{ match.skillExchange.category }}</span>
+                <span class="skill-user">{{ match.skillExchange.username }}</span>
+                <span class="skill-city">{{ match.skillExchange.city }}</span>
+                <el-tag type="primary" size="small" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); border: none;">
+                  {{ Math.round(match.matchScore * 100) }}% 匹配
+                </el-tag>
+              </div>
+              <p class="skill-description">{{ match.matchReason }}</p>
+              <div class="skill-tags">
+                <el-tag size="small" effect="plain" v-if="match.isSkillMatch">技能互补</el-tag>
+                <el-tag size="small" effect="plain" v-if="match.isLocationMatch">同城</el-tag>
+                <el-tag size="small" effect="plain" v-if="match.isCategoryMatch">同类</el-tag>
+              </div>
+              <div class="skill-actions">
+                <el-button type="primary" @click="viewSkillDetail(match.skillExchange.id)">
+                  查看详情
+                </el-button>
+              </div>
             </div>
           </div>
-          <el-button type="primary" size="small" @click="viewSkillDetail(match.skillExchange.id)">
-            查看详情
-          </el-button>
-        </div>
+        </el-card>
       </div>
     </el-card>
 
@@ -572,102 +584,6 @@ onMounted(async () => {
 
 .filter-card {
   margin-bottom: 20px;
-}
-
-.ai-recommend-card {
-  margin-bottom: 20px;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  border: none;
-}
-
-.ai-recommend-card :deep(.el-card__body) {
-  background: rgba(255, 255, 255, 0.98);
-  border-radius: 8px;
-}
-
-.ai-recommend-header {
-  margin-bottom: 20px;
-  padding-bottom: 15px;
-  border-bottom: 2px solid #f0f0f0;
-}
-
-.ai-recommend-header h3 {
-  margin: 0 0 8px 0;
-  font-size: 20px;
-  color: #333;
-  font-weight: 600;
-}
-
-.ai-desc {
-  font-size: 14px;
-  color: #999;
-}
-
-.ai-recommend-list {
-  display: flex;
-  flex-direction: column;
-  gap: 15px;
-}
-
-.ai-recommend-item {
-  display: flex;
-  align-items: center;
-  gap: 15px;
-  padding: 15px;
-  background: #f8f9ff;
-  border-radius: 8px;
-  transition: all 0.3s ease;
-}
-
-.ai-recommend-item:hover {
-  background: #eef1ff;
-  transform: translateX(5px);
-}
-
-.match-score-badge {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  min-width: 70px;
-  height: 70px;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  border-radius: 8px;
-  color: white;
-}
-
-.score-number {
-  font-size: 22px;
-  font-weight: 700;
-}
-
-.score-label {
-  font-size: 12px;
-  opacity: 0.9;
-}
-
-.match-content {
-  flex: 1;
-  min-width: 0;
-}
-
-.match-title {
-  margin: 0 0 8px 0;
-  font-size: 16px;
-  color: #333;
-  font-weight: 600;
-}
-
-.match-reason {
-  margin: 0 0 10px 0;
-  font-size: 14px;
-  color: #666;
-}
-
-.match-meta {
-  display: flex;
-  gap: 8px;
-  flex-wrap: wrap;
 }
 
 .filter-header {

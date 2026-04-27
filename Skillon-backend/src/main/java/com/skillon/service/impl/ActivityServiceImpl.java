@@ -36,6 +36,11 @@ public class ActivityServiceImpl implements ActivityService {
     public List<ActivityDTO> getAllActivities() {
         List<ActivityDTO> result = new ArrayList<>();
 
+        // 先更新过期的促销活动状态
+        if (promotionService instanceof com.skillon.service.impl.PromotionServiceImpl) {
+            ((com.skillon.service.impl.PromotionServiceImpl) promotionService).updateExpiredPromotions();
+        }
+
         // 获取进行中的促销活动
         QueryWrapper<Promotion> promotionQuery = new QueryWrapper<>();
         promotionQuery.eq("status", 2);
@@ -49,6 +54,11 @@ public class ActivityServiceImpl implements ActivityService {
             dto.setHotScore(calculateHotScore(promotion));
             setMerchantInfo(dto, promotion.getMerchantId());
             result.add(dto);
+        }
+
+        // 先更新过期的优惠券状态
+        if (couponService instanceof com.skillon.service.impl.CouponServiceImpl) {
+            ((com.skillon.service.impl.CouponServiceImpl) couponService).updateExpiredCoupons();
         }
 
         // 获取进行中的优惠券

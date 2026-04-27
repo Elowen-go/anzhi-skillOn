@@ -55,8 +55,8 @@
 
     <el-card v-if="recommendedMatches.length > 0" class="filter-card" style="margin-bottom: 20px;">
       <div class="filter-header" style="border-bottom: 2px solid #f0f0f0; padding-bottom: 15px; margin-bottom: 15px;">
-        <h3>🤖 AI智能匹配</h3>
-        <span style="font-size: 14px; color: #999;">基于你的技能需求，为你精准推荐（最多{{ recommendedMatches.length }}条</span>
+        <h3>AI智能匹配</h3>
+        <span style="font-size: 15px; color: #999;">基于你的技能需求，为你精准推荐 （{{ recommendedMatches.length }}条）</span>
       </div>
       <div class="skill-list">
         <el-card
@@ -75,7 +75,14 @@
                 <span class="skill-category">{{ match.skillExchange.category }}</span>
                 <span class="skill-user">{{ match.skillExchange.username || '用户' }}</span>
                 <span class="skill-city">{{ match.skillExchange.city }}</span>
-                <el-tag type="primary" size="small" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); border: none;">
+                <el-tag 
+                  type="primary" 
+                  size="small" 
+                  effect="dark"
+                  color="#52c41a"
+                  style="border: none; font-weight: 500;"
+                >
+                  <el-icon><MagicStick /></el-icon>
                   {{ Math.round(match.matchScore * 100) }}% 匹配
                 </el-tag>
               </div>
@@ -168,7 +175,7 @@
 import { ref, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
-import { Plus } from '@element-plus/icons-vue'
+import { Plus, MagicStick } from '@element-plus/icons-vue'
 import { skillExchangeApi } from '../../api/skillexchange'
 import { userApi } from '../../api/user'
 import { categoryApi } from '../../api/category'

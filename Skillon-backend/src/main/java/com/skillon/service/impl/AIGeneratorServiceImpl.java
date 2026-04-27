@@ -96,6 +96,11 @@ public class AIGeneratorServiceImpl implements AIGeneratorService {
 
     @Override
     public GenerateDescriptionResponse generateDescription(GenerateDescriptionRequest request) {
+        log.info("开始生成技能描述 - 我能提供: {}, 我想学习: {}, 风格: {}", 
+                request.getCanProvide(), request.getWantLearn(), request.getStyle());
+        
+        long startTime = System.currentTimeMillis();
+        
         try {
             String categoryName = getCategoryName(request.getCategoryId());
             String learnTypeText = (request.getLearnType() != null && request.getLearnType() == 0) ? "线上" : "线下";
@@ -106,6 +111,9 @@ public class AIGeneratorServiceImpl implements AIGeneratorService {
 
             // 调用 DeepSeek API
             String description = callDeepSeekAPIForDescription(prompt);
+            
+            long endTime = System.currentTimeMillis();
+            log.info("AI 生成描述成功 - 耗时: {}ms", (endTime - startTime));
 
             return new GenerateDescriptionResponse(description);
 
@@ -138,6 +146,8 @@ public class AIGeneratorServiceImpl implements AIGeneratorService {
 
     @Override
     public AIChatSessionVO sendMessage(Long sessionId, Long userId, String message) {
+        log.info("AI客服 - 用户[{}] 会话[{}] 发送消息: {}", userId, sessionId, message);
+        
         AIChatSession session = aiChatSessionMapper.selectById(sessionId);
         if (session == null) {
             session = createNewSession(userId);
@@ -149,6 +159,7 @@ public class AIGeneratorServiceImpl implements AIGeneratorService {
             List<DeepSeekRequest.Message> historyMessages = buildChatHistory(session.getId());
             String aiReply = callDeepSeekAPIForChat(historyMessages);
             saveMessage(session.getId(), "assistant", aiReply);
+            log.info("AI客服 - 回复成功: {}", aiReply);
         } catch (Exception e) {
             log.error("AI客服生成失败", e);
             saveMessage(session.getId(), "assistant", "抱歉，我现在有点忙，请稍后再试，或直接联系我们的人工客服。");

@@ -11,12 +11,14 @@ import com.skillon.service.SkillExchangeMatchService;
 import com.skillon.service.SkillExchangeService;
 import com.skillon.service.UserService;
 import com.skillon.utils.TextSimilarityUtil;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 
+@Slf4j
 @Service
 public class SkillExchangeMatchServiceImpl implements SkillExchangeMatchService {
 
@@ -32,6 +34,10 @@ public class SkillExchangeMatchServiceImpl implements SkillExchangeMatchService 
 
     @Override
     public List<SkillExchangeMatchDTO> findMatchesForUser(Long userId, int limit) {
+        log.info("开始为用户[{}] 查找 AI 智能匹配技能，限制: {}", userId, limit);
+        
+        long startTime = System.currentTimeMillis();
+        
         List<SkillExchange> userSkillExchanges = skillExchangeService.list(
             new QueryWrapper<SkillExchange>()
                 .eq("user_id", userId)
@@ -39,6 +45,7 @@ public class SkillExchangeMatchServiceImpl implements SkillExchangeMatchService 
         );
 
         if (userSkillExchanges.isEmpty()) {
+            log.info("用户[{}] 没有发布技能，返回空列表", userId);
             return new ArrayList<>();
         }
 
@@ -58,9 +65,14 @@ public class SkillExchangeMatchServiceImpl implements SkillExchangeMatchService 
         List<SkillExchangeMatchDTO> allMatches = new ArrayList<>(matchMap.values());
         allMatches.sort(Comparator.comparingDouble(SkillExchangeMatchDTO::getMatchScore).reversed());
         
-        return allMatches.stream()
+        List<SkillExchangeMatchDTO> result = allMatches.stream()
             .limit(limit)
             .toList();
+        
+        long endTime = System.currentTimeMillis();
+        log.info("用户[{}] AI智能匹配完成 - 找到 {} 个推荐，耗时: {}ms", userId, result.size(), (endTime - startTime));
+        
+        return result;
     }
 
     @Override

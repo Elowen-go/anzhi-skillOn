@@ -5,16 +5,12 @@ import com.skillon.service.ViewCountService;
 import com.skillon.entity.ServiceEntity;
 import com.skillon.mapper.SkillExchangeMapper;
 import com.skillon.entity.SkillExchange;
+import com.skillon.utils.RedisLockUtil;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.redis.core.RedisTemplate;
-import org.springframework.data.redis.core.SetOperations;
-import org.springframework.data.redis.core.DefaultTypedTuple;
-import org.springframework.data.redis.core.ZSetOperations;
 
-import java.util.ArrayList;
-import java.util.List;
 import java.util.Set;
 
 @Component
@@ -32,6 +28,9 @@ public class ViewCountSchedule {
     @Autowired
     private RedisTemplate<String, Object> redisTemplate;
 
+    @Autowired
+    private RedisLockUtil redisLockUtil;
+
     private static final String SERVICE_VIEW_KEY_PREFIX = "view:service:";
     private static final String SKILL_EXCHANGE_VIEW_KEY_PREFIX = "view:skill_exchange:";
 
@@ -40,11 +39,23 @@ public class ViewCountSchedule {
      */
     @Scheduled(cron = "0 * * * * ?")
     public void flushViewCounts() {
-        // 刷新服务浏览次数
-        flushServiceViewCounts();
-        
-        // 刷新技能交换浏览次数
-        flushSkillExchangeViewCounts();
+        String lockKey = "schedule:view_count";
+        // 尝试获取锁，锁过期时间2分钟，防止死锁
+        boolean locked = redisLockUtil.tryLock(lockKey, 120);
+        if (!locked) {
+            // 没获取到锁，直接返回，说明其他实例正在执行
+            return;
+        }
+        try {
+            // 刷新服务浏览次数
+            flushServiceViewCounts();
+            
+            // 刷新技能交换浏览次数
+            flushSkillExchangeViewCounts();
+        } finally {
+            // 执行完释放锁
+            redisLockUtil.unlock(lockKey);
+        }
     }
 
     private void flushServiceViewCounts() {

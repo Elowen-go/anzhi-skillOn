@@ -153,4 +153,55 @@ public class BadgeServiceImpl extends ServiceImpl<BadgeMapper, Badge> implements
             }
         }
     }
+
+    @Override
+    public List<Badge> getAllBadges() {
+        return this.list();
+    }
+
+    @Override
+    public boolean createBadge(Badge badge) {
+        badge.setCreateTime(LocalDateTime.now());
+        badge.setUpdateTime(LocalDateTime.now());
+        return this.save(badge);
+    }
+
+    @Override
+    public boolean updateBadge(Badge badge) {
+        badge.setUpdateTime(LocalDateTime.now());
+        return this.updateById(badge);
+    }
+
+    @Override
+    public boolean deleteBadge(Long badgeId) {
+        // 先删除用户获得的徽章记录
+        LambdaQueryWrapper<UserBadge> wrapper = new LambdaQueryWrapper<>();
+        wrapper.eq(UserBadge::getBadgeId, badgeId);
+        userBadgeMapper.delete(wrapper);
+        
+        // 再删除徽章
+        return this.removeById(badgeId);
+    }
+
+    @Override
+    public boolean awardBadgeToUser(Long userId, Long badgeId) {
+        // 检查用户是否已经获得这个徽章
+        LambdaQueryWrapper<UserBadge> wrapper = new LambdaQueryWrapper<>();
+        wrapper.eq(UserBadge::getUserId, userId).eq(UserBadge::getBadgeId, badgeId);
+        UserBadge existing = userBadgeMapper.selectOne(wrapper);
+        if (existing != null) {
+            return false; // 已经获得过了
+        }
+        
+        // 发放徽章
+        UserBadge userBadge = new UserBadge();
+        userBadge.setUserId(userId);
+        userBadge.setBadgeId(badgeId);
+        userBadge.setIsNew(1);
+        userBadge.setObtainTime(LocalDateTime.now());
+        userBadge.setCreateTime(LocalDateTime.now());
+        userBadge.setUpdateTime(LocalDateTime.now());
+        return userBadgeMapper.insert(userBadge) > 0;
+    }
 }
+

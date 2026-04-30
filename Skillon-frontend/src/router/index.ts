@@ -140,7 +140,13 @@ const router = createRouter({
           name: 'System',
           component: () => import('../views/admin/System.vue'),
           meta: { title: '系统设置' }
-        }
+        },
+        {
+          path: 'badge-manage',
+          name: 'BadgeManage',
+          component: () => import('../views/admin/BadgeManage.vue'),
+          meta: { title: '徽章管理' }
+        },
       ]
     },
     {

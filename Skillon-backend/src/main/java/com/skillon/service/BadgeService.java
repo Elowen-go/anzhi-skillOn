@@ -28,4 +28,29 @@ public interface BadgeService extends IService<Badge> {
      * 检测并发放徽章
      */
     void checkAndAwardBadges(Long userId);
+    
+    /**
+     * 管理端：获取所有徽章
+     */
+    List<Badge> getAllBadges();
+    
+    /**
+     * 管理端：创建徽章
+     */
+    boolean createBadge(Badge badge);
+    
+    /**
+     * 管理端：更新徽章
+     */
+    boolean updateBadge(Badge badge);
+    
+    /**
+     * 管理端：删除徽章
+     */
+    boolean deleteBadge(Long badgeId);
+    
+    /**
+     * 管理端：手动给用户发放徽章
+     */
+    boolean awardBadgeToUser(Long userId, Long badgeId);
 }

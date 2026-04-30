@@ -64,6 +64,10 @@
           <el-menu-item index="/admin/skill-exchange-manage">交换列表</el-menu-item>
           <el-menu-item index="/admin/skill-exchange-apply">申请管理</el-menu-item>
         </el-sub-menu>
+        <el-menu-item index="/admin/badge-manage">
+          <el-icon><Badge /></el-icon>
+          <template #title>徽章管理</template>
+        </el-menu-item>
         <el-menu-item index="/admin/statistics">
           <el-icon><DataAnalysis /></el-icon>
           <template #title>数据统计</template>

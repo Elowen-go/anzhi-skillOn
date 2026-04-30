@@ -109,7 +109,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted, watch } from 'vue'
+import { ref, computed, onMounted, watch } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import {
   House,
@@ -124,6 +124,7 @@ import {
   Setting,
   Menu
 } from '@element-plus/icons-vue'
+import { getImageUrl } from '../../utils/url'
 
 const router = useRouter()
 const route = useRoute()

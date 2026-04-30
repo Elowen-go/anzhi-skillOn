@@ -31,7 +31,7 @@
         </div>
         <div class="order-content">
           <div class="order-service">
-            <el-image :src="order.serviceImage ? (order.serviceImage.startsWith('http') ? order.serviceImage : `/api${order.serviceImage}`) : 'https://trae-api-cn.mchost.guru/api/ide/v1/text_to_image?prompt=service%20icon&image_size=square'" fit="cover" class="service-image" />
+            <el-image :src="getImageUrl(order.serviceImage)" fit="cover" class="service-image" />
             <div class="service-info">
               <h3 class="service-title">{{ order.serviceTitle }}</h3>
               <div class="service-price">¥{{ order.price.toFixed(2) }}</div>
@@ -96,7 +96,7 @@
     <el-dialog v-model="evaluateDialogVisible" title="评价服务" width="500px">
       <div v-if="currentEvaluateOrder" class="evaluate-form">
         <div class="evaluate-service-info">
-          <el-image :src="currentEvaluateOrder.serviceImage ? (currentEvaluateOrder.serviceImage.startsWith('http') ? currentEvaluateOrder.serviceImage : `/api${currentEvaluateOrder.serviceImage}`) : 'https://trae-api-cn.mchost.guru/api/ide/v1/text_to_image?prompt=service%20icon&image_size=square'" fit="cover" class="evaluate-service-image" />
+          <el-image :src="getImageUrl(currentEvaluateOrder.serviceImage)" fit="cover" class="evaluate-service-image" />
           <div class="evaluate-service-detail">
             <h3>{{ currentEvaluateOrder.serviceTitle }}</h3>
             <div class="evaluate-price">¥{{ currentEvaluateOrder.price.toFixed(2) }}</div>
@@ -123,6 +123,24 @@
             show-word-limit
           />
         </div>
+        
+        <div class="evaluate-images">
+          <span class="content-label">评价图片：</span>
+          <el-upload
+            class="evaluate-image-uploader"
+            :show-file-list="true"
+            :file-list="evaluateImages"
+            :on-success="handleEvaluateImageSuccess"
+            :before-upload="beforeEvaluateImageUpload"
+            :on-remove="handleEvaluateImageRemove"
+            action="/api/files/upload"
+            list-type="picture-card"
+            :limit="3"
+          >
+            <el-icon><Plus /></el-icon>
+          </el-upload>
+          <div class="evaluate-image-tip">最多上传3张图片，单张不超过2MB</div>
+        </div>
       </div>
       
       <template #footer>
@@ -137,11 +155,12 @@
 import { ref, onMounted, onUnmounted, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { InfoFilled } from '@element-plus/icons-vue'
+import { InfoFilled, Plus } from '@element-plus/icons-vue'
 import { orderApi } from '../../api/order'
 import { evaluationApi } from '../../api/evaluation'
 import { serviceApi } from '../../api/service'
 import { useUserStore } from '../../stores/user'
+import { getImageUrl } from '../../utils/url'
 
 // 倒计时定时器
 const countdownTimer = ref<number | null>(null)
@@ -169,6 +188,8 @@ const evaluateDialogVisible = ref(false)
 const currentEvaluateOrder = ref<any>(null)
 const evaluateRating = ref(5)
 const evaluateContent = ref('')
+const evaluateImages = ref<any[]>([])
+const evaluateImageUrls = ref<string[]>([])
 
 // 加载订单列表
 const loadOrders = async () => {
@@ -399,8 +420,7 @@ const handleEvaluate = (orderId: string) => {
   const order = orderList.value.find(o => o.id === orderId)
   if (order) {
     currentEvaluateOrder.value = order
-    evaluateRating.value = 5
-    evaluateContent.value = ''
+    resetEvaluateForm()
     evaluateDialogVisible.value = true
   }
 }
@@ -426,7 +446,8 @@ const handleSubmitEvaluate = async () => {
       userId: userStore.userId.toString(),
       serviceId: currentEvaluateOrder.value.serviceId,
       rating: evaluateRating.value,
-      content: evaluateContent.value
+      content: evaluateContent.value,
+      images: evaluateImageUrls.value.join(',')
     })
     
     ElMessage.success('评价成功！')
@@ -435,6 +456,49 @@ const handleSubmitEvaluate = async () => {
   } catch (err) {
     ElMessage.error('评价失败，请稍后重试')
   }
+}
+
+// 评价图片上传前检查
+const beforeEvaluateImageUpload = (file: File) => {
+  const isJPG = file.type === 'image/jpeg' || file.type === 'image/jpg'
+  const isPNG = file.type === 'image/png'
+  const isLt2M = file.size / 1024 / 1024 < 2
+
+  if (!isJPG && !isPNG) {
+    ElMessage.error('上传图片只能是 JPG/PNG 格式!')
+    return false
+  }
+  if (!isLt2M) {
+    ElMessage.error('上传图片大小不能超过 2MB!')
+    return false
+  }
+  return true
+}
+
+// 评价图片上传成功
+const handleEvaluateImageSuccess = (response: any, uploadFile: any) => {
+  if (response.code === 200) {
+    evaluateImageUrls.value.push(response.data)
+    ElMessage.success('图片上传成功')
+  } else {
+    ElMessage.error(response.message || '图片上传失败')
+  }
+}
+
+// 移除评价图片
+const handleEvaluateImageRemove = (file: any) => {
+  const index = evaluateImageUrls.value.findIndex(url => url === file.url || url === file.response?.data)
+  if (index > -1) {
+    evaluateImageUrls.value.splice(index, 1)
+  }
+}
+
+// 重置评价表单
+const resetEvaluateForm = () => {
+  evaluateRating.value = 5
+  evaluateContent.value = ''
+  evaluateImages.value = []
+  evaluateImageUrls.value = []
 }
 
 // 确认完成订单

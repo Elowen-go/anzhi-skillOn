@@ -56,7 +56,21 @@
             </div>
           </template>
         </el-table-column>
-        <el-table-column prop="content" label="评价内容" show-overflow-tooltip></el-table-column>
+        <el-table-column prop="content" label="评价内容" show-overflow-tooltip>
+          <template #default="scope">
+            <div v-if="scope.row.images && scope.row.images.length > 0" class="evaluation-images">
+              <el-image
+                v-for="(img, idx) in scope.row.images"
+                :key="idx"
+                :src="getImageUrl(img)"
+                fit="cover"
+                style="width: 60px; height: 60px; margin-right: 8px;"
+                :preview-src-list="scope.row.images.map(getImageUrl)"
+              ></el-image>
+            </div>
+            <div>{{ scope.row.content }}</div>
+          </template>
+        </el-table-column>
         <el-table-column prop="merchantReply" label="商家回复" show-overflow-tooltip>
           <template #default="scope">
             <span v-if="scope.row.merchantReply" :style="{ color: '#666' }">{{ scope.row.merchantReply }}</span>
@@ -106,7 +120,19 @@
         <el-descriptions-item label="评分">
           <el-rate v-model="currentEvaluation.score" disabled :max="5" />
         </el-descriptions-item>
-        <el-descriptions-item label="评价内容">{{ currentEvaluation.content || '无内容' }}</el-descriptions-item>
+        <el-descriptions-item label="评价内容" :span="1">
+          <div v-if="currentEvaluation.images && currentEvaluation.images.length > 0" style="margin-bottom: 8px;">
+            <el-image
+              v-for="(img, idx) in currentEvaluation.images"
+              :key="idx"
+              :src="getImageUrl(img)"
+              fit="cover"
+              style="width: 80px; height: 80px; margin-right: 10px;"
+              :preview-src-list="currentEvaluation.images.map(getImageUrl)"
+            ></el-image>
+          </div>
+          {{ currentEvaluation.content || '无内容' }}
+        </el-descriptions-item>
         <el-descriptions-item label="商家回复">{{ currentEvaluation.merchantReply || '暂无回复' }}</el-descriptions-item>
         <el-descriptions-item label="评价时间">{{ currentEvaluation.createTime }}</el-descriptions-item>
         <el-descriptions-item label="回复时间">{{ currentEvaluation.replyTime || '暂无' }}</el-descriptions-item>
@@ -127,6 +153,7 @@
 import { ref, reactive, onMounted, computed } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { evaluationApi } from '../../api/evaluation'
+import { getImageUrl } from '../../utils/url'
 
 const loading = ref(false)
 
@@ -173,8 +200,16 @@ const loadEvaluations = async () => {
     const evaluations = response.data?.list || response.data || []
     allEvaluations.value = evaluations
     
+    // 处理评价图片字符串转数组
+    const processedEvaluations = evaluations.map((evalItem: any) => ({
+      ...evalItem,
+      images: evalItem.images ? (typeof evalItem.images === 'string' ? evalItem.images.split(',') : evalItem.images) : []
+    }))
+    
+    allEvaluations.value = processedEvaluations
+    
     // 本地筛选
-    let filteredEvaluations = [...evaluations]
+    let filteredEvaluations = [...processedEvaluations]
     
     if (searchForm.serviceName) {
       filteredEvaluations = filteredEvaluations.filter(evalItem => 

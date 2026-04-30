@@ -14,11 +14,11 @@
       <el-card class="service-info-card">
         <div class="service-header">
           <div class="service-images">
-            <el-image :src="service.image" fit="cover" class="main-image" />
-            <div class="image-list">
-              <el-image :src="img" fit="cover" v-for="(img, index) in service.images" :key="index" class="thumb-image" />
-            </div>
+          <el-image :src="getImageUrl(service.image)" fit="cover" class="main-image" />
+          <div class="image-list">
+            <el-image :src="getImageUrl(img)" fit="cover" v-for="(img, index) in service.images" :key="index" class="thumb-image" />
           </div>
+        </div>
           <div class="service-info">
             <h1 class="service-title">{{ service.title }}</h1>
             <div class="service-rating">
@@ -57,7 +57,7 @@
           </div>
         </template>
         <div class="merchant-info">
-          <el-avatar :size="64" :src="service.merchantAvatar"></el-avatar>
+          <el-avatar :size="64" :src="getImageUrl(service.merchantAvatar)"></el-avatar>
           <div class="merchant-details">
             <h3 class="merchant-name">{{ service.merchantName }}</h3>
             <div class="merchant-stats">
@@ -104,7 +104,7 @@
           <div class="evaluation-item" v-for="(evaluation, index) in service.evaluations" :key="index">
             <div class="evaluation-header">
               <div class="evaluation-user">
-                <el-avatar :size="40" :src="evaluation.userAvatar"></el-avatar>
+                <el-avatar :size="40" :src="getImageUrl(evaluation.userAvatar)"></el-avatar>
                 <span class="username">{{ evaluation.username }}</span>
               </div>
               <div class="evaluation-rating">
@@ -114,7 +114,7 @@
             </div>
             <div class="evaluation-content">{{ evaluation.content }}</div>
             <div class="evaluation-images" v-if="evaluation.images && evaluation.images.length > 0">
-              <el-image :src="img" fit="cover" v-for="(img, imgIndex) in evaluation.images" :key="imgIndex" class="eval-image" />
+              <el-image :src="getImageUrl(img)" fit="cover" v-for="(img, imgIndex) in evaluation.images" :key="imgIndex" class="eval-image" />
             </div>
             <div class="merchant-reply" v-if="evaluation.merchantReply">
               <div class="reply-header">
@@ -142,6 +142,7 @@ import { serviceApi } from '../../api/service'
 import { merchantApi } from '../../api/merchant'
 import { collectionApi } from '../../api/collection'
 import { evaluationApi } from '../../api/evaluation'
+import { getImageUrl } from '../../utils/url'
 
 const router = useRouter()
 const route = useRoute()
@@ -258,9 +259,6 @@ const loadServiceDetail = async () => {
         if (actualMerchantData) {
           service.value.merchantName = actualMerchantData.merchantName || actualMerchantData.name || ''
           let avatarUrl = actualMerchantData.logo || actualMerchantData.avatar || ''
-          if (avatarUrl && !avatarUrl.startsWith('http')) {
-            avatarUrl = '/api' + avatarUrl
-          }
           service.value.merchantAvatar = avatarUrl
           service.value.merchantJoinTime = actualMerchantData.createTime || ''
           service.value.merchantRating = actualMerchantData.rating || 0

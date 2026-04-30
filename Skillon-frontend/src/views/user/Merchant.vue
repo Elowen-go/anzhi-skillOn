@@ -12,8 +12,8 @@
       <!-- 商家信息 -->
       <el-card class="merchant-info-card">
         <div class="merchant-header">
-          <el-avatar :size="128" :src="merchant.avatar" class="merchant-avatar" />
-          <div class="merchant-details">
+        <el-avatar :size="128" :src="getImageUrl(merchant.avatar)" class="merchant-avatar" />
+        <div class="merchant-details">
             <h1 class="merchant-name">{{ merchant.name }}</h1>
             <div class="merchant-stats">
               <span class="stat-item">服务数: {{ merchant.serviceCount }}</span>
@@ -124,7 +124,7 @@
         </template>
         <div class="services-list">
           <div class="service-item" v-for="service in services" :key="service.id">
-            <el-image :src="service.coverImage" fit="cover" class="service-image" />
+            <el-image :src="getImageUrl(service.coverImage)" fit="cover" class="service-image" />
             <div class="service-info">
               <h3 class="service-title">{{ service.title }}</h3>
               <div class="service-price">¥{{ service.price.toFixed(2) }}</div>
@@ -191,7 +191,7 @@
 
 <script setup lang="ts">
 import { ref, onMounted, reactive } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
+import { useRouter, useRoute } from 'vue-router'
 import { ElMessage, ElDialog, ElForm, ElFormItem, ElInput, ElUpload, ElButton, ElIcon } from 'element-plus'
 import { Bell, Clock, Location, Tickets, Warning, Upload } from '@element-plus/icons-vue'
 import { merchantApi } from '../../api/merchant'
@@ -200,6 +200,7 @@ import { evaluationApi } from '../../api/evaluation'
 import { marketingApi } from '../../api/marketing'
 import { userCouponApi } from '../../api/userCoupon'
 import { complaintApi } from '../../api/complaint'
+import { getImageUrl } from '../../utils/url'
 
 const route = useRoute()
 const router = useRouter()
@@ -299,9 +300,6 @@ const loadMerchantInfo = async () => {
       
       // 处理商家头像
       let avatarUrl = actualMerchantData.logo || actualMerchantData.avatar || ''
-      if (avatarUrl && !avatarUrl.startsWith('http')) {
-        avatarUrl = '/api' + avatarUrl
-      }
       
       // 处理营业时间
       let businessHours = []

@@ -28,7 +28,7 @@
         <el-form-item label="营业执照">
           <div class="license-section">
             <div v-if="businessLicense" class="license-preview">
-              <img :src="businessLicense" alt="营业执照" class="license-img" />
+              <img :src="getImageUrl(businessLicense)" alt="营业执照" class="license-img" />
             </div>
             <el-button type="primary" @click="manageLicense">
               <el-icon><Upload /></el-icon>
@@ -202,7 +202,7 @@
     <el-dialog v-model="licenseDialogVisible" title="营业执照管理" width="600px">
       <div class="license-dialog-content">
         <div v-if="tempLicenseUrl" class="license-preview-dialog">
-          <img :src="tempLicenseUrl" alt="营业执照预览" class="license-img-dialog" />
+          <img :src="getImageUrl(tempLicenseUrl)" alt="营业执照预览" class="license-img-dialog" />
         </div>
         <el-upload
           class="license-uploader"
@@ -236,6 +236,7 @@ import { merchantApi } from '../../api/merchant'
 import { paymentMethodApi, withdrawalAccountApi } from '../../api/payment'
 import { useUserStore } from '../../stores/user'
 import request from '../../api/request'
+import { getImageUrl } from '../../utils/url'
 
 const router = useRouter()
 const userStore = useUserStore()

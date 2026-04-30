@@ -54,7 +54,7 @@
         </div>
       </template>
       <div class="service-info">
-        <el-image :src="order.serviceImage ? (order.serviceImage.startsWith('http') ? order.serviceImage : `/api${order.serviceImage}`) : 'https://trae-api-cn.mchost.guru/api/ide/v1/text_to_image?prompt=service%20icon&image_size=square'" fit="cover" class="service-image" />
+        <el-image :src="getImageUrl(order.serviceImage)" fit="cover" class="service-image" />
         <div class="service-details">
           <h3 class="service-title">{{ order.serviceName }}</h3>
           <div class="service-price">¥{{ order.price.toFixed(2) }}</div>
@@ -200,7 +200,7 @@
       <div class="evaluate-form">
         <div class="evaluate-service-info">
           <el-image 
-            :src="order.serviceImage ? (order.serviceImage.startsWith('http') ? order.serviceImage : `/api${order.serviceImage}`) : ''" 
+            :src="getImageUrl(order.serviceImage)" 
             fit="cover" 
             class="evaluate-service-image" 
           />
@@ -230,6 +230,24 @@
             show-word-limit
           />
         </div>
+        
+        <div class="evaluate-images">
+          <span class="content-label">评价图片：</span>
+          <el-upload
+            class="evaluate-image-uploader"
+            :show-file-list="true"
+            :file-list="evaluateImages"
+            :on-success="handleEvaluateImageSuccess"
+            :before-upload="beforeEvaluateImageUpload"
+            :on-remove="handleEvaluateImageRemove"
+            action="/api/files/upload"
+            list-type="picture-card"
+            :limit="3"
+          >
+            <el-icon><Plus /></el-icon>
+          </el-upload>
+          <div class="evaluate-image-tip">最多上传3张图片，单张不超过2MB</div>
+        </div>
       </div>
       
       <template #footer>
@@ -252,6 +270,7 @@ import { refundApi } from '../../api/refund'
 import { evaluationApi } from '../../api/evaluation'
 import request from '../../api/request'
 import { useUserStore } from '../../stores/user'
+import { getImageUrl } from '../../utils/url'
 
 const router = useRouter()
 const route = useRoute()
@@ -300,6 +319,8 @@ const refundSubmitting = ref(false)
 const evaluateDialogVisible = ref(false)
 const evaluateRating = ref(5)
 const evaluateContent = ref('')
+const evaluateImages = ref<any[]>([])
+const evaluateImageUrls = ref<string[]>([])
 
 // 倒计时相关
 const countdownTimer = ref<number | null>(null)
@@ -526,9 +547,16 @@ const handlePay = () => {
 }
 
 // 评价
-const handleEvaluate = () => {
+// 重置评价表单
+const resetEvaluateForm = () => {
   evaluateRating.value = 5
   evaluateContent.value = ''
+  evaluateImages.value = []
+  evaluateImageUrls.value = []
+}
+
+const handleEvaluate = () => {
+  resetEvaluateForm()
   evaluateDialogVisible.value = true
 }
 
@@ -549,7 +577,8 @@ const handleSubmitEvaluate = async () => {
       userId: userStore.userId.toString(),
       serviceId: orderInfo.value?.serviceId?.toString() || '',
       rating: evaluateRating.value,
-      content: evaluateContent.value
+      content: evaluateContent.value,
+      images: evaluateImageUrls.value.join(',')
     })
     
     ElMessage.success('评价成功！')
@@ -558,6 +587,41 @@ const handleSubmitEvaluate = async () => {
     await loadOrderDetail()
   } catch (err) {
     ElMessage.error('评价失败，请稍后重试')
+  }
+}
+
+// 评价图片上传前检查
+const beforeEvaluateImageUpload = (file: File) => {
+  const isJPG = file.type === 'image/jpeg' || file.type === 'image/jpg'
+  const isPNG = file.type === 'image/png'
+  const isLt2M = file.size / 1024 / 1024 < 2
+
+  if (!isJPG && !isPNG) {
+    ElMessage.error('上传图片只能是 JPG/PNG 格式!')
+    return false
+  }
+  if (!isLt2M) {
+    ElMessage.error('上传图片大小不能超过 2MB!')
+    return false
+  }
+  return true
+}
+
+// 评价图片上传成功
+const handleEvaluateImageSuccess = (response: any, uploadFile: any) => {
+  if (response.code === 200) {
+    evaluateImageUrls.value.push(response.data)
+    ElMessage.success('图片上传成功')
+  } else {
+    ElMessage.error(response.message || '图片上传失败')
+  }
+}
+
+// 移除评价图片
+const handleEvaluateImageRemove = (file: any) => {
+  const index = evaluateImageUrls.value.findIndex(url => url === file.url || url === file.response?.data)
+  if (index > -1) {
+    evaluateImageUrls.value.splice(index, 1)
   }
 }
 

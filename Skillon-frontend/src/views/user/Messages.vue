@@ -59,7 +59,7 @@
 
         <div class="message-card-body" @click="handleMessageClick(message)">
           <div class="message-sender" v-if="message.senderName">
-            <el-avatar :size="32" :src="message.senderAvatar" />
+            <el-avatar :size="32" :src="getImageUrl(message.senderAvatar)" />
             <span class="sender-name">{{ message.senderName }}</span>
           </div>
           <div class="message-content">{{ message.content }}</div>
@@ -90,7 +90,7 @@
           <span class="detail-time">{{ currentMessage.createTime }}</span>
         </div>
         <div class="detail-sender" v-if="currentMessage.senderName">
-          <el-avatar :size="40" :src="currentMessage.senderAvatar" />
+          <el-avatar :size="40" :src="getImageUrl(currentMessage.senderAvatar)" />
           <span>{{ currentMessage.senderName }}</span>
         </div>
         <div class="detail-content">{{ currentMessage.content }}</div>
@@ -107,6 +107,7 @@ import { ref, onMounted } from 'vue'
 import { useUserStore } from '../../stores/user'
 import { messageApi, type Message } from '../../api/message'
 import { ElMessage, ElMessageBox } from 'element-plus'
+import { getImageUrl } from '../../utils/url'
 
 const userStore = useUserStore()
 

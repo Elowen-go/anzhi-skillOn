@@ -101,7 +101,7 @@
         <el-descriptions-item label="营业执照" :span="2">
           <el-image
             v-if="currentMerchant?.businessLicense"
-            :src="currentMerchant?.businessLicense"
+            :src="getImageUrl(currentMerchant?.businessLicense)"
             fit="cover"
             style="width: 100%; max-height: 300px;"
           />
@@ -148,6 +148,7 @@
 import { ref, reactive, onMounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { merchantApi } from '../../api/merchant'
+import { getImageUrl } from '../../utils/url'
 
 const loading = ref(false)
 

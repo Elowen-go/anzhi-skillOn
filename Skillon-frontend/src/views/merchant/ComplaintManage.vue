@@ -118,10 +118,10 @@
               <el-image
                 v-for="(image, index) in currentComplaint.evidence"
                 :key="index"
-                :src="image.startsWith('http') ? image : `/api${image}`"
+                :src="getImageUrl(image)"
                 fit="cover"
                 class="complaint-image"
-                :preview-src-list="currentComplaint.evidence.map(img => img.startsWith('http') ? img : `/api${img}`)"
+                :preview-src-list="currentComplaint.evidence.map(img => getImageUrl(img))"
               />
             </div>
           </el-descriptions-item>
@@ -151,6 +151,7 @@ import { merchantApi } from '../../api/merchant'
 import { userApi } from '../../api/user'
 import { orderApi } from '../../api/order'
 import { serviceApi } from '../../api/service'
+import { getImageUrl } from '../../utils/url'
 
 
 // 搜索和筛选

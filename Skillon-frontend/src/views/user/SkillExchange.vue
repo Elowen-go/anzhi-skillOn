@@ -67,7 +67,7 @@
         >
           <div class="skill-card-content">
             <div class="skill-image">
-              <img :src="match.skillExchange.image" alt="技能图片" />
+              <img :src="getImageUrl(match.skillExchange.image)" alt="技能图片" />
             </div>
             <div class="skill-info">
               <h3 class="skill-title">{{ match.skillExchange.title }}</h3>
@@ -112,7 +112,7 @@
       >
         <div class="skill-card-content">
           <div class="skill-image">
-            <img :src="skill.image" alt="技能图片" />
+            <img :src="getImageUrl(skill.image)" alt="技能图片" />
           </div>
           <div class="skill-info">
             <h3 class="skill-title">{{ skill.title }}</h3>
@@ -180,6 +180,7 @@ import { skillExchangeApi } from '../../api/skillexchange'
 import { userApi } from '../../api/user'
 import { categoryApi } from '../../api/category'
 import { skillExchangeMatchApi } from '../../api/skillExchangeMatch'
+import { getImageUrl } from '../../utils/url'
 
 // 分类类型定义
 interface Category {

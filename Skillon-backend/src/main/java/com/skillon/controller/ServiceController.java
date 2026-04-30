@@ -153,7 +153,6 @@ public class ServiceController {
     /**
      * 更新服务库存
      * @param serviceId 服务ID
-     * @param stock 库存数量
      * @return 是否更新成功
      */
     @PutMapping("/stock/{serviceId}")

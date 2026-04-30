@@ -14,7 +14,7 @@
           @click="selectConversation(conversation)"
         >
           <div class="conversation-avatar">
-            <img :src="conversation.avatar || 'https://cube.elemecdn.com/3/7c/3ea6beec64369c2642b92c6726f1epng.png'" alt="头像">
+            <img :src="getImageUrl(conversation.avatar || 'https://cube.elemecdn.com/3/7c/3ea6beec64369c2642b92c6726f1epng.png')" alt="头像">
             <span v-if="conversation.unreadCount > 0" class="unread-badge">{{ conversation.unreadCount }}</span>
           </div>
           <div class="conversation-info">
@@ -30,7 +30,7 @@
     <div class="chat-main" v-if="conversationId">
       <div class="chat-header">
         <div class="chat-user-info">
-          <img :src="chatUser.avatar || 'https://cube.elemecdn.com/3/7c/3ea6beec64369c2642b92c6726f1epng.png'" alt="用户头像" class="user-avatar">
+          <img :src="getImageUrl(chatUser.avatar || 'https://cube.elemecdn.com/3/7c/3ea6beec64369c2642b92c6726f1epng.png')" alt="用户头像" class="user-avatar">
           <div class="user-info">
             <h3 class="user-name">{{ chatUser.username }}</h3>
             <p class="user-status" v-if="onlineStatus">在线</p>
@@ -46,8 +46,8 @@
             <p v-if="message.type === 'text'" class="message-text">{{ message.content }}</p>
             <div v-else-if="message.type === 'image'" class="message-image">
               <el-image
-                :src="message.content"
-                :preview-src-list="[message.content]"
+                :src="getImageUrl(message.content)"
+                :preview-src-list="[getImageUrl(message.content)]"
                 fit="cover"
                 class="message-img"
               />
@@ -99,6 +99,7 @@ import { ElMessage, ElIcon } from 'element-plus'
 import { Camera } from '@element-plus/icons-vue'
 import { userApi } from '../../api/user'
 import { chatApi } from '../../api/chat'
+import { getImageUrl } from '../../utils/url'
 
 const route = useRoute()
 const router = useRouter()

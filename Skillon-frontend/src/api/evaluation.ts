@@ -8,6 +8,7 @@ export const evaluationApi = {
     serviceId: string
     rating: number
     content: string
+    images?: string
   }) => {
     return request.post('/api/evaluations', data)
   },

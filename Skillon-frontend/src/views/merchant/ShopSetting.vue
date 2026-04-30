@@ -32,7 +32,7 @@
                 :show-file-list="false"
                 :before-upload="beforeLogoUpload"
               >
-                <img v-if="merchantForm.logo" :src="merchantForm.logo" class="avatar" />
+                <img v-if="merchantForm.logo" :src="getImageUrl(merchantForm.logo)" class="avatar" />
                 <el-icon v-else class="avatar-uploader-icon"><Plus /></el-icon>
               </el-upload>
               <div class="mt-2 text-gray-500">建议尺寸：200x200px</div>
@@ -93,6 +93,7 @@ import { Plus } from '@element-plus/icons-vue';
 import { merchantApi } from '../../api/merchant';
 import { ElMessage } from 'element-plus';
 import request from '../../api/request';
+import { getImageUrl } from '../../utils/url';
 
 // 状态管理
 const activeTab = ref('basic');

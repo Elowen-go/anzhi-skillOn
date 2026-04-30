@@ -41,7 +41,21 @@
             <el-rate v-model="scope.row.rating" disabled show-score text-color="#ff9900" />
           </template>
         </el-table-column>
-        <el-table-column prop="content" label="评价内容" min-width="300" />
+        <el-table-column prop="content" label="评价内容" min-width="300">
+          <template #default="scope">
+            <div v-if="scope.row.images && scope.row.images.length > 0" class="evaluation-images">
+              <el-image
+                v-for="(img, idx) in scope.row.images"
+                :key="idx"
+                :src="getImageUrl(img)"
+                fit="cover"
+                style="width: 60px; height: 60px; margin-right: 8px;"
+                :preview-src-list="scope.row.images.map(getImageUrl)"
+              ></el-image>
+            </div>
+            <div>{{ scope.row.content }}</div>
+          </template>
+        </el-table-column>
         <el-table-column prop="merchantReply" label="商家回复" min-width="300">
           <template #default="scope">
             <div v-if="scope.row.merchantReply" class="merchant-reply">
@@ -87,10 +101,20 @@
     >
       <el-form :model="replyForm" label-width="80px">
         <el-form-item label="评价内容">
+          <div v-if="replyForm.images && replyForm.images.length > 0" class="reply-dialog-images">
+            <el-image
+              v-for="(img, idx) in replyForm.images"
+              :key="idx"
+              :src="getImageUrl(img)"
+              fit="cover"
+              style="width: 80px; height: 80px; margin-right: 10px;"
+              :preview-src-list="replyForm.images.map(getImageUrl)"
+            ></el-image>
+          </div>
           <el-input
             v-model="replyForm.content"
             type="textarea"
-            rows="4"
+            :rows="4"
             disabled
           />
         </el-form-item>
@@ -121,6 +145,7 @@ import { evaluationApi } from '../../api/evaluation'
 import { merchantApi } from '../../api/merchant'
 import { serviceApi } from '../../api/service'
 import { userApi } from '../../api/user'
+import { getImageUrl } from '../../utils/url'
 
 // 搜索和筛选
 const searchQuery = ref('')
@@ -139,6 +164,7 @@ const replyDialogVisible = ref(false)
 const replyForm = ref({
   evaluationId: '',
   content: '',
+  images: [] as string[],
   reply: ''
 })
 
@@ -211,7 +237,7 @@ const loadEvaluations = async () => {
         customerName: customerName,
         rating: evaluation.rating,
         content: evaluation.content,
-        images: evaluation.images,
+        images: evaluation.images ? (typeof evaluation.images === 'string' ? evaluation.images.split(',') : evaluation.images) : [],
         merchantReply: evaluation.merchantReply,
         replyTime: evaluation.replyTime,
         createTime: evaluation.createTime
@@ -236,6 +262,7 @@ const openReplyDialog = (evaluation: any) => {
   replyForm.value = {
     evaluationId: evaluation.id.toString(),
     content: evaluation.content,
+    images: evaluation.images,
     reply: ''
   }
   replyDialogVisible.value = true

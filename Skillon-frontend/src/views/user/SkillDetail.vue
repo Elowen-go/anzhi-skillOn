@@ -18,7 +18,7 @@
 
       <div class="skill-content">
         <div class="skill-image">
-          <img :src="skill.image" alt="技能图片" />
+          <img :src="getImageUrl(skill.image)" alt="技能图片" />
         </div>
         <div class="skill-description">
           <h3>技能描述</h3>
@@ -46,7 +46,7 @@
         <h3>发布者信息</h3>
         <div class="user-info">
           <div class="user-avatar">
-            <img :src="skill.userAvatar" alt="用户头像" />
+            <img :src="getImageUrl(skill.userAvatar)" alt="用户头像" />
           </div>
           <div class="user-details">
             <h4>{{ skill.username }}</h4>
@@ -254,6 +254,7 @@ import { ElMessage } from 'element-plus'
 import { skillExchangeApi } from '../../api/skillexchange'
 import { userApi } from '../../api/user'
 import { categoryApi } from '../../api/category'
+import { getImageUrl } from '../../utils/url'
 
 const router = useRouter()
 const route = useRoute()

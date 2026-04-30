@@ -47,7 +47,7 @@
     <div class="service-list">
       <el-card class="service-card" v-for="service in serviceList" :key="service.id" @click="handleServiceClick(service.id)">
         <div class="service-image">
-          <el-image :src="service.image" fit="cover" />
+          <el-image :src="getImageUrl(service.image)" fit="cover" />
         </div>
         <div class="service-content">
           <h3 class="service-title">{{ service.title }}</h3>
@@ -90,6 +90,7 @@ import { ref, onMounted, reactive } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { serviceApi } from '../../api/service'
 import { categoryApi, type Category } from '../../api/category'
+import { getImageUrl } from '../../utils/url'
 
 // 服务类型定义
 interface Service {

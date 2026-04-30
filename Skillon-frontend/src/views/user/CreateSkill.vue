@@ -75,7 +75,7 @@
             :before-upload="beforeCoverImageUpload"
             action="/api/files/upload"
           >
-            <img v-if="skillForm.coverImage" :src="skillForm.coverImage" class="cover-image" />
+            <img v-if="skillForm.coverImage" :src="getImageUrl(skillForm.coverImage)" class="cover-image" />
             <el-icon v-else class="cover-image-uploader-icon"><Plus /></el-icon>
           </el-upload>
           <div class="cover-image-tip">建议上传 400x300 像素的图片</div>
@@ -117,6 +117,7 @@ import { Plus } from '@element-plus/icons-vue'
 import { skillExchangeApi } from '../../api/skillexchange'
 import { categoryApi } from '../../api/category'
 import { aiApi } from '../../api/ai'
+import { getImageUrl } from '../../utils/url'
 
 const router = useRouter()
 const route = useRoute()

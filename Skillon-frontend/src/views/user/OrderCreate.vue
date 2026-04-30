@@ -9,8 +9,8 @@
         </div>
       </template>
       <div class="service-info">
-        <el-image :src="service.image" fit="cover" class="service-image" />
-        <div class="service-details">
+          <el-image :src="getImageUrl(service.image)" fit="cover" class="service-image" />
+          <div class="service-details">
           <h3 class="service-title">{{ service.title }}</h3>
           <div class="service-price">¥{{ service.price.toFixed(2) }}</div>
         </div>
@@ -158,6 +158,7 @@ import { serviceApi } from '../../api/service'
 import { orderApi } from '../../api/order'
 import { userCouponApi } from '../../api/userCoupon'
 import { marketingApi } from '../../api/marketing'
+import { getImageUrl } from '../../utils/url'
 
 const router = useRouter()
 const route = useRoute()

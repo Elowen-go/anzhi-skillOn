@@ -80,13 +80,13 @@
             :show-file-list="false"
             :before-upload="beforeUpload"
           >
-            <img v-if="serviceForm.coverImage" :src="serviceForm.coverImage" class="avatar" />
+            <img v-if="serviceForm.coverImage" :src="getImageUrl(serviceForm.coverImage)" class="avatar" />
             <div v-else class="upload-placeholder">
               <el-icon class="avatar-uploader-icon"><Plus /></el-icon>
               <div class="upload-text">上传封面图片</div>
             </div>
           </el-upload>
-          <img v-else-if="serviceForm.coverImage" :src="serviceForm.coverImage" class="avatar" />
+          <img v-else-if="serviceForm.coverImage" :src="getImageUrl(serviceForm.coverImage)" class="avatar" />
           <div v-else class="upload-placeholder">
             <div class="upload-text">无封面图片</div>
           </div>
@@ -109,7 +109,7 @@
           </el-upload>
           <div class="uploaded-images" v-if="detailImagesList.length > 0">
             <div v-for="(image, index) in detailImagesList" :key="index" class="uploaded-image-item">
-              <img :src="image" class="uploaded-image" />
+              <img :src="getImageUrl(image)" class="uploaded-image" />
               <el-button v-if="!isViewMode" type="danger" size="small" @click="removeDetailImage(index)">删除</el-button>
             </div>
           </div>
@@ -146,6 +146,7 @@ import { ElMessage } from 'element-plus'
 import { serviceApi } from '../api/service'
 import { categoryApi } from '../api/category'
 import { merchantApi } from '../api/merchant'
+import { getImageUrl } from '../utils/url'
 
 // Props
 const props = defineProps<{

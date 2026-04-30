@@ -24,7 +24,7 @@
           <h3>{{ hotActivities[0].name }}</h3>
           <p class="description">{{ hotActivities[0].description || '' }}</p>
           <div class="merchant-info">
-            <img :src="hotActivities[0].merchantAvatar || ''" alt="" />
+            <img :src="getImageUrl(hotActivities[0].merchantAvatar || '')" alt="" />
             <span>{{ hotActivities[0].merchantName || '未知商家' }}</span>
           </div>
           <div class="time-info">
@@ -65,7 +65,7 @@
             <h3>{{ activity.name }}</h3>
             <p class="description">{{ activity.description || '' }}</p>
             <div class="merchant-info">
-              <img :src="activity.merchantAvatar || ''" alt="" />
+              <img :src="getImageUrl(activity.merchantAvatar || '')" alt="" />
               <span>{{ activity.merchantName || '未知商家' }}</span>
             </div>
             <div class="time-info">
@@ -94,6 +94,7 @@ import { ElMessage } from 'element-plus'
 import activityApi from '../../api/activity'
 import { userCouponApi } from '../../api/userCoupon'
 import { useUserStore } from '../../stores/user'
+import { getImageUrl } from '../../utils/url'
 
 const router = useRouter()
 const userStore = useUserStore()
@@ -117,7 +118,7 @@ const hasClaimedCoupons = ref<Set<number>>(new Set())
 
 const getCoverImage = (activity: Activity) => {
   if (activity.coverImage) {
-    return activity.coverImage
+    return getImageUrl(activity.coverImage)
   }
   if (activity.type === 'promotion') {
     return 'https://images.unsplash.com/photo-1556742049-0cfed4f6a45d?w=600&h=400&fit=crop'

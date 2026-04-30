@@ -64,9 +64,8 @@ public class FileController {
             File dest = new File(uploadPath + File.separator + fileName);
             file.transferTo(dest);
 
-            // 返回文件访问URL
-            String fileUrl = uploadUrl + "/" + fileName;
-            return Response.success(fileUrl);
+            // 返回文件名（不是完整URL，更灵活）
+            return Response.success(fileName);
         } catch (IOException e) {
             e.printStackTrace();
             return Response.error(500, "文件上传失败");

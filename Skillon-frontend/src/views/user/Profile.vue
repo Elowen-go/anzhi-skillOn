@@ -4,7 +4,7 @@
     <div class="profile-header">
       <div class="header-content">
         <div class="user-avatar">
-          <img :src="user.avatar" alt="用户头像" />
+          <img :src="getImageUrl(user.avatar)" alt="用户头像" />
         </div>
         <div class="user-info">
           <div class="user-top">
@@ -263,8 +263,8 @@
             <div v-if="currentUser" class="user-detail-info">
               <div class="user-detail-header">
                 <div class="user-avatar">
-                  <img :src="currentUser.avatar || 'https://cube.elemecdn.com/3/7c/3ea6beec64369c2642b92c6726f1epng.png'" alt="用户头像" />
-                </div>
+              <img :src="getImageUrl(currentUser.avatar || 'https://cube.elemecdn.com/3/7c/3ea6beec64369c2642b92c6726f1epng.png')" alt="用户头像" />
+            </div>
                 <div class="user-basic-info">
                   <h3 class="user-name">{{ currentUser.username }}</h3>
                   <p class="user-level">等级: Lv.{{ Math.floor(currentUser.creditScore / 100) + 1 }}</p>
@@ -324,7 +324,7 @@
                     :http-request="handleAvatarUpload"
                     :before-upload="beforeAvatarUpload"
                   >
-                    <img v-if="avatarUrl" :src="avatarUrl" class="avatar" />
+                    <img v-if="avatarUrl" :src="getImageUrl(avatarUrl)" class="avatar" />
                     <el-icon v-else class="avatar-uploader-icon"><Camera /></el-icon>
                   </el-upload>
                 </div>
@@ -631,8 +631,8 @@
             >
               <div class="favorite-card-content">
                 <div class="favorite-image">
-                  <img :src="favorite.serviceImage" alt="服务图片" />
-                </div>
+            <img :src="getImageUrl(favorite.serviceImage)" alt="服务图片" />
+          </div>
                 <div class="favorite-info">
                   <h4 class="favorite-title">{{ favorite.serviceTitle }}</h4>
                   <p class="favorite-price">¥{{ favorite.servicePrice }}</p>
@@ -800,6 +800,7 @@ import { evaluationApi } from '../../api/evaluation'
 import { complaintApi } from '../../api/complaint'
 import { useUserStore } from '../../stores/user'
 import request from '../../api/request'
+import { getImageUrl } from '../../utils/url'
 
 const router = useRouter()
 const userStore = useUserStore()

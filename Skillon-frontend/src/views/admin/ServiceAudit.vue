@@ -108,7 +108,7 @@
         <el-descriptions-item label="服务封面" :span="2">
           <el-image
             v-if="currentService?.coverImage"
-            :src="currentService?.coverImage"
+            :src="getImageUrl(currentService?.coverImage)"
             fit="cover"
             style="width: 200px; height: 200px;"
           />
@@ -162,6 +162,7 @@ import { ref, reactive, onMounted, computed } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { serviceApi } from '../../api/service'
 import { merchantApi } from '../../api/merchant'
+import { getImageUrl } from '../../utils/url'
 
 const loading = ref(false)
 

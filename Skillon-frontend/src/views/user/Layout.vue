@@ -131,6 +131,7 @@ import { messageApi, type Message } from '../../api/message'
 import { chatApi } from '../../api/chat'
 import { ElMessage } from 'element-plus'
 import AIChat from '../../components/AIChat.vue'
+import { getImageUrl } from '../../utils/url'
 
 const router = useRouter()
 const route = useRoute()
@@ -179,7 +180,7 @@ const username = computed(() => {
 })
 const userAvatar = computed(() => {
   const user = userStore.user
-  return user?.avatar || 'https://cube.elemecdn.com/3/7c/3ea6beec64369c2642b92c6726f1epng.png'
+  return getImageUrl(user?.avatar || 'https://cube.elemecdn.com/3/7c/3ea6beec64369c2642b92c6726f1epng.png')
 })
 
 // 消息相关状态

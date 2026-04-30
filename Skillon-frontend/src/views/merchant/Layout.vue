@@ -133,7 +133,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted, onUnmounted, watch } from 'vue'
+import { ref, computed, onMounted, onUnmounted, watch } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import {
   House,
@@ -152,6 +152,7 @@ import {
 import { messageApi, type Message } from '../../api/message'
 import { chatApi } from '../../api/chat'
 import { ElMessage } from 'element-plus'
+import { getImageUrl } from '../../utils/url'
 
 // 本地消息类型，用于显示
 interface LocalMessage extends Message {
@@ -167,7 +168,10 @@ const isCollapse = ref(false)
 const activeMenu = ref('/merchant/home')
 const breadcrumb = ref([{ title: '仪表盘', path: '/merchant/home' }])
 const username = ref('商家')
-const userAvatar = ref('https://trae-api-cn.mchost.guru/api/ide/v1/text_to_image?prompt=merchant%20avatar%20icon&image_size=square')
+const userAvatar = computed(() => {
+  // 这里可以后续优化，从用户状态中获取头像
+  return 'https://trae-api-cn.mchost.guru/api/ide/v1/text_to_image?prompt=merchant%20avatar%20icon&image_size=square'
+})
 
 // 消息相关
 const messages = ref<LocalMessage[]>([])

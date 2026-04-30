@@ -75,8 +75,8 @@
         <div class="service-grid">
           <div class="service-card" v-for="service in recommendedServices" :key="service.id" @click="handleServiceClick(service.id)">
             <div class="service-image">
-              <img :src="service.image" :alt="service.title" />
-            </div>
+          <img :src="getImageUrl(service.image)" :alt="service.title" />
+        </div>
             <div class="service-content">
               <h3 class="service-title">{{ service.title }}</h3>
               <div class="service-info">
@@ -113,7 +113,7 @@
           >
             <div class="skill-card-content">
               <div class="skill-image">
-                <img :src="skill.image" alt="技能图片" />
+                <img :src="getImageUrl(skill.image)" alt="技能图片" />
               </div>
               <div class="skill-info">
                 <h3 class="skill-title">{{ skill.title }}</h3>
@@ -168,6 +168,7 @@ import { useRouter } from 'vue-router'
 import { serviceApi } from '../../api/service'
 import { skillExchangeApi } from '../../api/skillexchange'
 import { categoryApi, type Category } from '../../api/category'
+import { getImageUrl } from '../../utils/url'
 
 // 服务类型定义
 interface Service {

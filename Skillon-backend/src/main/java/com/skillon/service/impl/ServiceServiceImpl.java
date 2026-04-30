@@ -7,6 +7,7 @@ import com.skillon.entity.ServiceEntity;
 import com.skillon.mapper.ServiceMapper;
 import com.skillon.service.MerchantService;
 import com.skillon.service.ServiceService;
+import com.skillon.service.ViewCountService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
@@ -19,6 +20,9 @@ public class ServiceServiceImpl extends ServiceImpl<ServiceMapper, ServiceEntity
 
     @Autowired
     private MerchantService merchantService;
+    
+    @Autowired
+    private ViewCountService viewCountService;
 
     @Override
     public ServiceEntity createService(ServiceEntity service) {
@@ -75,9 +79,11 @@ public class ServiceServiceImpl extends ServiceImpl<ServiceMapper, ServiceEntity
     public ServiceEntity getServiceById(Long id) {
         ServiceEntity service = getById(id);
         if (service != null) {
-            // 增加浏览次数
-            service.setViewCount(service.getViewCount() + 1);
-            updateById(service);
+            // 先在Redis里增加浏览次数
+            viewCountService.incrementServiceViewCount(id);
+            // 从Redis获取最新的浏览次数增量，加到原有的浏览次数上
+            Long redisViewCount = viewCountService.getServiceViewCount(id);
+            service.setViewCount(service.getViewCount() + redisViewCount.intValue());
         }
         return service;
     }
@@ -113,6 +119,8 @@ public class ServiceServiceImpl extends ServiceImpl<ServiceMapper, ServiceEntity
 
     @Override
     public boolean deleteService(Long serviceId) {
+        // 删除时同时清除浏览次数缓存
+        viewCountService.clearServiceViewCount(serviceId);
         return removeById(serviceId);
     }
 
@@ -129,6 +137,10 @@ public class ServiceServiceImpl extends ServiceImpl<ServiceMapper, ServiceEntity
 
     @Override
     public boolean batchDelete(List<Long> serviceIds) {
+        // 批量删除时同时清除缓存
+        for (Long id : serviceIds) {
+            viewCountService.clearServiceViewCount(id);
+        }
         return removeByIds(serviceIds);
     }
     

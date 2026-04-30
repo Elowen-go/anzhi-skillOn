@@ -13,6 +13,7 @@ import com.skillon.service.MessageService;
 import com.skillon.service.SkillExchangeEvaluationService;
 import com.skillon.service.SkillExchangeService;
 import org.springframework.stereotype.Service;
+import com.skillon.service.ViewCountService;
 
 import java.util.List;
 
@@ -23,12 +24,14 @@ public class SkillExchangeServiceImpl extends ServiceImpl<SkillExchangeMapper, S
     private final CreditService creditService;
     private final SkillExchangeEvaluationService skillExchangeEvaluationService;
     private final MessageService messageService;
+    private final ViewCountService viewCountService;
 
-    public SkillExchangeServiceImpl(SkillExchangeApplyMapper skillExchangeApplyMapper, CreditService creditService, SkillExchangeEvaluationService skillExchangeEvaluationService, MessageService messageService) {
+    public SkillExchangeServiceImpl(SkillExchangeApplyMapper skillExchangeApplyMapper, CreditService creditService, SkillExchangeEvaluationService skillExchangeEvaluationService, MessageService messageService, ViewCountService viewCountService) {
         this.skillExchangeApplyMapper = skillExchangeApplyMapper;
         this.creditService = creditService;
         this.skillExchangeEvaluationService = skillExchangeEvaluationService;
         this.messageService = messageService;
+        this.viewCountService = viewCountService;
     }
 
 
@@ -252,6 +255,7 @@ public class SkillExchangeServiceImpl extends ServiceImpl<SkillExchangeMapper, S
 
     @Override
     public boolean deleteSkillExchange(Long skillExchangeId) {
+        viewCountService.clearSkillExchangeViewCount(skillExchangeId);
         return removeById(skillExchangeId);
     }
 
@@ -461,12 +465,8 @@ public class SkillExchangeServiceImpl extends ServiceImpl<SkillExchangeMapper, S
     
     @Override
     public boolean incrementViewCount(Long skillExchangeId) {
-        SkillExchange skillExchange = getById(skillExchangeId);
-        if (skillExchange != null) {
-            skillExchange.setViewCount(skillExchange.getViewCount() + 1);
-            return updateById(skillExchange);
-        }
-        return false;
+        viewCountService.incrementSkillExchangeViewCount(skillExchangeId);
+        return true;
     }
 
     @Override
@@ -501,6 +501,7 @@ public class SkillExchangeServiceImpl extends ServiceImpl<SkillExchangeMapper, S
 
     @Override
     public boolean adminDeleteSkillExchange(Long skillExchangeId) {
+        viewCountService.clearSkillExchangeViewCount(skillExchangeId);
         return removeById(skillExchangeId);
     }
 

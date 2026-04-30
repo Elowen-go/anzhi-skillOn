@@ -7,6 +7,8 @@ import com.skillon.entity.UserCredit;
 import com.skillon.mapper.UserCreditMapper;
 import com.skillon.mapper.UserMapper;
 import com.skillon.service.UserService;
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
@@ -56,9 +58,10 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
     }
 
     /**
-     * 根据用户名获取用户
+     * 根据用户名获取用户（缓存）
      */
     @Override
+    @Cacheable(value = "users", key = "'username:' + #username")
     public User getByUsername(String username) {
         User user = getOne(new LambdaQueryWrapper<User>().eq(User::getUsername, username));
         if (user != null) {
@@ -69,9 +72,10 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
     }
 
     /**
-     * 根据邮箱获取用户
+     * 根据邮箱获取用户（缓存）
      */
     @Override
+    @Cacheable(value = "users", key = "'email:' + #email")
     public User getByEmail(String email) {
         User user = getOne(new LambdaQueryWrapper<User>().eq(User::getEmail, email));
         if (user != null) {
@@ -82,9 +86,10 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
     }
 
     /**
-     * 根据手机号获取用户
+     * 根据手机号获取用户（缓存）
      */
     @Override
+    @Cacheable(value = "users", key = "'phone:' + #phone")
     public User getByPhone(String phone) {
         User user = getOne(new LambdaQueryWrapper<User>().eq(User::getPhone, phone));
         if (user != null) {
@@ -94,9 +99,10 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
         return user;
     }
     /**
-     * 根据ID获取用户
+     * 根据ID获取用户（缓存）
      */
     @Override
+    @Cacheable(value = "users", key = "'id:' + #id")
     public User getById(Serializable id) {
         User user = super.getById(id);
         if (user != null) {
@@ -109,6 +115,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
      * 修改密码
      */
     @Override
+    @CacheEvict(value = "users", allEntries = true)
     public boolean changePassword(String oldPassword, String newPassword) {
         // 从SecurityContextHolder获取当前用户
         Object principal = SecurityContextHolder.getContext().getAuthentication().getPrincipal();
@@ -122,6 +129,15 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
             }
         }
         return false;
+    }
+    
+    /**
+     * 根据ID更新用户（清除缓存）
+     */
+    @Override
+    @CacheEvict(value = "users", allEntries = true)
+    public boolean updateById(User entity) {
+        return super.updateById(entity);
     }
     
     /**

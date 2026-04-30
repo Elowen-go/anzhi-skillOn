@@ -8,6 +8,7 @@ import com.skillon.entity.User;
 import com.skillon.entity.dto.SkillExchangeDTO;
 import com.skillon.service.SkillExchangeService;
 import com.skillon.service.UserService;
+import com.skillon.service.ViewCountService;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -23,10 +24,12 @@ public class SkillExchangeController {
 
     private final SkillExchangeService skillExchangeService;
     private final UserService userService;
+    private final ViewCountService viewCountService;
 
-    public SkillExchangeController(SkillExchangeService skillExchangeService, UserService userService) {
+    public SkillExchangeController(SkillExchangeService skillExchangeService, UserService userService, ViewCountService viewCountService) {
         this.skillExchangeService = skillExchangeService;
         this.userService = userService;
+        this.viewCountService = viewCountService;
     }
 
     /**
@@ -189,6 +192,11 @@ public class SkillExchangeController {
         // 增加浏览次数
         skillExchangeService.incrementViewCount(skillId);
         SkillExchange skillExchange = skillExchangeService.getById(skillId);
+        if (skillExchange != null) {
+            // 从Redis获取最新的浏览次数增量，加到原有的浏览次数上
+            Long redisViewCount = viewCountService.getSkillExchangeViewCount(skillId);
+            skillExchange.setViewCount(skillExchange.getViewCount() + redisViewCount.intValue());
+        }
         return Response.success(skillExchange);
     }
 

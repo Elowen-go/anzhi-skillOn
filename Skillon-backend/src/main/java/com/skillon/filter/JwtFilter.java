@@ -1,5 +1,6 @@
 package com.skillon.filter;
 
+import com.skillon.service.TokenBlacklistService;
 import com.skillon.service.UserService;
 import com.skillon.utils.JwtUtils;
 import jakarta.servlet.FilterChain;
@@ -13,14 +14,20 @@ import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
 
+/**
+ * JWT过滤器
+ * 用于验证token并设置用户认证信息
+ */
 public class JwtFilter extends OncePerRequestFilter {
 
     private final JwtUtils jwtUtils;
     private final UserService userService;
+    private final TokenBlacklistService tokenBlacklistService;
 
-    public JwtFilter(JwtUtils jwtUtils, UserService userService) {
+    public JwtFilter(JwtUtils jwtUtils, UserService userService, TokenBlacklistService tokenBlacklistService) {
         this.jwtUtils = jwtUtils;
         this.userService = userService;
+        this.tokenBlacklistService = tokenBlacklistService;
     }
 
     @Override
@@ -28,23 +35,25 @@ public class JwtFilter extends OncePerRequestFilter {
         String authorization = request.getHeader("Authorization");
         if (authorization != null && authorization.startsWith("Bearer ")) {
             String token = authorization.substring(7);
-            // 检查token是否为空或者格式不正确
+            // 检查token格式是否正确
             if (token != null && !token.isEmpty() && token.split("\\.").length == 3) {
                 try {
-                    if (!jwtUtils.isTokenExpired(token)) {
+                    // 检查token是否在黑名单中且未过期
+                    if (!tokenBlacklistService.isBlacklisted(token) && !jwtUtils.isTokenExpired(token)) {
                         String username = jwtUtils.getUsernameFromToken(token);
                         var user = userService.getByUsername(username);
                         if (user != null) {
-                            // 创建权限集合，这里简单处理，实际项目中可能需要从数据库获取角色对应的权限
+                            // 根据用户角色设置权限
                             java.util.Collection<org.springframework.security.core.GrantedAuthority> authorities = new java.util.ArrayList<>();
-                            if (user.getRole() == 1) { // 假设1是管理员角色
+                            if (user.getRole() == 1) {
                                 authorities.add(new org.springframework.security.core.authority.SimpleGrantedAuthority("ROLE_ADMIN"));
-                            } else if (user.getRole() == 2) { // 假设2是商家角色
+                            } else if (user.getRole() == 2) {
                                 authorities.add(new org.springframework.security.core.authority.SimpleGrantedAuthority("ROLE_MERCHANT"));
-                            } else { // 普通用户（包括角色0）
+                            } else {
                                 authorities.add(new org.springframework.security.core.authority.SimpleGrantedAuthority("ROLE_USER"));
                             }
                             
+                            // 设置认证信息
                             UsernamePasswordAuthenticationToken authentication = new UsernamePasswordAuthenticationToken(
                                     user, null, authorities
                             );
@@ -53,7 +62,7 @@ public class JwtFilter extends OncePerRequestFilter {
                         }
                     }
                 } catch (Exception e) {
-                    // 忽略无效的token，继续处理请求
+                    // 忽略token验证异常
                 }
             }
         }

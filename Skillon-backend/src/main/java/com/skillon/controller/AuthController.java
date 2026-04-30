@@ -2,8 +2,10 @@ package com.skillon.controller;
 
 import com.skillon.entity.Response;
 import com.skillon.entity.User;
+import com.skillon.service.TokenBlacklistService;
 import com.skillon.service.UserService;
 import com.skillon.utils.JwtUtils;
+import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -14,6 +16,7 @@ import java.util.Map;
 
 /**
  * 认证控制器
+ * 处理用户登录、注册和登出
  */
 @RestController
 @RequestMapping("/auth")
@@ -21,10 +24,12 @@ public class AuthController {
 
     private final UserService userService;
     private final JwtUtils jwtUtils;
+    private final TokenBlacklistService tokenBlacklistService;
 
-    public AuthController(UserService userService, JwtUtils jwtUtils) {
+    public AuthController(UserService userService, JwtUtils jwtUtils, TokenBlacklistService tokenBlacklistService) {
         this.userService = userService;
         this.jwtUtils = jwtUtils;
+        this.tokenBlacklistService = tokenBlacklistService;
     }
 
     /**
@@ -70,5 +75,32 @@ public class AuthController {
 
         User registeredUser = userService.register(user);
         return Response.success(registeredUser);
+    }
+
+    /**
+     * 用户登出
+     * 将token加入黑名单，使其失效
+     * @param request HTTP请求
+     * @return 登出结果
+     */
+    @PostMapping("/logout")
+    public Response<?> logout(HttpServletRequest request) {
+        String authorization = request.getHeader("Authorization");
+        if (authorization != null && authorization.startsWith("Bearer ")) {
+            String token = authorization.substring(7);
+            try {
+                // 检查token是否过期
+                if (!JwtUtils.isTokenExpired(token)) {
+                    long remainingTime = JwtUtils.getRemainingTimeMillis(token);
+                    if (remainingTime > 0) {
+                        // 将token加入黑名单，过期时间与token剩余有效时间一致
+                        tokenBlacklistService.addToBlacklist(token, remainingTime);
+                    }
+                }
+            } catch (Exception e) {
+                // 忽略无效token的处理
+            }
+        }
+        return Response.success();
     }
 }

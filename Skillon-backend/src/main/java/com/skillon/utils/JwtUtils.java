@@ -66,4 +66,14 @@ public static Claims getClaimsFromToken(String token) {
     public static boolean validateToken(String token, String username) {
         return username.equals(getUsernameFromToken(token)) && !isTokenExpired(token);
     }
+
+    /**
+     * 获取token的剩余有效时间
+     * @param token JWT token
+     * @return 剩余时间（毫秒）
+     */
+    public static long getRemainingTimeMillis(String token) {
+        Date expiration = getClaimsFromToken(token).getExpiration();
+        return expiration.getTime() - System.currentTimeMillis();
+    }
 }

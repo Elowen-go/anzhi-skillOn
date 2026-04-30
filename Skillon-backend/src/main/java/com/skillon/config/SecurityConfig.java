@@ -1,6 +1,7 @@
 package com.skillon.config;
 
 import com.skillon.filter.JwtFilter;
+import com.skillon.service.TokenBlacklistService;
 import com.skillon.service.UserService;
 import com.skillon.utils.JwtUtils;
 import org.springframework.context.annotation.Bean;
@@ -15,39 +16,65 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
 import org.springframework.http.HttpMethod;
 import org.springframework.web.client.RestTemplate;
 
+/**
+ * Spring Security配置类
+ * 配置认证、授权和安全相关的功能
+ */
 @Configuration
 @EnableWebSecurity
 public class SecurityConfig {
 
     private final JwtUtils jwtUtils;
     private final UserService userService;
+    private final TokenBlacklistService tokenBlacklistService;
 
-    public SecurityConfig(JwtUtils jwtUtils, UserService userService) {
+    public SecurityConfig(JwtUtils jwtUtils, UserService userService, TokenBlacklistService tokenBlacklistService) {
         this.jwtUtils = jwtUtils;
         this.userService = userService;
+        this.tokenBlacklistService = tokenBlacklistService;
     }
 
-
+    /**
+     * 配置JWT过滤器
+     * @return JwtFilter实例
+     */
     @Bean
     public JwtFilter jwtFilter() {
-        return new JwtFilter(jwtUtils, userService);
+        return new JwtFilter(jwtUtils, userService, tokenBlacklistService);
     }
 
-
+    /**
+     * 配置认证管理器
+     * @param authenticationConfiguration 认证配置
+     * @return 认证管理器
+     * @throws Exception 异常
+     */
     @Bean
     public AuthenticationManager authenticationManager(AuthenticationConfiguration authenticationConfiguration) throws Exception {
         return authenticationConfiguration.getAuthenticationManager();
     }
     
+    /**
+     * 配置RestTemplate
+     * @return RestTemplate实例
+     */
     @Bean
     public RestTemplate restTemplate() {
         return new RestTemplate();
     }
 
+    /**
+     * 配置安全过滤器链
+     * @param http HttpSecurity实例
+     * @return 配置好的SecurityFilterChain
+     * @throws Exception 异常
+     */
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         http
+            // 禁用CSRF
             .csrf(AbstractHttpConfigurer::disable)
+            // 配置CORS
             .cors(cors -> cors
                 .configurationSource(request -> {
                     org.springframework.web.cors.CorsConfiguration config = new org.springframework.web.cors.CorsConfiguration();
@@ -59,6 +86,7 @@ public class SecurityConfig {
                     return config;
                 })
             )
+            // 配置授权规则
             .authorizeHttpRequests(authorize -> authorize
                 // 放行所有OPTIONS预检请求
                 .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
@@ -149,6 +177,7 @@ public class SecurityConfig {
                 // 其他所有请求需要认证
                 .anyRequest().authenticated()
             )
+            // 添加JWT过滤器
             .addFilterBefore(jwtFilter(), UsernamePasswordAuthenticationFilter.class);
 
         return http.build();

@@ -6,6 +6,8 @@ import com.skillon.entity.Response;
 import com.skillon.entity.dto.CategoryTreeNode;
 import com.skillon.service.CategoryService;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDateTime;
@@ -15,6 +17,7 @@ import java.util.stream.Collectors;
 
 /**
  * 分类控制器
+ * 管理分类的增删改查，使用Redis缓存分类数据
  */
 @RestController
 @RequestMapping("/categories")
@@ -25,10 +28,12 @@ public class CategoryController {
 
     /**
      * 获取所有分类
+     * 使用Redis缓存
      * @param name 分类名称（可选，用于搜索）
      * @return 分类实体列表或错误信息
      */
     @GetMapping
+    @Cacheable(value = "categories", key = "'all'")
     public Response<List<Category>> getAllCategories(@RequestParam(required = false) String name) {
         QueryWrapper<Category> queryWrapper = new QueryWrapper<>();
         if (name != null && !name.isEmpty()) {
@@ -41,9 +46,11 @@ public class CategoryController {
 
     /**
      * 获取树形结构分类
+     * 使用Redis缓存
      * @return 树形结构分类列表
      */
     @GetMapping("/tree")
+    @Cacheable(value = "categories", key = "'tree'")
     public Response<List<CategoryTreeNode>> getCategoryTree() {
         QueryWrapper<Category> queryWrapper = new QueryWrapper<>();
         queryWrapper.orderByAsc("sort");
@@ -74,10 +81,12 @@ public class CategoryController {
 
     /**
      * 获取分类详情
+     * 使用Redis缓存
      * @param id 分类ID
      * @return 分类实体或错误信息
      */
     @GetMapping("/{id}")
+    @Cacheable(value = "categories", key = "'category:' + #id")
     public Response<Category> getCategoryById(@PathVariable Long id) {
         Category category = categoryService.getById(id);
         return Response.success(category);
@@ -85,10 +94,12 @@ public class CategoryController {
 
     /**
      * 创建分类
+     * 创建后清除所有分类缓存
      * @param category 分类实体
      * @return 创建后的分类实体
      */
     @PostMapping
+    @CacheEvict(value = "categories", allEntries = true)
     public Response<Category> createCategory(@RequestBody Category category) {
         category.setCreateTime(LocalDateTime.now());
         category.setUpdateTime(LocalDateTime.now());
@@ -101,11 +112,13 @@ public class CategoryController {
 
     /**
      * 更新分类
+     * 更新后清除所有分类缓存
      * @param id 分类ID
      * @param category 分类实体
      * @return 更新后的分类实体
      */
     @PutMapping("/{id}")
+    @CacheEvict(value = "categories", allEntries = true)
     public Response<Category> updateCategory(@PathVariable Long id, @RequestBody Category category) {
         category.setId(id);
         category.setUpdateTime(LocalDateTime.now());
@@ -118,10 +131,12 @@ public class CategoryController {
 
     /**
      * 删除分类
+     * 删除后清除所有分类缓存
      * @param id 分类ID
      * @return 是否删除成功
      */
     @DeleteMapping("/{id}")
+    @CacheEvict(value = "categories", allEntries = true)
     public Response<Boolean> deleteCategory(@PathVariable Long id) {
         boolean result = categoryService.removeById(id);
         return Response.success(result);

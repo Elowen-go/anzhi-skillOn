@@ -150,6 +150,8 @@ public class SecurityConfig {
                 .requestMatchers("/api/user-coupons/**").permitAll()
                 .requestMatchers("/api/ai/**").permitAll()
                 .requestMatchers("/ai/**").permitAll()
+                .requestMatchers("/api/badge/**").permitAll()
+                .requestMatchers("/badge/**").permitAll()
 
                 // 提现申请API - 管理端需要访问
                 .requestMatchers(HttpMethod.GET, "/api/withdrawal-applies/**").permitAll()

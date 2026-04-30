@@ -145,14 +145,14 @@ spring:
     password: your_password
 ```
 
-3. 初始化数据库
+4. 初始化数据库
 
 ```bash
 # 执行数据库脚本
 mysql -u root -p < src/main/resources/skillon.sql
 ```
 
-4. 启动后端服务
+5. 启动后端服务
 
 ```bash
 mvn clean install

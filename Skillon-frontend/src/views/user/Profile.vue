@@ -728,17 +728,17 @@
         <!-- 我的徽章 -->
         <div v-if="activeNav === 'badges'" class="content-section">
           <h3 class="section-title">我的徽章</h3>
-          <div v-if="user.badges.length === 0" class="empty-state">
+          <div v-if="badges.length === 0" class="empty-state">
             <el-empty description="暂无徽章" />
           </div>
           <div v-else class="badges-wall">
             <div 
-              v-for="badge in user.badges" 
+              v-for="badge in badges" 
               :key="badge.id" 
               class="badge-item"
             >
               <div class="badge-icon">
-                <img :src="badge.icon" :alt="badge.name" />
+                <img :src="badge.obtained ? badge.iconActive : badge.iconInactive" :alt="badge.name" />
               </div>
               <div class="badge-info">
                 <h4 class="badge-name">{{ badge.name }}</h4>
@@ -798,6 +798,7 @@ import { orderApi } from '../../api/order'
 import { collectionApi } from '../../api/collection'
 import { evaluationApi } from '../../api/evaluation'
 import { complaintApi } from '../../api/complaint'
+import { badgeApi } from '../../api/badge'
 import { useUserStore } from '../../stores/user'
 import request from '../../api/request'
 import { getImageUrl } from '../../utils/url'
@@ -829,7 +830,10 @@ interface Badge {
   id: number
   name: string
   description: string
-  icon: string
+  iconActive: string
+  iconInactive: string
+  obtained: boolean
+  obtainTime?: string
 }
 
 interface Order {
@@ -916,7 +920,8 @@ const loadingEvaluations = ref(false)
 
 // 投诉相关
 const userComplaints = ref<any[]>([])
-
+// 徽章数据（单独存储，不被 loadUserData 重置）
+const badges = ref<Badge[]>([])
 // 用户数据
 const user = ref<User>({
   id: 0,
@@ -1245,6 +1250,25 @@ const loadUserData = async () => {
         favorites: []
       }
       
+      // 获取用户的徽章墙
+      try {
+        const badgeResponse = await badgeApi.getUserBadgeWall(userStore.userId) as any
+        const badgeData = badgeResponse.data.data || badgeResponse.data
+        if (badgeData && Array.isArray(badgeData)) {
+          badges.value = badgeData.map((badge: any) => ({
+            id: badge.id,
+            name: badge.name,
+            description: badge.description,
+            iconActive: badge.iconActive,
+            iconInactive: badge.iconInactive,
+            obtained: badge.obtained,
+            obtainTime: badge.obtainTime
+          }))
+        }
+      } catch (err) {
+        console.error('加载徽章出错:', err)
+      }
+      
       // 获取用户的技能交换列表（作为发布者）
       try {
         const skillExchangesResponse = await skillExchangeApi.getSkillExchangesByUserId(userStore.userId) as any
@@ -1390,6 +1414,16 @@ const loadUserData = async () => {
           const applicationsResults = await Promise.all(applicationsPromises)
           // 扁平化为一维数组
           skillApplications.value = applicationsResults.flat()
+        }
+      } catch (err) {
+      }
+      
+      // 获取用户徽章
+      try {
+        const badgeResponse = await request.get(`/api/badge/user/${userStore.userId}`) as any
+        const badges = badgeResponse.data.data || badgeResponse.data
+        if (badges && Array.isArray(badges)) {
+          user.value.badges = badges
         }
       } catch (err) {
       }

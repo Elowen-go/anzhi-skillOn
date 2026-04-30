@@ -1,0 +1,156 @@
+
+package com.skillon.service.impl;
+
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import com.skillon.entity.Badge;
+import com.skillon.entity.User;
+import com.skillon.entity.UserBadge;
+import com.skillon.entity.dto.BadgeDTO;
+import com.skillon.mapper.BadgeMapper;
+import com.skillon.mapper.UserBadgeMapper;
+import com.skillon.mapper.UserMapper;
+import com.skillon.service.BadgeService;
+import org.springframework.beans.BeanUtils;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Service;
+
+import jakarta.annotation.Resource;
+import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
+
+@Service
+public class BadgeServiceImpl extends ServiceImpl<BadgeMapper, Badge> implements BadgeService {
+
+    @Value("${file.upload.url}")
+    private String fileBaseUrl;
+
+    @Resource
+    private UserBadgeMapper userBadgeMapper;
+    
+    @Resource
+    private UserMapper userMapper;
+
+    @Override
+    public List<BadgeDTO> getUserBadgeWall(Long userId) {
+        // 1. 获取所有启用的徽章
+        List<Badge> allBadges = getAllActiveBadges();
+        
+        // 2. 获取用户已获得的徽章
+        LambdaQueryWrapper<UserBadge> userBadgeWrapper = new LambdaQueryWrapper<>();
+        userBadgeWrapper.eq(UserBadge::getUserId, userId);
+        List<UserBadge> userBadges = userBadgeMapper.selectList(userBadgeWrapper);
+        
+        // 3. 转换为 map 方便查找
+        Map<Long, UserBadge> userBadgeMap = userBadges.stream()
+                .collect(Collectors.toMap(UserBadge::getBadgeId, ub -> ub));
+        
+        // 4. 组装返回数据
+        List<BadgeDTO> result = new ArrayList<>();
+        for (Badge badge : allBadges) {
+            BadgeDTO dto = new BadgeDTO();
+            BeanUtils.copyProperties(badge, dto);
+            
+            // 补全图片URL
+            if (dto.getIconActive() != null && !dto.getIconActive().startsWith("http")) {
+                dto.setIconActive(fileBaseUrl + "/badges/" + dto.getIconActive());
+            }
+            if (dto.getIconInactive() != null && !dto.getIconInactive().startsWith("http")) {
+                dto.setIconInactive(fileBaseUrl + "/badges/" + dto.getIconInactive());
+            }
+            
+            // 判断是否已获得
+            if (userBadgeMap.containsKey(badge.getId())) {
+                dto.setObtained(true);
+                dto.setObtainTime(userBadgeMap.get(badge.getId()).getObtainTime());
+            } else {
+                dto.setObtained(false);
+            }
+            
+            result.add(dto);
+        }
+        
+        return result;
+    }
+
+    @Override
+    public List<BadgeDTO> getUserObtainedBadges(Long userId) {
+        List<BadgeDTO> result = new ArrayList<>();
+        
+        LambdaQueryWrapper<UserBadge> wrapper = new LambdaQueryWrapper<>();
+        wrapper.eq(UserBadge::getUserId, userId);
+        List<UserBadge> userBadges = userBadgeMapper.selectList(wrapper);
+        
+        for (UserBadge userBadge : userBadges) {
+            Badge badge = getById(userBadge.getBadgeId());
+            if (badge != null && badge.getIsActive() == 1) {
+                BadgeDTO dto = new BadgeDTO();
+                BeanUtils.copyProperties(badge, dto);
+                
+                // 补全图片URL
+                if (dto.getIconActive() != null && !dto.getIconActive().startsWith("http")) {
+                    dto.setIconActive(fileBaseUrl + "/badges/" + dto.getIconActive());
+                }
+                if (dto.getIconInactive() != null && !dto.getIconInactive().startsWith("http")) {
+                    dto.setIconInactive(fileBaseUrl + "/badges/" + dto.getIconInactive());
+                }
+                
+                dto.setObtained(true);
+                dto.setObtainTime(userBadge.getObtainTime());
+                result.add(dto);
+            }
+        }
+        
+        return result;
+    }
+
+    @Override
+    public List<Badge> getAllActiveBadges() {
+        LambdaQueryWrapper<Badge> wrapper = new LambdaQueryWrapper<>();
+        wrapper.eq(Badge::getIsActive, 1);
+        wrapper.orderByAsc(Badge::getSort);
+        return list(wrapper);
+    }
+
+    @Override
+    public void checkAndAwardBadges(Long userId) {
+        User user = userMapper.selectById(userId);
+        if (user == null) {
+            return;
+        }
+        
+        List<Badge> allBadges = getAllActiveBadges();
+        List<BadgeDTO> userCurrentBadges = getUserObtainedBadges(userId);
+        List<Long> userBadgeIds = userCurrentBadges.stream()
+                .map(BadgeDTO::getId)
+                .collect(Collectors.toList());
+        
+        for (Badge badge : allBadges) {
+            if (userBadgeIds.contains(badge.getId())) {
+                continue;
+            }
+            
+            boolean shouldAward = false;
+            
+            if ("credit".equals(badge.getConditionType())) {
+                if (user.getCreditScore() != null && user.getCreditScore() >= badge.getConditionValue()) {
+                    shouldAward = true;
+                }
+            }
+            
+            if (shouldAward) {
+                UserBadge userBadge = new UserBadge();
+                userBadge.setUserId(userId);
+                userBadge.setBadgeId(badge.getId());
+                userBadge.setIsNew(1);
+                userBadge.setObtainTime(LocalDateTime.now());
+                userBadge.setCreateTime(LocalDateTime.now());
+                userBadge.setUpdateTime(LocalDateTime.now());
+                userBadgeMapper.insert(userBadge);
+            }
+        }
+    }
+}

@@ -6,9 +6,11 @@ import com.skillon.entity.CreditRecord;
 import com.skillon.entity.UserCredit;
 import com.skillon.mapper.CreditRecordMapper;
 import com.skillon.mapper.UserCreditMapper;
+import com.skillon.service.BadgeService;
 import com.skillon.service.CreditService;
 import org.springframework.stereotype.Service;
 
+import jakarta.annotation.Resource;
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
@@ -17,6 +19,9 @@ import java.util.List;
 public class CreditServiceImpl extends ServiceImpl<UserCreditMapper, UserCredit> implements CreditService {
 
     private final CreditRecordMapper creditRecordMapper;
+    
+    @Resource
+    private BadgeService badgeService;
 
     public CreditServiceImpl(CreditRecordMapper creditRecordMapper) {
         this.creditRecordMapper = creditRecordMapper;
@@ -59,6 +64,9 @@ public class CreditServiceImpl extends ServiceImpl<UserCreditMapper, UserCredit>
         record.setDescription(description);
         record.setCreateTime(LocalDateTime.now());
         creditRecordMapper.insert(record);
+        
+        // 检测并发放徽章
+        badgeService.checkAndAwardBadges(userId);
     }
 
     @Override

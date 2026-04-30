@@ -736,13 +736,21 @@
               v-for="badge in badges" 
               :key="badge.id" 
               class="badge-item"
+              :class="{ 'badge-obtained': badge.obtained }"
             >
               <div class="badge-icon">
                 <img :src="badge.obtained ? badge.iconActive : badge.iconInactive" :alt="badge.name" />
               </div>
               <div class="badge-info">
-                <h4 class="badge-name">{{ badge.name }}</h4>
-                <p class="badge-description">{{ badge.description }}</p>
+            <h4 class="badge-name">{{ badge.name }}</h4>
+            <p class="badge-status">
+            <el-tag :type="badge.obtained ? 'success' : 'info'" size="small">
+              {{ badge.obtained ? '已获得' : '未获得' }}
+            </el-tag>
+            </p>
+                <p v-if="badge.obtained && badge.obtainTime" class="badge-time">
+                  获得时间：{{ new Date(badge.obtainTime).toLocaleDateString() }}
+                </p>
               </div>
             </div>
           </div>
@@ -2857,12 +2865,14 @@ watch(
 
 .badge-item {
   display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: 15px;
-  padding: 20px;
+  gap: 12px;
+  padding: 25px;
   background-color: var(--el-color-white);
   border-radius: var(--el-border-radius-lg);
   box-shadow: 0 2px 12px 0 rgba(0, 0, 0, 0.1);
+  text-align: center;
 }
 
 /* 投诉列表 */
@@ -3005,39 +3015,63 @@ watch(
 }
 
 .badge-item:hover {
-  transform: translateY(-3px);
-  box-shadow: 0 10px 20px rgba(0, 0, 0, 0.1);
+  transform: translateY(-5px);
+  box-shadow: 0 12px 24px rgba(0, 0, 0, 0.15);
+}
+
+/* 已获得徽章的特殊样式 */
+.badge-obtained {
+  background: linear-gradient(135deg, #ffecd2 0%, #fcb69f 100%);
+  border: 2px solid #f59e0b;
 }
 
 .badge-icon {
-  width: 80px;
-  height: 80px;
+  width: 100px;
+  height: 100px;
   border-radius: 50%;
   overflow: hidden;
   flex-shrink: 0;
-  border: 2px solid var(--el-color-primary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: white;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
 }
 
 .badge-icon img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
+  width: 80%;
+  height: 80%;
+  object-fit: contain;
 }
 
 .badge-info {
-  flex: 1;
+  width: 100%;
 }
 
 .badge-name {
-  margin: 0 0 5px 0;
-  font-size: 16px;
-  font-weight: 600;
+  margin: 0 0 8px 0;
+  font-size: 18px;
+  font-weight: 700;
   color: var(--el-text-color-primary);
 }
 
-.badge-description {
+.badge-status {
+  margin: 0 0 8px 0;
+}
+
+.badge-time {
   margin: 0;
-  font-size: 14px;
+  font-size: 13px;
+  color: var(--el-text-color-secondary);
+}
+
+/* 未获得徽章的灰色效果 */
+.badge-item:not(.badge-obtained) .badge-icon {
+  filter: grayscale(100%);
+  opacity: 0.6;
+}
+
+.badge-item:not(.badge-obtained) .badge-name {
   color: var(--el-text-color-secondary);
 }
 

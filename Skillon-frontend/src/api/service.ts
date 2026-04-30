@@ -104,5 +104,10 @@ export const serviceApi = {
   // 审核拒绝服务
   rejectService: async (id: number, reason: string) => {
     return request.put(`/service/audit/${id}/reject`, null, { params: { reason } })
+  },
+  
+  // 获取热门服务TOP N
+  getHotServices: async (params?: { topN?: number }) => {
+    return request.get('/service/hot', { params })
   }
 }

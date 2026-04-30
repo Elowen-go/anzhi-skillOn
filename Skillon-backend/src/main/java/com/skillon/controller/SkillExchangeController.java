@@ -9,6 +9,7 @@ import com.skillon.entity.dto.SkillExchangeDTO;
 import com.skillon.service.SkillExchangeService;
 import com.skillon.service.UserService;
 import com.skillon.service.ViewCountService;
+import com.skillon.utils.RankUtil;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -25,11 +26,13 @@ public class SkillExchangeController {
     private final SkillExchangeService skillExchangeService;
     private final UserService userService;
     private final ViewCountService viewCountService;
+    private final RankUtil rankUtil;
 
-    public SkillExchangeController(SkillExchangeService skillExchangeService, UserService userService, ViewCountService viewCountService) {
+    public SkillExchangeController(SkillExchangeService skillExchangeService, UserService userService, ViewCountService viewCountService, RankUtil rankUtil) {
         this.skillExchangeService = skillExchangeService;
         this.userService = userService;
         this.viewCountService = viewCountService;
+        this.rankUtil = rankUtil;
     }
 
     /**
@@ -418,5 +421,20 @@ public class SkillExchangeController {
         Long id = Long.parseLong(applicationId);
         boolean result = skillExchangeService.rejectApplication(id);
         return Response.success(result);
+    }
+    
+    /**
+     * 获取热门技能交换TOP N
+     * @param topN 前N名，默认10
+     * @return 热门技能交换列表
+     */
+    @GetMapping("/hot")
+    public Response<List<SkillExchange>> getHotSkillExchanges(@RequestParam(required = false, defaultValue = "10") Integer topN) {
+        List<Long> ids = rankUtil.getHotSkillExchangeIds(topN);
+        List<SkillExchange> skillExchanges = ids.stream()
+                .map(id -> skillExchangeService.getById(id))
+                .filter(skill -> skill != null)
+                .collect(Collectors.toList());
+        return Response.success(skillExchanges);
     }
 }

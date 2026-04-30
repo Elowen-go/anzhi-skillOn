@@ -182,5 +182,10 @@ export const skillExchangeApi = {
    */
   adminRejectApplication: async (applicationId: number | string) => {
     return request.put(`/skill-exchange/admin/application/${applicationId}/reject`)
+  },
+  
+  // 获取热门技能交换TOP N
+  getHotSkillExchanges: async (params?: { topN?: number }) => {
+    return request.get('/skill-exchange/hot', { params })
   }
 }

@@ -65,11 +65,11 @@
       </div>
     </el-drawer>
     
-    <!-- 推荐服务 -->
+    <!-- 热门服务 -->
     <section class="service-section">
       <div class="container">
         <div class="section-header">
-          <h2 class="section-title">推荐服务</h2>
+          <h2 class="section-title">热门服务</h2>
           <a href="/user/services" class="view-more">查看更多</a>
         </div>
         <div class="service-grid">
@@ -96,11 +96,11 @@
       </div>
     </section>
     
-    <!-- 技能交换 -->
+    <!-- 热门技能交换 -->
     <section class="skill-section">
       <div class="container">
         <div class="section-header">
-          <h2 class="section-title">技能交换</h2>
+          <h2 class="section-title">热门技能交换</h2>
           <a href="/user/skill-exchanges" class="view-more">查看更多</a>
         </div>
         <div class="skill-grid">
@@ -331,14 +331,13 @@ onMounted(async () => {
       categoryColorMap[cat.id] = defaultColors[index % defaultColors.length]
     })
     
-    // 获取推荐服务
-    const servicesResponse = await serviceApi.getServices({
-      page: 1,
-      size: 4
+    // 获取热门服务
+    const servicesResponse = await serviceApi.getHotServices({
+      topN: 6
     })
     
     // 处理服务数据映射
-    const servicesData = servicesResponse.data?.data || []
+    const servicesData = servicesResponse.data || []
     recommendedServices.value = servicesData.map((service: any) => {
       return {
         id: service.id,
@@ -352,23 +351,13 @@ onMounted(async () => {
       }
     })
     
-    // 获取技能交换
-    const skillsResponse = await skillExchangeApi.getSkillExchanges({
-      page: 1,
-      size: 3
+    // 获取热门技能交换
+    const skillsResponse = await skillExchangeApi.getHotSkillExchanges({
+      topN: 6
     })
     
-    // 处理技能交换数据映射 - 使用和技能交换页面一样的数据结构
-    let skillsData: any[] = []
-    if (Array.isArray(skillsResponse.data)) {
-      skillsData = skillsResponse.data
-    } else if (skillsResponse.data && skillsResponse.data.records) {
-      skillsData = skillsResponse.data.records
-    } else if (skillsResponse.data && skillsResponse.data.data) {
-      skillsData = skillsResponse.data.data
-    } else if (skillsResponse.records) {
-      skillsData = skillsResponse.records
-    }
+    // 处理技能交换数据映射
+    let skillsData: any[] = skillsResponse.data || []
     
     skillExchanges.value = skillsData.map((skill: any, index: number) => {
       return {

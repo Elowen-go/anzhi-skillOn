@@ -1,6 +1,7 @@
 package com.skillon.service.impl;
 
 import com.skillon.service.ViewCountService;
+import com.skillon.utils.RankUtil;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.stereotype.Service;
@@ -16,12 +17,15 @@ public class ViewCountServiceImpl implements ViewCountService {
     @Autowired
     private RedisTemplate<String, Object> redisTemplate;
     
+    @Autowired
+    private RankUtil rankUtil;
+    
     @Override
     public void incrementServiceViewCount(Long serviceId) {
         String key = SERVICE_VIEW_KEY_PREFIX + serviceId;
         redisTemplate.opsForValue().increment(key);
-        // 设置过期时间24小时，防止长时间不访问的数据占用内存
         redisTemplate.expire(key, 24, TimeUnit.HOURS);
+        rankUtil.incrementServiceView(serviceId);
     }
     
     @Override
@@ -29,6 +33,7 @@ public class ViewCountServiceImpl implements ViewCountService {
         String key = SKILL_EXCHANGE_VIEW_KEY_PREFIX + skillExchangeId;
         redisTemplate.opsForValue().increment(key);
         redisTemplate.expire(key, 24, TimeUnit.HOURS);
+        rankUtil.incrementSkillExchangeView(skillExchangeId);
     }
     
     @Override

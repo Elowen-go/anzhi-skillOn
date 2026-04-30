@@ -6,6 +6,7 @@ import com.skillon.entity.ServiceEntity;
 import com.skillon.entity.dto.ServiceDTO;
 import com.skillon.service.MerchantService;
 import com.skillon.service.ServiceService;
+import com.skillon.utils.RankUtil;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.bind.annotation.RequestMethod;
 
@@ -25,10 +26,12 @@ public class ServiceController {
 
     private final ServiceService serviceService;
     private final MerchantService merchantService;
+    private final RankUtil rankUtil;
 
-    public ServiceController(ServiceService serviceService, MerchantService merchantService) {
+    public ServiceController(ServiceService serviceService, MerchantService merchantService, RankUtil rankUtil) {
         this.serviceService = serviceService;
         this.merchantService = merchantService;
+        this.rankUtil = rankUtil;
     }
 
 
@@ -278,5 +281,20 @@ public class ServiceController {
     public Response<Boolean> rejectService(@PathVariable Long id, @RequestParam(required = false) String reason) {
         boolean result = serviceService.updateServiceStatus(id, 2);
         return Response.success(result);
+    }
+    
+    /**
+     * 获取热门服务TOP N
+     * @param topN 前N名，默认10
+     * @return 热门服务列表
+     */
+    @GetMapping("/hot")
+    public Response<List<ServiceEntity>> getHotServices(@RequestParam(required = false, defaultValue = "10") Integer topN) {
+        List<Long> ids = rankUtil.getHotServiceIds(topN);
+        List<ServiceEntity> services = ids.stream()
+                .map(id -> serviceService.getServiceById(id))
+                .filter(service -> service != null && service.getStatus() == 1) // 只返回审核通过的服务
+                .collect(Collectors.toList());
+        return Response.success(services);
     }
 }

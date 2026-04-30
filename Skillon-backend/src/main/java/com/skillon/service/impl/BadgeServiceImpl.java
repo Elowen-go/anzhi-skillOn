@@ -155,8 +155,26 @@ public class BadgeServiceImpl extends ServiceImpl<BadgeMapper, Badge> implements
     }
 
     @Override
-    public List<Badge> getAllBadges() {
-        return this.list();
+    public List<BadgeDTO> getAllBadgesForAdmin() {
+        List<Badge> allBadges = this.list();
+        List<BadgeDTO> result = new ArrayList<>();
+        
+        for (Badge badge : allBadges) {
+            BadgeDTO dto = new BadgeDTO();
+            BeanUtils.copyProperties(badge, dto);
+            
+            // 补全图片URL
+            if (dto.getIconActive() != null && !dto.getIconActive().startsWith("http")) {
+                dto.setIconActive(fileBaseUrl + "/badges/" + dto.getIconActive());
+            }
+            if (dto.getIconInactive() != null && !dto.getIconInactive().startsWith("http")) {
+                dto.setIconInactive(fileBaseUrl + "/badges/" + dto.getIconInactive());
+            }
+            
+            result.add(dto);
+        }
+        
+        return result;
     }
 
     @Override

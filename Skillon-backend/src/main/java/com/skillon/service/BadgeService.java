@@ -32,7 +32,7 @@ public interface BadgeService extends IService<Badge> {
     /**
      * 管理端：获取所有徽章
      */
-    List<Badge> getAllBadges();
+    List<BadgeDTO> getAllBadgesForAdmin();
     
     /**
      * 管理端：创建徽章

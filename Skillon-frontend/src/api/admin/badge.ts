@@ -1,5 +1,17 @@
 
-import request from '@/utils/request'
+import request from '../request'
+
+interface BadgeForm {
+  id?: number | null
+  name: string
+  description: string
+  iconActive: string
+  iconInactive: string
+  conditionType: string
+  conditionValue: number
+  sort: number
+  isActive: number
+}
 
 /**
  * 获取所有徽章
@@ -14,7 +26,7 @@ export function getAllBadges() {
 /**
  * 创建徽章
  */
-export function createBadge(data) {
+export function createBadge(data: BadgeForm) {
   return request({
     url: '/api/badge/admin/create',
     method: 'post',
@@ -25,7 +37,7 @@ export function createBadge(data) {
 /**
  * 更新徽章
  */
-export function updateBadge(data) {
+export function updateBadge(data: BadgeForm) {
   return request({
     url: '/api/badge/admin/update',
     method: 'put',
@@ -36,7 +48,7 @@ export function updateBadge(data) {
 /**
  * 删除徽章
  */
-export function deleteBadge(badgeId) {
+export function deleteBadge(badgeId: number) {
   return request({
     url: `/api/badge/admin/delete/${badgeId}`,
     method: 'delete'
@@ -46,7 +58,7 @@ export function deleteBadge(badgeId) {
 /**
  * 手动给用户发放徽章
  */
-export function awardBadgeToUser(userId, badgeId) {
+export function awardBadgeToUser(userId: number, badgeId: number) {
   return request({
     url: '/api/badge/admin/award',
     method: 'post',

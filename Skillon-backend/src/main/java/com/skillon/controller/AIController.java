@@ -13,6 +13,11 @@ public class AIController {
     @Autowired
     private AIGeneratorService aiGeneratorService;
 
+    /**
+     * 生成AI描述
+     * @param request 包含「我能提供」和「我想学习」的内容的请求
+     * @return 包含生成的描述的响应
+     */
     @PostMapping("/generate-description")
     public Response<GenerateDescriptionResponse> generateDescription(
             @RequestBody GenerateDescriptionRequest request) {
@@ -28,6 +33,11 @@ public class AIController {
         return Response.success(response);
     }
 
+    /**
+     * 创建或获取AI聊天会话
+     * @param request 包含会话ID和用户ID的请求
+     * @return 包含会话信息的VO
+     */
     @PostMapping("/chat/session")
     public Response<AIChatSessionVO> createOrGetSession(
             @RequestBody AIChatSessionRequest request) {
@@ -36,6 +46,11 @@ public class AIController {
         return Response.success(session);
     }
 
+    /**
+     * 发送AI聊天消息
+     * @param request 包含会话ID、用户ID和消息内容的请求
+     * @return 包含会话信息的VO
+     */
     @PostMapping("/chat/send")
     public Response<AIChatSessionVO> sendMessage(
             @RequestBody AIChatSendRequest request) {

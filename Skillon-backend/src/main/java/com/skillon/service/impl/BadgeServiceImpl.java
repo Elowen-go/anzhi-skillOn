@@ -28,12 +28,17 @@ public class BadgeServiceImpl extends ServiceImpl<BadgeMapper, Badge> implements
     @Value("${file.upload.url}")
     private String fileBaseUrl;
 
-    @Resource
+    @Resource // 注入用户徽章Mapper
     private UserBadgeMapper userBadgeMapper;
     
-    @Resource
+    @Resource // 注入用户Mapper
     private UserMapper userMapper;
 
+    /**
+     * 获取用户徽章墙（包含已获得和未获得的徽章）
+     * @param userId 用户ID
+     * @return 用户徽章墙DTO列表
+     */
     @Override
     public List<BadgeDTO> getUserBadgeWall(Long userId) {
         // 1. 获取所有启用的徽章
@@ -76,6 +81,11 @@ public class BadgeServiceImpl extends ServiceImpl<BadgeMapper, Badge> implements
         return result;
     }
 
+    /**
+     * 获取用户已获得的徽章（管理员用）
+     * @param userId 用户ID
+     * @return 用户已获得的徽章DTO列表
+     */
     @Override
     public List<BadgeDTO> getUserObtainedBadges(Long userId) {
         List<BadgeDTO> result = new ArrayList<>();
@@ -107,6 +117,10 @@ public class BadgeServiceImpl extends ServiceImpl<BadgeMapper, Badge> implements
         return result;
     }
 
+    /**
+     * 获取所有启用的徽章
+     * @return 所有启用的徽章列表
+     */
     @Override
     public List<Badge> getAllActiveBadges() {
         LambdaQueryWrapper<Badge> wrapper = new LambdaQueryWrapper<>();
@@ -115,6 +129,10 @@ public class BadgeServiceImpl extends ServiceImpl<BadgeMapper, Badge> implements
         return list(wrapper);
     }
 
+    /**
+     * 检查并奖励徽章
+     * @param userId 用户ID
+     */
     @Override
     public void checkAndAwardBadges(Long userId) {
         User user = userMapper.selectById(userId);
@@ -154,6 +172,10 @@ public class BadgeServiceImpl extends ServiceImpl<BadgeMapper, Badge> implements
         }
     }
 
+    /**
+     * 获取所有徽章（管理员用）
+     * @return 所有徽章DTO列表
+     */
     @Override
     public List<BadgeDTO> getAllBadgesForAdmin() {
         List<Badge> allBadges = this.list();
@@ -177,6 +199,11 @@ public class BadgeServiceImpl extends ServiceImpl<BadgeMapper, Badge> implements
         return result;
     }
 
+    /**
+     * 创建徽章
+     * @param badge 徽章对象
+     * @return 是否创建成功
+     */
     @Override
     public boolean createBadge(Badge badge) {
         badge.setCreateTime(LocalDateTime.now());

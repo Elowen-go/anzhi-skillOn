@@ -20,6 +20,10 @@ public class ViewCountServiceImpl implements ViewCountService {
     @Autowired
     private RankUtil rankUtil;
     
+    /**
+     * 增加服务的浏览次数
+     * @param serviceId 服务ID
+     */
     @Override
     public void incrementServiceViewCount(Long serviceId) {
         String key = SERVICE_VIEW_KEY_PREFIX + serviceId;
@@ -28,6 +32,10 @@ public class ViewCountServiceImpl implements ViewCountService {
         rankUtil.incrementServiceView(serviceId);
     }
     
+    /**
+     * 增加技能交换的浏览次数
+     * @param skillExchangeId 技能交换ID
+     */
     @Override
     public void incrementSkillExchangeViewCount(Long skillExchangeId) {
         String key = SKILL_EXCHANGE_VIEW_KEY_PREFIX + skillExchangeId;
@@ -36,6 +44,11 @@ public class ViewCountServiceImpl implements ViewCountService {
         rankUtil.incrementSkillExchangeView(skillExchangeId);
     }
     
+    /**
+     * 获取服务的浏览次数
+     * @param serviceId 服务ID
+     * @return 服务的浏览次数
+     */
     @Override
     public Long getServiceViewCount(Long serviceId) {
         String key = SERVICE_VIEW_KEY_PREFIX + serviceId;
@@ -43,6 +56,11 @@ public class ViewCountServiceImpl implements ViewCountService {
         return count != null ? Long.parseLong(count.toString()) : 0L;
     }
     
+    /**
+     * 获取技能交换的浏览次数
+     * @param skillExchangeId 技能交换ID
+     * @return 技能交换的浏览次数
+     */
     @Override
     public Long getSkillExchangeViewCount(Long skillExchangeId) {
         String key = SKILL_EXCHANGE_VIEW_KEY_PREFIX + skillExchangeId;
@@ -50,6 +68,10 @@ public class ViewCountServiceImpl implements ViewCountService {
         return count != null ? Long.parseLong(count.toString()) : 0L;
     }
     
+    /**
+     * 清除服务的浏览次数
+     * @param serviceId 服务ID
+     */
     @Override
     public void clearServiceViewCount(Long serviceId) {
         String key = SERVICE_VIEW_KEY_PREFIX + serviceId;

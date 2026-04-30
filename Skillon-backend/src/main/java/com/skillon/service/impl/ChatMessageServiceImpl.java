@@ -19,6 +19,11 @@ public class ChatMessageServiceImpl extends ServiceImpl<ChatMessageMapper, ChatM
     @Autowired
     private ChatConversationMapper conversationMapper;
 
+    /**
+     * 根据会话ID获取所有聊天消息
+     * @param conversationId 会话ID
+     * @return 聊天消息列表
+     */
     @Override
     public List<ChatMessage> getByConversationId(Long conversationId) {
         return list(new LambdaQueryWrapper<ChatMessage>()
@@ -26,6 +31,11 @@ public class ChatMessageServiceImpl extends ServiceImpl<ChatMessageMapper, ChatM
                 .orderByAsc(ChatMessage::getCreateTime));
     }
 
+    /**
+     * 发送聊天消息
+     * @param message 聊天消息实体
+     * @return 是否发送成功
+     */
     @Override
     public boolean sendMessage(ChatMessage message) {
         message.setStatus(0);
@@ -45,6 +55,11 @@ public class ChatMessageServiceImpl extends ServiceImpl<ChatMessageMapper, ChatM
         return result;
     }
 
+    /**
+     * 标记聊天消息为已读
+     * @param messageId 消息ID
+     * @return 是否标记成功
+     */
     @Override
     public boolean markAsRead(Long messageId) {
         ChatMessage message = new ChatMessage();
@@ -54,6 +69,12 @@ public class ChatMessageServiceImpl extends ServiceImpl<ChatMessageMapper, ChatM
         return updateById(message);
     }
 
+    /**
+     * 获取未读聊天消息数量
+     * @param conversationId 会话ID
+     * @param userId 用户ID
+     * @return 未读消息数量
+     */
     @Override
     public long getUnreadCount(Long conversationId, Long userId) {
         return count(new LambdaQueryWrapper<ChatMessage>()
@@ -62,6 +83,11 @@ public class ChatMessageServiceImpl extends ServiceImpl<ChatMessageMapper, ChatM
                 .eq(ChatMessage::getStatus, 0));
     }
 
+    /**
+     * 获取用户未读聊天消息数量
+     * @param userId 用户ID
+     * @return 未读消息数量
+     */
     @Override
     public long getTotalUnreadCount(Long userId) {
         return count(new LambdaQueryWrapper<ChatMessage>()

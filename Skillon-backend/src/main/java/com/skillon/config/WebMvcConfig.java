@@ -15,6 +15,9 @@ public class WebMvcConfig implements WebMvcConfigurer {
     @Autowired
     private RateLimitInterceptor rateLimitInterceptor;
 
+    /**
+     * 配置拦截器，添加限流拦截器
+     */
     @Override
     public void addInterceptors(InterceptorRegistry registry) {
         // 添加限流拦截器

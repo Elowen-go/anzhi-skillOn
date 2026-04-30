@@ -20,7 +20,10 @@ public class PromotionServiceImpl extends ServiceImpl<PromotionMapper, Promotion
     public PromotionServiceImpl(PromotionServiceMapper promotionServiceMapper) {
         this.promotionServiceMapper = promotionServiceMapper;
     }
-
+    
+    /**
+     * 更新过期的促销状态
+     */
     public void updateExpiredPromotions() {
         LocalDateTime now = LocalDateTime.now();
         QueryWrapper<Promotion> queryWrapper = new QueryWrapper<>();
@@ -42,7 +45,14 @@ public class PromotionServiceImpl extends ServiceImpl<PromotionMapper, Promotion
             }
         }
     }
-
+    
+    /**
+     * 计算促销状态
+     * @param startTime 开始时间
+     * @param endTime 结束时间
+     * @param now 当前时间
+     * @return 促销状态（1-未开始，2-进行中，3-已结束）
+     */
     public Integer calculateStatus(LocalDateTime startTime, LocalDateTime endTime, LocalDateTime now) {
         if (now.isBefore(startTime)) {
             return 1; // 未开始
@@ -52,7 +62,12 @@ public class PromotionServiceImpl extends ServiceImpl<PromotionMapper, Promotion
             return 2; // 进行中
         }
     }
-
+    
+    /**
+     * 根据商户ID获取促销列表
+     * @param merchantId 商户ID
+     * @return 促销列表
+     */
     @Override
     public List<Promotion> getPromotionsByMerchantId(Long merchantId) {
         updateExpiredPromotions();
@@ -61,7 +76,13 @@ public class PromotionServiceImpl extends ServiceImpl<PromotionMapper, Promotion
         queryWrapper.orderByDesc("create_time");
         return baseMapper.selectList(queryWrapper);
     }
-
+    
+    /**
+     * 创建促销
+     * @param promotion 促销实体
+     * @param serviceIds 关联的服务ID列表
+     * @return 创建的促销实体
+     */
     @Override
     public Promotion createPromotion(Promotion promotion, List<Long> serviceIds) {
         promotion.setCreateTime(LocalDateTime.now());
@@ -91,7 +112,13 @@ public class PromotionServiceImpl extends ServiceImpl<PromotionMapper, Promotion
         
         return promotion;
     }
-
+    
+    /**
+     * 更新促销状态
+     * @param promotionId 促销ID
+     * @param status 新促销状态（1-未开始，2-进行中，3-已结束）
+     * @return 是否更新成功
+     */
     @Override
     public boolean updatePromotionStatus(Long promotionId, Integer status) {
         Promotion promotion = new Promotion();
@@ -100,7 +127,12 @@ public class PromotionServiceImpl extends ServiceImpl<PromotionMapper, Promotion
         promotion.setUpdateTime(LocalDateTime.now());
         return updateById(promotion);
     }
-
+    
+    /**
+     * 根据促销ID获取关联的服务ID列表
+     * @param promotionId 促销ID
+     * @return 关联的服务ID列表
+     */
     @Override
     public List<Long> getServiceIdsByPromotionId(Long promotionId) {
         QueryWrapper<com.skillon.entity.PromotionService> queryWrapper = new QueryWrapper<>();

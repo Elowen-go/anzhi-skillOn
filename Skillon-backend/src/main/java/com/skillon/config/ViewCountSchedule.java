@@ -58,6 +58,9 @@ public class ViewCountSchedule {
         }
     }
 
+    /**
+     * 刷新服务浏览次数
+     */
     private void flushServiceViewCounts() {
         Set<String> keys = redisTemplate.keys(SERVICE_VIEW_KEY_PREFIX + "*");
         if (keys != null && !keys.isEmpty()) {
@@ -75,7 +78,9 @@ public class ViewCountSchedule {
             }
         }
     }
-
+    /**
+     * 刷新技能交换浏览次数
+     */
     private void flushSkillExchangeViewCounts() {
         Set<String> keys = redisTemplate.keys(SKILL_EXCHANGE_VIEW_KEY_PREFIX + "*");
         if (keys != null && !keys.isEmpty()) {

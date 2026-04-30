@@ -25,27 +25,47 @@ public class RefundServiceImpl extends ServiceImpl<RefundMapper, Refund> impleme
         this.orderService = orderService;
         this.financeService = financeService;
     }
-
+    
+    /**
+     * 根据订单ID获取退款信息
+     * @param orderId 订单ID
+     * @return 退款实体或null
+     */
     @Override
     public Refund getByOrderId(Long orderId) {
         return getOne(new LambdaQueryWrapper<Refund>()
                 .eq(Refund::getOrderId, orderId));
     }
-
+    
+    /**
+     * 根据用户ID获取退款列表
+     * @param userId 用户ID
+     * @return 退款列表
+     */
     @Override
     public List<Refund> getByUserId(Long userId) {
         return list(new LambdaQueryWrapper<Refund>()
                 .eq(Refund::getUserId, userId)
                 .orderByDesc(Refund::getCreateTime));
     }
-
+    
+    /**
+     * 根据退款状态获取退款列表
+     * @param status 退款状态（0-待处理，1-已处理，2-已拒绝）
+     * @return 退款列表
+     */
     @Override
     public List<Refund> getByStatus(Integer status) {
         return list(new LambdaQueryWrapper<Refund>()
                 .eq(Refund::getStatus, status)
                 .orderByDesc(Refund::getCreateTime));
     }
-
+    
+    /**
+     * 申请退款
+     * @param refund 退款实体
+     * @return 是否申请成功
+     */
     @Override
     @Transactional
     public boolean applyForRefund(Refund refund) {
@@ -66,6 +86,13 @@ public class RefundServiceImpl extends ServiceImpl<RefundMapper, Refund> impleme
         return saved;
     }
 
+    /**
+     * 处理退款
+     * @param id 退款ID
+     * @param status 退款状态（1-已处理，2-已拒绝）
+     * @param processingNotes 处理备注
+     * @return 是否处理成功
+     */
     @Override
     @Transactional
     public boolean processRefund(Long id, Integer status, String processingNotes) {

@@ -13,6 +13,12 @@ import java.util.List;
 @Service
 public class ChatConversationServiceImpl extends ServiceImpl<ChatConversationMapper, ChatConversation> implements ChatConversationService {
 
+    /**
+     * 根据用户ID获取聊天会话
+     * @param userId1 用户ID1
+     * @param userId2 用户ID2
+     * @return 聊天会话实体
+     */
     @Override
     public ChatConversation getByUserIds(Long userId1, Long userId2) {
         return getOne(new LambdaQueryWrapper<ChatConversation>()
@@ -24,6 +30,11 @@ public class ChatConversationServiceImpl extends ServiceImpl<ChatConversationMap
                         .eq(ChatConversation::getUserId2, userId1)));
     }
 
+    /**
+     * 根据用户ID获取所有聊天会话
+     * @param userId 用户ID
+     * @return 聊天会话列表
+     */
     @Override
     public List<ChatConversation> getByUserId(Long userId) {
         return list(new LambdaQueryWrapper<ChatConversation>()
@@ -34,6 +45,12 @@ public class ChatConversationServiceImpl extends ServiceImpl<ChatConversationMap
                 .orderByDesc(ChatConversation::getUpdateTime));
     }
 
+    /**
+     * 创建聊天会话
+     * @param userId1 用户ID1
+     * @param userId2 用户ID2
+     * @return 创建的聊天会话实体
+     */
     @Override
     public ChatConversation createConversation(Long userId1, Long userId2) {
         ChatConversation existing = getByUserIds(userId1, userId2);

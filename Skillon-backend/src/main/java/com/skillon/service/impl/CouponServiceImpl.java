@@ -12,7 +12,10 @@ import java.util.List;
 
 @Service
 public class CouponServiceImpl extends ServiceImpl<CouponMapper, Coupon> implements CouponService {
-
+    
+    /**
+     * 更新过期优惠券状态
+     */
     public void updateExpiredCoupons() {
         LocalDateTime now = LocalDateTime.now();
         QueryWrapper<Coupon> queryWrapper = new QueryWrapper<>();
@@ -35,6 +38,13 @@ public class CouponServiceImpl extends ServiceImpl<CouponMapper, Coupon> impleme
         }
     }
 
+    /**
+     * 计算优惠券状态
+     * @param startTime 优惠券开始时间
+     * @param endTime 优惠券结束时间
+     * @param now 当前时间
+     * @return 优惠券状态：1-未开始，2-进行中，3-已结束
+     */
     public Integer calculateStatus(LocalDateTime startTime, LocalDateTime endTime, LocalDateTime now) {
         if (now.isBefore(startTime)) {
             return 1; // 未开始
@@ -45,6 +55,11 @@ public class CouponServiceImpl extends ServiceImpl<CouponMapper, Coupon> impleme
         }
     }
 
+    /**
+     * 根据商户ID获取所有优惠券
+     * @param merchantId 商户ID
+     * @return 优惠券列表
+     */
     @Override
     public List<Coupon> getCouponsByMerchantId(Long merchantId) {
         updateExpiredCoupons();
@@ -54,6 +69,11 @@ public class CouponServiceImpl extends ServiceImpl<CouponMapper, Coupon> impleme
         return baseMapper.selectList(queryWrapper);
     }
 
+    /**
+     * 创建优惠券
+     * @param coupon 优惠券信息
+     * @return 创建的优惠券
+     */
     @Override
     public Coupon createCoupon(Coupon coupon) {
         coupon.setUsedQuantity(0);
@@ -74,6 +94,12 @@ public class CouponServiceImpl extends ServiceImpl<CouponMapper, Coupon> impleme
         return coupon;
     }
 
+    /**
+     * 更新优惠券状态
+     * @param couponId 优惠券ID
+     * @param status 新状态
+     * @return 是否更新成功
+     */
     @Override
     public boolean updateCouponStatus(Long couponId, Integer status) {
         Coupon coupon = new Coupon();
@@ -83,6 +109,11 @@ public class CouponServiceImpl extends ServiceImpl<CouponMapper, Coupon> impleme
         return updateById(coupon);
     }
 
+    /**
+     * 根据优惠券代码获取优惠券
+     * @param code 优惠券代码
+     * @return 优惠券实体或null
+     */
     @Override
     public Coupon getCouponByCode(String code) {
         QueryWrapper<Coupon> queryWrapper = new QueryWrapper<>();

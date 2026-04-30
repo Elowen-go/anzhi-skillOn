@@ -26,21 +26,38 @@ public class SystemConfigController {
         this.operationLogService = operationLogService;
     }
 
+    /**
+     * 获取基础配置
+     * @return 包含基础配置的映射
+     */
     @GetMapping("/basic")
     public Response<Map<String, String>> getBasicConfig() {
         return Response.success(systemConfigService.getBasicConfig());
     }
 
+    /**
+     * 获取邮件配置
+     * @return 包含邮件配置的映射
+     */
     @GetMapping("/email")
     public Response<Map<String, String>> getEmailConfig() {
         return Response.success(systemConfigService.getEmailConfig());
     }
 
+    /**
+     * 获取支付配置
+     * @return 包含支付配置的映射
+     */
     @GetMapping("/payment")
     public Response<Map<String, String>> getPaymentConfig() {
         return Response.success(systemConfigService.getPaymentConfig());
     }
 
+    /**
+     * 更新基础配置
+     * @param config 包含基础配置的映射
+     * @return 无内容响应
+     */
     @PostMapping("/basic")
     public Response<Void> updateBasicConfig(@RequestBody Map<String, String> config, HttpServletRequest request) {
         systemConfigService.updateBasicConfig(config);
@@ -48,6 +65,11 @@ public class SystemConfigController {
         return Response.success();
     }
 
+    /**
+     * 更新邮件配置
+     * @param config 包含邮件配置的映射
+     * @return 无内容响应
+     */
     @PostMapping("/email")
     public Response<Void> updateEmailConfig(@RequestBody Map<String, String> config, HttpServletRequest request) {
         systemConfigService.updateEmailConfig(config);
@@ -55,6 +77,11 @@ public class SystemConfigController {
         return Response.success();
     }
 
+    /**
+     * 更新支付配置
+     * @param config 包含支付配置的映射
+     * @return 无内容响应
+     */
     @PostMapping("/payment")
     public Response<Void> updatePaymentConfig(@RequestBody Map<String, String> config, HttpServletRequest request) {
         systemConfigService.updatePaymentConfig(config);
@@ -62,6 +89,12 @@ public class SystemConfigController {
         return Response.success();
     }
 
+    /**
+     * 获取操作日志
+     * @param page 页码（默认1）
+     * @param size 每页数量（默认10）
+     * @return 包含操作日志的分页结果
+     */
     @GetMapping("/logs")
     public Response<Page<OperationLog>> getLogs(@RequestParam(defaultValue = "1") int page, @RequestParam(defaultValue = "10") int size) {
         Page<OperationLog> pageResult = new Page<>(page, size);
@@ -70,6 +103,10 @@ public class SystemConfigController {
         return Response.success(result);
     }
 
+    /**
+     * 获取系统信息
+     * @return 包含系统信息的映射
+     */
     @GetMapping("/info")
     public Response<Map<String, Object>> getSystemInfo() {
         Map<String, Object> info = new HashMap<>();
@@ -83,6 +120,12 @@ public class SystemConfigController {
         return Response.success(info);
     }
 
+    /**
+     * 记录操作日志
+     * @param request HTTP请求对象
+     * @param operation 操作描述
+     * @param status 操作状态（成功或失败）
+     */
     private void logOperation(HttpServletRequest request, String operation, Integer status) {
         Object principal = SecurityContextHolder.getContext().getAuthentication().getPrincipal();
         if (principal instanceof User) {

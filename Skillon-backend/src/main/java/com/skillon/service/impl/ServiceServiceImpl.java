@@ -24,6 +24,11 @@ public class ServiceServiceImpl extends ServiceImpl<ServiceMapper, ServiceEntity
     @Autowired
     private ViewCountService viewCountService;
 
+    /**
+     * 创建服务
+     * @param service 服务实体
+     * @return 创建的服务实体
+     */
     @Override
     public ServiceEntity createService(ServiceEntity service) {
         service.setStatus(0); // 待审核
@@ -37,24 +42,46 @@ public class ServiceServiceImpl extends ServiceImpl<ServiceMapper, ServiceEntity
         save(service);
         return service;
     }
-
+    
+    /**
+     * 根据商户ID获取审核通过的服务列表
+     * @param merchantId 商户ID
+     * @return 审核通过的服务列表
+     */
     @Override
     public List<ServiceEntity> getServicesByMerchantId(Long merchantId) {
         return list(new LambdaQueryWrapper<ServiceEntity>()
                 .eq(ServiceEntity::getMerchantId, merchantId)
                 .eq(ServiceEntity::getStatus, 1)); // 只查询审核通过的
     }
-
+    
+    /**
+     * 根据商户ID获取所有服务列表
+     * @param merchantId 商户ID
+     * @return 所有服务列表
+     */
     @Override
     public List<ServiceEntity> getAllServicesByMerchantId(Long merchantId) {
         return list(new LambdaQueryWrapper<ServiceEntity>().eq(ServiceEntity::getMerchantId, merchantId)); // 查询所有状态的服务
     }
-
+    
+    /**
+     * 获取所有服务列表
+     * @return 所有服务列表
+     */
     @Override
     public List<ServiceEntity> getAllServices() {
         return list(); // 查询所有服务，包括各种状态
     }
-
+    
+    /**
+     * 搜索服务
+     * @param keyword 搜索关键词（标题或描述）
+     * @param categoryId 分类ID（可选）
+     * @param minPrice 最低价格（可选）
+     * @param maxPrice 最高价格（可选）
+     * @return 符合条件的服务列表
+     */
     @Override
     public List<ServiceEntity> searchServices(String keyword, Long categoryId, BigDecimal minPrice, BigDecimal maxPrice) {
         LambdaQueryWrapper<ServiceEntity> queryWrapper = new LambdaQueryWrapper<ServiceEntity>();
@@ -74,7 +101,12 @@ public class ServiceServiceImpl extends ServiceImpl<ServiceMapper, ServiceEntity
         queryWrapper.eq(ServiceEntity::getStatus, 1); // 只查询审核通过的
         return list(queryWrapper);
     }
-
+    
+    /**
+     * 根据服务ID获取服务详情
+     * @param id 服务ID
+     * @return 服务实体或null
+     */
     @Override
     public ServiceEntity getServiceById(Long id) {
         ServiceEntity service = getById(id);
@@ -87,7 +119,13 @@ public class ServiceServiceImpl extends ServiceImpl<ServiceMapper, ServiceEntity
         }
         return service;
     }
-
+    
+    /**
+     * 更新服务状态
+     * @param serviceId 服务ID
+     * @param status 新状态（0：待审核，1：审核通过，2：审核拒绝）
+     * @return 是否更新成功
+     */
     @Override
     public boolean updateServiceStatus(Long serviceId, Integer status) {
         ServiceEntity service = getById(serviceId);
@@ -98,7 +136,13 @@ public class ServiceServiceImpl extends ServiceImpl<ServiceMapper, ServiceEntity
         service.setUpdateTime(LocalDateTime.now());
         return updateById(service);
     }
-
+    
+    /**
+     * 更新服务库存
+     * @param serviceId 服务ID
+     * @param stock 新库存值
+     * @return 是否更新成功
+     */
     @Override
     public boolean updateServiceStock(Long serviceId, Integer stock) {
         ServiceEntity service = getById(serviceId);
@@ -109,21 +153,37 @@ public class ServiceServiceImpl extends ServiceImpl<ServiceMapper, ServiceEntity
         service.setUpdateTime(LocalDateTime.now());
         return updateById(service);
     }
-
+    
+    /**
+     * 更新服务信息
+     * @param service 服务实体
+     * @return 更新后的服务实体
+     */
     @Override
     public ServiceEntity updateService(ServiceEntity service) {
         service.setUpdateTime(LocalDateTime.now());
         updateById(service);
         return service;
     }
-
+    
+    /**
+     * 删除服务
+     * @param serviceId 服务ID
+     * @return 是否删除成功
+     */
     @Override
     public boolean deleteService(Long serviceId) {
         // 删除时同时清除浏览次数缓存
         viewCountService.clearServiceViewCount(serviceId);
         return removeById(serviceId);
     }
-
+    
+    /**
+     * 批量更新服务状态
+     * @param serviceIds 服务ID列表
+     * @param status 新状态（0：待审核，1：审核通过，2：审核拒绝）
+     * @return 是否更新成功
+     */
     @Override
     public boolean batchUpdateStatus(List<Long> serviceIds, Integer status) {
         return updateBatchById(serviceIds.stream().map(id -> {
@@ -134,7 +194,12 @@ public class ServiceServiceImpl extends ServiceImpl<ServiceMapper, ServiceEntity
             return service;
         }).collect(java.util.stream.Collectors.toList()));
     }
-
+    
+    /**
+     * 批量删除服务
+     * @param serviceIds 服务ID列表
+     * @return 是否删除成功
+     */
     @Override
     public boolean batchDelete(List<Long> serviceIds) {
         // 批量删除时同时清除缓存
@@ -144,6 +209,11 @@ public class ServiceServiceImpl extends ServiceImpl<ServiceMapper, ServiceEntity
         return removeByIds(serviceIds);
     }
     
+    /**
+     * 根据用户ID获取用户所有服务
+     * @param userId 用户ID
+     * @return 服务实体列表
+     */
     @Override
     public List<ServiceEntity> getServicesByUserId(Long userId) {
         // 先通过userId查询商家信息

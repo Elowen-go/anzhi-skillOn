@@ -13,12 +13,23 @@ import java.util.List;
 @Service
 public class CollectionServiceImpl extends ServiceImpl<CollectionMapper, UserCollection> implements CollectionService {
 
+    /**
+     * 根据用户ID获取所有收藏的服务
+     * @param userId 用户ID
+     * @return 收藏的服务列表
+     */
     @Override
     public List<UserCollection> getByUserId(Long userId) {
         return list(new LambdaQueryWrapper<UserCollection>()
                 .eq(UserCollection::getUserId, userId));
     }
 
+    /**
+     * 检查用户是否收藏了指定服务
+     * @param userId 用户ID
+     * @param serviceId 服务ID
+     * @return 是否收藏
+     */
     @Override
     public boolean isCollected(Long userId, Long serviceId) {
         return count(new LambdaQueryWrapper<UserCollection>()
@@ -26,6 +37,12 @@ public class CollectionServiceImpl extends ServiceImpl<CollectionMapper, UserCol
                 .eq(UserCollection::getServiceId, serviceId)) > 0;
     }
 
+    /**
+     * 添加用户收藏的服务
+     * @param userId 用户ID
+     * @param serviceId 服务ID
+     * @return 是否添加成功
+     */
     @Override
     public boolean addCollection(Long userId, Long serviceId) {
         if (isCollected(userId, serviceId)) {
@@ -39,6 +56,12 @@ public class CollectionServiceImpl extends ServiceImpl<CollectionMapper, UserCol
         return save(collection);
     }
 
+    /**
+     * 删除用户收藏的服务
+     * @param userId 用户ID
+     * @param serviceId 服务ID
+     * @return 是否删除成功
+     */
     @Override
     public boolean removeCollection(Long userId, Long serviceId) {
         // 使用物理删除，直接删除数据库记录

@@ -9,6 +9,11 @@ import org.springframework.scheduling.annotation.EnableScheduling;
 @MapperScan("com.skillon.mapper")
 @EnableScheduling
 public class SkillonApplication {
+
+    /**
+     * 应用程序入口点
+     * @param args 命令行参数
+     */
     public static void main(String[] args) {
         SpringApplication.run(SkillonApplication.class, args);
     }

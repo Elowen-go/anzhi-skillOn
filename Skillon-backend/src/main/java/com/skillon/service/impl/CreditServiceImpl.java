@@ -27,6 +27,11 @@ public class CreditServiceImpl extends ServiceImpl<UserCreditMapper, UserCredit>
         this.creditRecordMapper = creditRecordMapper;
     }
 
+    /**
+     * 获取用户积分信息
+     * @param userId 用户ID
+     * @return 用户积分实体或null
+     */
     @Override
     public UserCredit getUserCredit(Long userId) {
         UserCredit userCredit = getOne(new LambdaQueryWrapper<UserCredit>().eq(UserCredit::getUserId, userId));
@@ -41,6 +46,13 @@ public class CreditServiceImpl extends ServiceImpl<UserCreditMapper, UserCredit>
         return userCredit;
     }
 
+    /**
+     * 添加用户积分
+     * @param userId 用户ID
+     * @param type 积分类型（1：基础积分，2：额外积分）
+     * @param score 积分值
+     * @param description 积分变动描述
+     */
     @Override
     public void addCredit(Long userId, Integer type, Integer score, String description) {
         UserCredit userCredit = getUserCredit(userId);
@@ -69,6 +81,13 @@ public class CreditServiceImpl extends ServiceImpl<UserCreditMapper, UserCredit>
         badgeService.checkAndAwardBadges(userId);
     }
 
+    /**
+     * 添加技能交换积分
+     * @param userId1 交换用户1ID
+     * @param userId2 交换用户2ID
+     * @param rating1 交换用户1的评价（1-5星）
+     * @param rating2 交换用户2的评价（1-5星）
+     */
     @Override
     public void addSkillExchangeCredit(Long userId1, Long userId2, Integer rating1, Integer rating2) {
         // 检查防刷分限制（只检查基础积分）
@@ -91,6 +110,12 @@ public class CreditServiceImpl extends ServiceImpl<UserCreditMapper, UserCredit>
         }
     }
 
+    /**
+     * 检查防刷分限制（只检查基础积分）
+     * @param userId1 交换用户1ID
+     * @param userId2 交换用户2ID
+     * @return 是否符合防刷分限制
+     */
     @Override
     public boolean checkCreditLimit(Long userId1, Long userId2) {
         LocalDateTime now = LocalDateTime.now();
@@ -150,6 +175,11 @@ public class CreditServiceImpl extends ServiceImpl<UserCreditMapper, UserCredit>
         return true;
     }
 
+    /**
+     * 计算用户积分等级
+     * @param score 积分值
+     * @return 积分等级
+     */
     private int calculateLevel(int score) {
         if (score < 100) {
             return 1; // 青铜

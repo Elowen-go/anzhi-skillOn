@@ -17,6 +17,12 @@ public class SkillExchangeMatchController {
         this.matchService = matchService;
     }
 
+    /**
+     * 获取用户匹配的技能交换
+     * @param userId 用户ID
+     * @param limit 返回的匹配数量（默认10）
+     * @return 包含匹配的技能交换的DTO列表
+     */
     @GetMapping("/user/{userId}")
     public Response<List<SkillExchangeMatchDTO>> getMatchesForUser(
             @PathVariable Long userId,
@@ -26,6 +32,12 @@ public class SkillExchangeMatchController {
         return Response.success(matches);
     }
 
+    /**
+     * 获取技能交换匹配的用户
+     * @param skillExchangeId 技能交换ID
+     * @param limit 返回的匹配数量（默认10）
+     * @return 包含匹配的用户的DTO列表
+     */
     @GetMapping("/skill/{skillExchangeId}")
     public Response<List<SkillExchangeMatchDTO>> getMatchesForSkillExchange(
             @PathVariable Long skillExchangeId,

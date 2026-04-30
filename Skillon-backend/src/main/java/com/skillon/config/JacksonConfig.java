@@ -9,7 +9,10 @@ import org.springframework.http.converter.json.Jackson2ObjectMapperBuilder;
 
 @Configuration
 public class JacksonConfig {
-
+    /**
+     * 配置Jackson ObjectMapper，处理Long类型的序列化
+     * @return ObjectMapper实例
+     */
     @Bean
     public ObjectMapper objectMapper(Jackson2ObjectMapperBuilder builder) {
         ObjectMapper objectMapper = builder.createXmlMapper(false).build();

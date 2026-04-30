@@ -18,10 +18,15 @@ public class UserCouponServiceImpl extends ServiceImpl<UserCouponMapper, UserCou
 
     private final CouponService couponService;
 
+
     public UserCouponServiceImpl(CouponService couponService) {
         this.couponService = couponService;
     }
 
+    /**
+     * 更新用户过期优惠券状态
+     * @param userId 用户ID
+     */
     private void updateExpiredUserCoupons(Long userId) {
         LocalDateTime now = LocalDateTime.now();
         
@@ -45,6 +50,12 @@ public class UserCouponServiceImpl extends ServiceImpl<UserCouponMapper, UserCou
         }
     }
 
+    /**
+     * 用户领取优惠券
+     * @param userId 用户ID
+     * @param couponId 优惠券ID
+     * @return 是否领取成功
+     */
     @Override
     @Transactional
     public boolean claimCoupon(Long userId, Long couponId) {
@@ -98,7 +109,12 @@ public class UserCouponServiceImpl extends ServiceImpl<UserCouponMapper, UserCou
 
         return save(userCoupon);
     }
-
+    
+    /**
+     * 获取用户优惠券列表
+     * @param userId 用户ID
+     * @return 用户优惠券列表
+     */
     @Override
     public List<UserCoupon> getUserCoupons(Long userId) {
         // 先更新用户过期优惠券的状态
@@ -110,7 +126,13 @@ public class UserCouponServiceImpl extends ServiceImpl<UserCouponMapper, UserCou
         queryWrapper.orderByDesc("claim_time");
         return list(queryWrapper);
     }
-
+    
+    /**
+     * 用户使用优惠券
+     * @param userCouponId 用户优惠券ID
+     * @param orderId 订单ID
+     * @return 是否使用成功
+     */
     @Override
     @Transactional
     public boolean useCoupon(Long userCouponId, Long orderId) {
@@ -136,7 +158,13 @@ public class UserCouponServiceImpl extends ServiceImpl<UserCouponMapper, UserCou
 
         return updateById(userCoupon);
     }
-
+    
+    /**
+     * 检查用户是否已经领取过该优惠券
+     * @param userId 用户ID
+     * @param couponId 优惠券ID
+     * @return 是否已经领取
+     */
     @Override
     public boolean hasClaimed(Long userId, Long couponId) {
         QueryWrapper<UserCoupon> queryWrapper = new QueryWrapper<>();

@@ -4,6 +4,12 @@ import java.util.*;
 
 public class TextSimilarityUtil {
 
+    /**
+     * 计算Jaccard相似度
+     * @param str1 字符串1
+     * @param str2 字符串2
+     * @return Jaccard相似度
+     */
     public static double calculateJaccardSimilarity(String str1, String str2) {
         if (str1 == null || str2 == null) {
             return 0.0;
@@ -25,6 +31,12 @@ public class TextSimilarityUtil {
         return (double) intersection.size() / union.size();
     }
 
+    /**
+     * 计算关键词匹配分数
+     * @param content 文本内容
+     * @param keywords 关键词列表
+     * @return 匹配分数
+     */
     public static double calculateKeywordMatchScore(String content, List<String> keywords) {
         if (content == null || keywords == null || keywords.isEmpty()) {
             return 0.0;
@@ -42,6 +54,11 @@ public class TextSimilarityUtil {
         return (double) matchCount / keywords.size();
     }
 
+    /**
+     * 从文本中提取关键词
+     * @param text 文本内容
+     * @return 关键词列表
+     */
     public static List<String> extractKeywords(String text) {
         if (text == null || text.isEmpty()) {
             return Collections.emptyList();
@@ -59,6 +76,12 @@ public class TextSimilarityUtil {
         return keywords;
     }
 
+    /**
+     * 计算余弦相似度
+     * @param str1 字符串1
+     * @param str2 字符串2
+     * @return 余弦相似度
+     */
     public static double calculateCosineSimilarity(String str1, String str2) {
         if (str1 == null || str2 == null) {
             return 0.0;

@@ -26,6 +26,14 @@ public class SkillExchangeServiceImpl extends ServiceImpl<SkillExchangeMapper, S
     private final MessageService messageService;
     private final ViewCountService viewCountService;
 
+    /**
+     * 构造函数
+     * @param skillExchangeApplyMapper 服务交换申请映射器
+     * @param creditService 积分服务
+     * @param skillExchangeEvaluationService 服务交换评价服务
+     * @param messageService 消息服务
+     * @param viewCountService 查看次数服务
+     */
     public SkillExchangeServiceImpl(SkillExchangeApplyMapper skillExchangeApplyMapper, CreditService creditService, SkillExchangeEvaluationService skillExchangeEvaluationService, MessageService messageService, ViewCountService viewCountService) {
         this.skillExchangeApplyMapper = skillExchangeApplyMapper;
         this.creditService = creditService;
@@ -89,14 +97,26 @@ public class SkillExchangeServiceImpl extends ServiceImpl<SkillExchangeMapper, S
                 
         return page(new Page<>(page, size), queryWrapper);
     }
-
+    
+    /**
+     * 获取城市下的所有发布中的技能交换
+     * @param city 城市名称
+     * @return 发�能交换实体列表
+     */
     @Override
     public List<SkillExchange> getSkillExchangesByCity(String city) {
         return list(new LambdaQueryWrapper<SkillExchange>()
                 .eq(SkillExchange::getCity, city)
                 .eq(SkillExchange::getStatus, 1));
     }
-
+    
+    /**
+     * 申请技能交换
+     * @param skillExchangeId 技能交换ID
+     * @param applicantId 申请人ID
+     * @param applyDescription 申请描述
+     * @return 申请后的技能交换实体或null
+     */
     @Override
     public SkillExchange applySkillExchange(Long skillExchangeId, Long applicantId, String applyDescription) {
         // 检查是否已经申请过
@@ -140,7 +160,12 @@ public class SkillExchangeServiceImpl extends ServiceImpl<SkillExchangeMapper, S
 
         return skillExchange;
     }
-
+    
+    /**
+     * 撤回技能交换申请
+     * @param applicationId 申请ID
+     * @return 是否成功撤回申请
+     */
     @Override
     public boolean withdrawApplication(Long applicationId) {
         SkillExchangeApply apply = skillExchangeApplyMapper.selectById(applicationId);
@@ -161,7 +186,12 @@ public class SkillExchangeServiceImpl extends ServiceImpl<SkillExchangeMapper, S
 
         return true;
     }
-
+    
+    /**
+     * 获取技能交换的所有申请
+     * @param skillExchangeId 技能交换ID
+     * @return 申请实体列表
+     */
     @Override
     public List<SkillExchangeApply> getApplicationsBySkillExchangeId(Long skillExchangeId) {
         return skillExchangeApplyMapper.selectList(
@@ -169,7 +199,12 @@ public class SkillExchangeServiceImpl extends ServiceImpl<SkillExchangeMapper, S
                         .eq(SkillExchangeApply::getSkillExchangeId, skillExchangeId)
         );
     }
-
+    
+    /**
+     * 接受技能交换申请
+     * @param applicationId 申请ID
+     * @return 是否成功接受申请
+     */
     @Override
     public boolean acceptApplication(Long applicationId) {
         SkillExchangeApply apply = skillExchangeApplyMapper.selectById(applicationId);
@@ -222,7 +257,12 @@ public class SkillExchangeServiceImpl extends ServiceImpl<SkillExchangeMapper, S
 
         return true;
     }
-
+    
+    /**
+     * 拒绝技能交换申请
+     * @param applicationId 申请ID
+     * @return 是否成功拒绝申请
+     */
     @Override
     public boolean rejectApplication(Long applicationId) {
         SkillExchangeApply apply = skillExchangeApplyMapper.selectById(applicationId);
@@ -246,19 +286,34 @@ public class SkillExchangeServiceImpl extends ServiceImpl<SkillExchangeMapper, S
 
         return true;
     }
-
+    
+    /**
+     * 更新技能交换信息
+     * @param skillExchange 技能交换实体
+     * @return 更新后的技能交换实体或null
+     */
     @Override
     public SkillExchange updateSkillExchange(SkillExchange skillExchange) {
         updateById(skillExchange);
         return getById(skillExchange.getId());
     }
-
+    
+    /**
+     * 删除技能交换
+     * @param skillExchangeId 技能交换ID
+     * @return 是否成功删除技能交换
+     */
     @Override
     public boolean deleteSkillExchange(Long skillExchangeId) {
         viewCountService.clearSkillExchangeViewCount(skillExchangeId);
         return removeById(skillExchangeId);
     }
-
+    
+    /**
+     * 获取用户的所有技能交换申请
+     * @param applicantId 申请人ID
+     * @return 申请实体列表
+     */
     @Override
     public List<SkillExchangeApply> getApplicationsByApplicantId(Long applicantId) {
         return skillExchangeApplyMapper.selectList(
@@ -266,7 +321,14 @@ public class SkillExchangeServiceImpl extends ServiceImpl<SkillExchangeMapper, S
                         .eq(SkillExchangeApply::getApplicantId, applicantId)
         );
     }
-
+    
+    /**
+     * 为用户查找 AI 智能匹配技能
+     * @param userId 用户ID
+     * @param userSkills 用户技能（逗号分隔）
+     * @param userCity 用户城市
+     * @return 匹配技能实体列表
+     */
     @Override
     public List<SkillExchange> matchSkillExchanges(Long userId, String userSkills, String userCity) {
         // 获取所有发布中的技能交换
@@ -311,7 +373,13 @@ public class SkillExchangeServiceImpl extends ServiceImpl<SkillExchangeMapper, S
                 .limit(10) // 最多返回10个匹配结果
                 .collect(java.util.stream.Collectors.toList());
     }
-
+    
+    /**
+     * 完成技能交换
+     * @param skillExchangeId 技能交换ID
+     * @param userId 完成用户ID
+     * @return 是否成功完成技能交换
+     */
     @Override
     public boolean completeSkillExchange(Long skillExchangeId, Long userId) {
         SkillExchange skillExchange = getById(skillExchangeId);
@@ -389,7 +457,16 @@ public class SkillExchangeServiceImpl extends ServiceImpl<SkillExchangeMapper, S
         
         return true;
     }
-
+    
+    /**
+     * 评价技能交换
+     * @param skillExchangeId 技能交换ID
+     * @param evaluatorId 评价人ID
+     * @param evaluateeId 被评价人ID
+     * @param rating 评价评分（1-5）
+     * @param comment 评价评论
+     * @return 是否成功评价技能交换
+     */
     @Override
     public boolean evaluateSkillExchange(Long skillExchangeId, Long evaluatorId, Long evaluateeId, Integer rating, String comment) {
         // 检查技能交换是否存在且状态为已完成
@@ -451,7 +528,13 @@ public class SkillExchangeServiceImpl extends ServiceImpl<SkillExchangeMapper, S
         
         return true;
     }
-
+    
+    /**
+     * 检查用户是否已经评价过技能交换
+     * @param skillExchangeId 技能交换ID
+     * @param userId 用户ID
+     * @return 是否已经评价过
+     */
     @Override
     public boolean hasEvaluated(Long skillExchangeId, Long userId) {
         // 检查用户是否已经评价过
@@ -463,12 +546,25 @@ public class SkillExchangeServiceImpl extends ServiceImpl<SkillExchangeMapper, S
         return count > 0;
     }
     
+    /**
+     * 增加技能交换查看次数
+     * @param skillExchangeId 技能交换ID
+     * @return 是否成功增加查看次数
+     */
     @Override
     public boolean incrementViewCount(Long skillExchangeId) {
         viewCountService.incrementSkillExchangeViewCount(skillExchangeId);
         return true;
     }
-
+    
+    /**
+     * 管理员获取所有技能交换
+     * @param keyword 搜索关键词（标题或描述）
+     * @param status 状态（null表示所有状态）
+     * @param page 页码
+     * @param size 每页数量
+     * @return 分页结果
+     */
     @Override
     public Page<SkillExchange> adminGetAllSkillExchanges(String keyword, Integer status, int page, int size) {
         LambdaQueryWrapper<SkillExchange> queryWrapper = new LambdaQueryWrapper<>();
@@ -482,7 +578,15 @@ public class SkillExchangeServiceImpl extends ServiceImpl<SkillExchangeMapper, S
         queryWrapper.orderByDesc(SkillExchange::getCreateTime);
         return page(new Page<>(page, size), queryWrapper);
     }
-
+    
+    /**
+     * 管理员获取所有技能交换申请
+     * @param keyword 搜索关键词（申请描述）
+     * @param status 状态（null表示所有状态）
+     * @param page 页码
+     * @param size 每页数量
+     * @return 分页结果
+     */
     @Override
     public Page<SkillExchangeApply> adminGetAllApplications(String keyword, Integer status, int page, int size) {
         com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper<SkillExchangeApply> queryWrapper = 
@@ -498,13 +602,24 @@ public class SkillExchangeServiceImpl extends ServiceImpl<SkillExchangeMapper, S
         // 使用SkillExchangeApplyMapper来分页查询
         return skillExchangeApplyMapper.selectPage(new Page<>(page, size), queryWrapper);
     }
-
+    
+    /**
+     * 管理员删除技能交换
+     * @param skillExchangeId 技能交换ID
+     * @return 是否成功删除技能交换
+     */
     @Override
     public boolean adminDeleteSkillExchange(Long skillExchangeId) {
         viewCountService.clearSkillExchangeViewCount(skillExchangeId);
         return removeById(skillExchangeId);
     }
-
+    
+    /**
+     * 管理员更新技能交换状态
+     * @param skillExchangeId 技能交换ID
+     * @param status 新状态
+     * @return 是否成功更新状态
+     */
     @Override
     public boolean adminUpdateSkillExchangeStatus(Long skillExchangeId, Integer status) {
         SkillExchange skillExchange = getById(skillExchangeId);

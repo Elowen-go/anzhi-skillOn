@@ -31,7 +31,13 @@ public class SkillExchangeMatchServiceImpl implements SkillExchangeMatchService 
         this.userService = userService;
         this.categoryService = categoryService;
     }
-
+    
+    /**
+     * 为用户查找 AI 智能匹配技能
+     * @param userId 用户ID
+     * @param limit 匹配数量限制
+     * @return 匹配技能实体列表
+     */
     @Override
     public List<SkillExchangeMatchDTO> findMatchesForUser(Long userId, int limit) {
         log.info("开始为用户[{}] 查找 AI 智能匹配技能，限制: {}", userId, limit);
@@ -74,7 +80,13 @@ public class SkillExchangeMatchServiceImpl implements SkillExchangeMatchService 
         
         return result;
     }
-
+    
+    /**
+     * 为服务交换查找 AI 智能匹配技能
+     * @param skillExchangeId 服务交换ID
+     * @param limit 匹配数量限制
+     * @return 匹配技能实体列表
+     */
     @Override
     public List<SkillExchangeMatchDTO> findMatchesForSkillExchange(Long skillExchangeId, int limit) {
         SkillExchange target = skillExchangeService.getById(skillExchangeId);
@@ -103,7 +115,13 @@ public class SkillExchangeMatchServiceImpl implements SkillExchangeMatchService 
             .limit(limit)
             .toList();
     }
-
+    
+    /**
+     * 计算服务交换匹配分数
+     * @param target 目标服务交换
+     * @param candidate 候选服务交换
+     * @return 匹配分数
+     */
     private SkillExchangeMatchDTO calculateMatch(SkillExchange target, SkillExchange candidate) {
         SkillExchangeMatchDTO match = new SkillExchangeMatchDTO();
         SkillExchangeDTO dto = new SkillExchangeDTO(candidate);
@@ -162,21 +180,38 @@ public class SkillExchangeMatchServiceImpl implements SkillExchangeMatchService 
 
         return match;
     }
-
+    
+    /**
+     * 计算服务交换技能匹配分数
+     * @param target 目标服务交换
+     * @param candidate 候选服务交换
+     * @return 匀能匹配分数
+     */
     private double calculateSkillMatchScore(SkillExchange target, SkillExchange candidate) {
         double score1 = TextSimilarityUtil.calculateCosineSimilarity(target.getIWant(), candidate.getICan());
         double score2 = TextSimilarityUtil.calculateCosineSimilarity(target.getICan(), candidate.getIWant());
         
         return (score1 + score2) / 2;
     }
-
+    
+    /**
+     * 计算服务交换标签匹配分数
+     * @param target 目标服务交换
+     * @param candidate 候选服务交换
+     * @return 标签匹配分数
+     */
     private double calculateTagMatchScore(SkillExchange target, SkillExchange candidate) {
         if (target.getTags() == null || candidate.getTags() == null) {
             return 0.0;
         }
         return TextSimilarityUtil.calculateJaccardSimilarity(target.getTags(), candidate.getTags());
     }
-
+    
+    /**
+     * 生成服务交换技能匹配描述
+     * @param score 值能匹配分数
+     * @return 匹配描述
+     */
     private String generateSkillMatchReason(double score) {
         if (score >= 0.6) {
             return "完美匹配！技能高度互补";
@@ -186,7 +221,13 @@ public class SkillExchangeMatchServiceImpl implements SkillExchangeMatchService 
             return "有一定匹配度";
         }
     }
-
+    
+    /**
+     * 生成服务交换整体匹配描述
+     * @param match 匹配实体
+     * @param score 匹配分数
+     * @return 整体匹配描述
+     */
     private String generateOverallReason(SkillExchangeMatchDTO match, double score) {
         List<String> reasons = new ArrayList<>();
 

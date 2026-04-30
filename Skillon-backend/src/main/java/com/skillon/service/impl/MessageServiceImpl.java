@@ -25,13 +25,23 @@ public class MessageServiceImpl extends ServiceImpl<MessageMapper, Message> impl
     @Autowired
     private UserMapper userMapper;
 
+    /**
+     * 根据接收者ID获取所有消息
+     * @param receiverId 接收者ID
+     * @return 消息列表
+     */
     @Override
     public List<Message> getByReceiverId(Long receiverId) {
         return list(new LambdaQueryWrapper<Message>()
                 .eq(Message::getReceiverId, receiverId)
                 .orderByDesc(Message::getCreateTime));
     }
-
+    
+    /**
+     * 根据接收者ID获取所有未读消息
+     * @param receiverId 接收者ID
+     * @return 未读消息列表
+     */
     @Override
     public List<Message> getUnreadByReceiverId(Long receiverId) {
         return list(new LambdaQueryWrapper<Message>()
@@ -39,7 +49,12 @@ public class MessageServiceImpl extends ServiceImpl<MessageMapper, Message> impl
                 .eq(Message::getStatus, 0)
                 .orderByDesc(Message::getCreateTime));
     }
-
+    
+    /**
+     * 发送消息
+     * @param message 消息信息
+     * @return 是否成功
+     */
     @Override
     public boolean sendMessage(Message message) {
         message.setStatus(0);
@@ -47,7 +62,12 @@ public class MessageServiceImpl extends ServiceImpl<MessageMapper, Message> impl
         message.setUpdateTime(LocalDateTime.now());
         return save(message);
     }
-
+    
+    /**
+     * 标记消息为已读
+     * @param id 消息ID
+     * @return 是否成功
+     */
     @Override
     public boolean markAsRead(Long id) {
         Message message = new Message();
@@ -56,7 +76,12 @@ public class MessageServiceImpl extends ServiceImpl<MessageMapper, Message> impl
         message.setUpdateTime(LocalDateTime.now());
         return updateById(message);
     }
-
+    
+    /**
+     * 标记所有未读消息为已读
+     * @param receiverId 接收者ID
+     * @return 是否成功
+     */
     @Override
     public boolean markAllAsRead(Long receiverId) {
         return update(new LambdaUpdateWrapper<Message>()
@@ -65,7 +90,15 @@ public class MessageServiceImpl extends ServiceImpl<MessageMapper, Message> impl
                 .set(Message::getStatus, 1)
                 .set(Message::getUpdateTime, LocalDateTime.now()));
     }
-
+    
+    /**
+     * 根据接收者ID获取所有消息（分页）
+     * @param receiverId 接收者ID
+     * @param page 页码
+     * @param size 每页数量
+     * @param type 消息类型（0-系统消息，1-用户消息）
+     * @return 消息列表
+     */
     @Override
     public Map<String, Object> getMessagesByReceiverId(Long receiverId, Integer page, Integer size, Integer type) {
         LambdaQueryWrapper<Message> queryWrapper = new LambdaQueryWrapper<>();
@@ -105,14 +138,26 @@ public class MessageServiceImpl extends ServiceImpl<MessageMapper, Message> impl
 
         return result;
     }
-
+    
+    /**
+     * 根据接收者ID获取未读消息数量
+     * @param receiverId 接收者ID
+     * @return 未读消息数量
+     */
     @Override
     public Long getUnreadCount(Long receiverId) {
         return count(new LambdaQueryWrapper<Message>()
                 .eq(Message::getReceiverId, receiverId)
                 .eq(Message::getStatus, 0));
     }
-
+    
+    /**
+     * 发送系统消息
+     * @param receiverId 接收者ID
+     * @param content 消息内容
+     * @param type 消息类型（0-系统消息，1-用户消息）
+     * @return 是否成功
+     */
     @Override
     public boolean sendSystemMessage(Long receiverId, String content, Integer type) {
         Message message = new Message();
@@ -125,7 +170,13 @@ public class MessageServiceImpl extends ServiceImpl<MessageMapper, Message> impl
         message.setUpdateTime(LocalDateTime.now());
         return save(message);
     }
-
+    
+    /**
+     * 删除消息
+     * @param id 消息ID
+     * @param userId 用户ID
+     * @return 是否成功
+     */
     @Override
     public boolean deleteMessage(Long id, Long userId) {
         Message message = getById(id);

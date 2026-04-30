@@ -28,6 +28,15 @@ public class FinanceServiceImpl extends ServiceImpl<FinanceRecordMapper, Finance
     public FinanceServiceImpl() {
     }
 
+    /**
+     * 根据商户ID获取所有财务记录
+     * @param merchantId 商户ID
+     * @param page 页码
+     * @param size 每页数量
+     * @param type 交易类型（1-充值，2-提现）
+     * @param status 状态（1-待处理，2-已处理，3-已拒绝）
+     * @return 财务记录列表
+     */
     @Override
     public List<FinanceRecord> getFinanceRecordsByMerchantId(Long merchantId, Integer page, Integer size, Integer type, Integer status) {
         QueryWrapper<FinanceRecord> queryWrapper = new QueryWrapper<>();
@@ -48,6 +57,13 @@ public class FinanceServiceImpl extends ServiceImpl<FinanceRecordMapper, Finance
         return baseMapper.selectList(queryWrapper);
     }
 
+    /**
+     * 创建提现申请
+     * @param merchantId 商户ID
+     * @param amount 提现金额
+     * @param remark 提现备注
+     * @return 提现记录
+     */
     @Override
     public FinanceRecord createWithdrawal(Long merchantId, double amount, String remark) {
         // 检查余额是否足够
@@ -70,6 +86,12 @@ public class FinanceServiceImpl extends ServiceImpl<FinanceRecordMapper, Finance
         return record;
     }
 
+    /**
+     * 获取商户财务统计
+     * @param merchantId 商户ID
+     * @param period 时间周期（day、week、month、year）
+     * @return 财务统计
+     */
     @Override
     public Map<String, Object> getFinanceStats(Long merchantId, String period) {
         Map<String, Object> stats = new HashMap<>();
@@ -230,7 +252,12 @@ public class FinanceServiceImpl extends ServiceImpl<FinanceRecordMapper, Finance
         stats.put("incomeTrend", incomeTrend);
         return stats;
     }
-
+    
+    /**
+     * 获取商户可用余额
+     * @param merchantId 商户ID
+     * @return 可用余额
+     */
     @Override
     public double getMerchantBalance(Long merchantId) {
         // 计算总收入

@@ -39,25 +39,45 @@ public class EvaluationServiceImpl extends ServiceImpl<EvaluationMapper, Evaluat
     // 贝叶斯平均参数：C是全局平均评价，M是最小评价数
     private static final double GLOBAL_AVERAGE_RATING = 3.5; // 全局平均评分
     private static final int MINIMUM_REVIEWS = 5; // 最小评价数
-
+    
+    /**
+     * 根据订单ID获取评价
+     * @param orderId 订单ID
+     * @return 评价实体或null
+     */
     @Override
     public Evaluation getByOrderId(Long orderId) {
         return getOne(new LambdaQueryWrapper<Evaluation>()
                 .eq(Evaluation::getOrderId, orderId));
     }
-
+    
+    /**
+     * 根据服务ID获取评价
+     * @param serviceId 服务ID
+     * @return 评价列表
+     */
     @Override
     public List<Evaluation> getByServiceId(Long serviceId) {
         return list(new LambdaQueryWrapper<Evaluation>()
                 .eq(Evaluation::getServiceId, serviceId));
     }
-
+    
+    /**
+     * 根据用户ID获取评价
+     * @param userId 用户ID
+     * @return 评价列表
+     */
     @Override
     public List<Evaluation> getByUserId(Long userId) {
         return list(new LambdaQueryWrapper<Evaluation>()
                 .eq(Evaluation::getUserId, userId));
     }
-
+    
+    /**
+     * 创建评价
+     * @param evaluation 评价实体
+     * @return 是否创建成功
+     */
     @Override
     public boolean createEvaluation(Evaluation evaluation) {
         evaluation.setCreateTime(LocalDateTime.now());
@@ -166,7 +186,12 @@ public class EvaluationServiceImpl extends ServiceImpl<EvaluationMapper, Evaluat
         
         return numerator / denominator;
     }
-
+    
+    /**
+     * 根据服务ID获取平均评分
+     * @param serviceId 服务ID
+     * @return 平均评分
+     */
     @Override
     public Double getAverageRatingByServiceId(Long serviceId) {
         ServiceEntity service = serviceService.getById(serviceId);
@@ -185,11 +210,22 @@ public class EvaluationServiceImpl extends ServiceImpl<EvaluationMapper, Evaluat
         return rating;
     }
     
+    /**
+     * 根据商户ID获取评价
+     * @param merchantId 商户ID
+     * @return 评价列表
+     */
     @Override
     public List<Evaluation> getByMerchantId(Long merchantId) {
         return getBaseMapper().getByMerchantId(merchantId);
     }
     
+    /**
+     * 回复评价
+     * @param evaluationId 评价ID
+     * @param reply 回复内容
+     * @return 是否回复成功
+     */
     @Override
     public boolean replyToEvaluation(Long evaluationId, String reply) {
         Evaluation evaluation = getById(evaluationId);
@@ -202,6 +238,11 @@ public class EvaluationServiceImpl extends ServiceImpl<EvaluationMapper, Evaluat
         return updateById(evaluation);
     }
     
+    /**
+     * 根据商户ID获取平均评分
+     * @param merchantId 商户ID
+     * @return 平均评分
+     */
     @Override
     public Double getAverageRatingByMerchantId(Long merchantId) {
         Merchant merchant = merchantService.getById(merchantId);
@@ -220,6 +261,12 @@ public class EvaluationServiceImpl extends ServiceImpl<EvaluationMapper, Evaluat
         return rating;
     }
     
+    /**
+     * 获取商户评价趋势
+     * @param merchantId 商户ID
+     * @param period 时间周期（day、week、month）
+     * @return 评价趋势列表
+     */
     @Override
     public List<Map<String, Object>> getEvaluationTrend(Long merchantId, String period) {
         List<Evaluation> evaluations = getByMerchantId(merchantId);
@@ -257,6 +304,11 @@ public class EvaluationServiceImpl extends ServiceImpl<EvaluationMapper, Evaluat
                 .collect(Collectors.toList());
     }
     
+    /**
+     * 获取商户服务评价对比
+     * @param merchantId 商户ID
+     * @return 服务评价对比列表
+     */
     @Override
     public List<Map<String, Object>> getServiceEvaluationComparison(Long merchantId) {
         List<Evaluation> evaluations = getByMerchantId(merchantId);
@@ -283,6 +335,12 @@ public class EvaluationServiceImpl extends ServiceImpl<EvaluationMapper, Evaluat
                 .collect(Collectors.toList());
     }
     
+    /**
+     * 获取商户评价关键词
+     * @param merchantId 商户ID
+     * @param limit 关键词数量限制
+     * @return 评价关键词列表
+     */
     @Override
     public List<String> getEvaluationKeywords(Long merchantId, int limit) {
         List<Evaluation> evaluations = getByMerchantId(merchantId);
@@ -307,7 +365,12 @@ public class EvaluationServiceImpl extends ServiceImpl<EvaluationMapper, Evaluat
                 .map(Map.Entry::getKey)
                 .collect(Collectors.toList());
     }
-
+    
+    /**
+     * 获取服务评价评分分布
+     * @param serviceId 服务ID
+     * @return 评分分布
+     */
     @Override
     public Map<Integer, Integer> getRatingDistributionByServiceId(Long serviceId) {
         List<Evaluation> evaluations = getByServiceId(serviceId);
@@ -326,7 +389,12 @@ public class EvaluationServiceImpl extends ServiceImpl<EvaluationMapper, Evaluat
         
         return distribution;
     }
-
+    
+    /**
+     * 获取商户评价评分分布
+     * @param merchantId 商户ID
+     * @return 评分分布
+     */
     @Override
     public Map<Integer, Integer> getRatingDistributionByMerchantId(Long merchantId) {
         List<Evaluation> evaluations = getByMerchantId(merchantId);

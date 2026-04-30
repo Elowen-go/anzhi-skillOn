@@ -4,6 +4,7 @@ import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.skillon.entity.Category;
 import com.skillon.entity.Response;
 import com.skillon.entity.dto.CategoryTreeNode;
+import com.skillon.annotation.RateLimit;
 import com.skillon.service.CategoryService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.cache.annotation.CacheEvict;
@@ -28,12 +29,13 @@ public class CategoryController {
 
     /**
      * 获取所有分类
-     * 使用Redis缓存
+     * 使用Redis缓存，限IP限流：60秒内最多30次请求
      * @param name 分类名称（可选，用于搜索）
      * @return 分类实体列表或错误信息
      */
     @GetMapping
     @Cacheable(value = "categories", key = "'all'")
+    @RateLimit(window = 60, limit = 30)
     public Response<List<Category>> getAllCategories(@RequestParam(required = false) String name) {
         QueryWrapper<Category> queryWrapper = new QueryWrapper<>();
         if (name != null && !name.isEmpty()) {
@@ -46,11 +48,12 @@ public class CategoryController {
 
     /**
      * 获取树形结构分类
-     * 使用Redis缓存
+     * 使用Redis缓存，限IP限流：60秒内最多30次请求
      * @return 树形结构分类列表
      */
     @GetMapping("/tree")
     @Cacheable(value = "categories", key = "'tree'")
+    @RateLimit(window = 60, limit = 30)
     public Response<List<CategoryTreeNode>> getCategoryTree() {
         QueryWrapper<Category> queryWrapper = new QueryWrapper<>();
         queryWrapper.orderByAsc("sort");
@@ -81,12 +84,13 @@ public class CategoryController {
 
     /**
      * 获取分类详情
-     * 使用Redis缓存
+     * 使用Redis缓存，限IP限流：60秒内最多30次请求
      * @param id 分类ID
      * @return 分类实体或错误信息
      */
     @GetMapping("/{id}")
     @Cacheable(value = "categories", key = "'category:' + #id")
+    @RateLimit(window = 60, limit = 30)
     public Response<Category> getCategoryById(@PathVariable Long id) {
         Category category = categoryService.getById(id);
         return Response.success(category);

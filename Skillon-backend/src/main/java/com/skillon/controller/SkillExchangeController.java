@@ -8,6 +8,7 @@ import com.skillon.entity.User;
 import com.skillon.entity.dto.SkillExchangeDTO;
 import com.skillon.service.SkillExchangeService;
 import com.skillon.service.UserService;
+import com.skillon.annotation.RateLimit;
 import com.skillon.service.ViewCountService;
 import com.skillon.utils.RankUtil;
 import org.springframework.web.bind.annotation.*;
@@ -78,6 +79,7 @@ public class SkillExchangeController {
      * @return 搜索到的技能交换列表
      */
     @GetMapping("/search")
+    @RateLimit(window = 60, limit = 20)
     public Response<Page<SkillExchangeDTO>> searchSkillExchanges(
             @RequestParam(required = false) String keyword,
             @RequestParam(required = false) Long categoryId,
@@ -429,6 +431,7 @@ public class SkillExchangeController {
      * @return 热门技能交换列表
      */
     @GetMapping("/hot")
+    @RateLimit(window = 60, limit = 30)
     public Response<List<SkillExchange>> getHotSkillExchanges(@RequestParam(required = false, defaultValue = "10") Integer topN) {
         List<Long> ids = rankUtil.getHotSkillExchangeIds(topN);
         List<SkillExchange> skillExchanges = ids.stream()

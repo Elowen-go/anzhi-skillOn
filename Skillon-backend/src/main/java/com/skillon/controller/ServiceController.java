@@ -6,6 +6,7 @@ import com.skillon.entity.ServiceEntity;
 import com.skillon.entity.dto.ServiceDTO;
 import com.skillon.service.MerchantService;
 import com.skillon.service.ServiceService;
+import com.skillon.annotation.RateLimit;
 import com.skillon.utils.RankUtil;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.bind.annotation.RequestMethod;
@@ -70,6 +71,7 @@ public class ServiceController {
 
     /**
      * 搜索服务
+     * 限IP限流：60秒内最多20次请求
      * @param keyword 搜索关键词或错误信息
      * @param category 分类ID或错误信息
      * @param minPrice 最低价或错误信息
@@ -80,6 +82,7 @@ public class ServiceController {
      * @return 服务实体列表或错误信息
      */
     @GetMapping("/search")
+    @RateLimit(window = 60, limit = 20)
     public Response<Map<String, Object>> searchServices(
             @RequestParam(required = false) String keyword,
             @RequestParam(required = false) String category,
@@ -285,10 +288,12 @@ public class ServiceController {
     
     /**
      * 获取热门服务TOP N
+     * 限IP限流：60秒内最多30次请求
      * @param topN 前N名，默认10
      * @return 热门服务列表
      */
     @GetMapping("/hot")
+    @RateLimit(window = 60, limit = 30)
     public Response<List<ServiceEntity>> getHotServices(@RequestParam(required = false, defaultValue = "10") Integer topN) {
         List<Long> ids = rankUtil.getHotServiceIds(topN);
         List<ServiceEntity> services = ids.stream()

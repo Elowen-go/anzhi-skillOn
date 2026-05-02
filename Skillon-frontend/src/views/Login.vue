@@ -355,10 +355,14 @@ const navigateToRegister = () => {
 
 .role-tabs {
   display: flex;
-  background: #f5f5f5;
-  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.6);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  border-radius: 12px;
   padding: 4px;
   gap: 4px;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
 }
 
 .role-tab {
@@ -372,17 +376,20 @@ const navigateToRegister = () => {
   font-size: 14px;
   font-weight: 500;
   color: #606266;
+  position: relative;
 }
 
 .role-tab:hover {
-  background: rgba(102, 126, 234, 0.08);
+  background: rgba(255, 255, 255, 0.7);
   color: #667eea;
+  transform: translateY(-1px);
 }
 
 .role-tab.active {
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  background: linear-gradient(135deg, rgba(102, 126, 234, 0.9) 0%, rgba(118, 74, 162, 0.9) 100%);
   color: #fff;
-  box-shadow: 0 2px 8px rgba(102, 126, 234, 0.3);
+  box-shadow: 0 4px 15px rgba(102, 126, 234, 0.35);
+  transform: translateY(-1px);
 }
 
 .form-options {

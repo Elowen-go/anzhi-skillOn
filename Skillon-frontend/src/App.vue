@@ -5,7 +5,15 @@
 </template>
 
 <script setup lang="ts">
+import { onMounted } from 'vue'
+import { useUserStore } from './stores/user'
+
 // App.vue 作为应用的根组件
+onMounted(() => {
+  // 应用初始化时恢复用户登录状态
+  const userStore = useUserStore()
+  userStore.restoreState()
+})
 </script>
 
 <style>

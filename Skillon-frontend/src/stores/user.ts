@@ -107,37 +107,39 @@ export const useUserStore = defineStore('user', {
     
     // 从localStorage恢复用户状态
     restoreState() {
-      const token = localStorage.getItem('token')
-      const userId = localStorage.getItem('userId')
-      const username = localStorage.getItem('username')
-      const email = localStorage.getItem('email')
-      const phone = localStorage.getItem('phone')
-      const role = localStorage.getItem('role')
-      const avatar = localStorage.getItem('avatar')
-      
-      
-      if (token && userId) {
-        const parsedUserId = parseInt(userId)
-        const parsedRole = parseInt(role || '1')
+      try {
+        const token = localStorage.getItem('token')
+        const userId = localStorage.getItem('userId')
+        const username = localStorage.getItem('username')
+        const email = localStorage.getItem('email')
+        const phone = localStorage.getItem('phone')
+        const role = localStorage.getItem('role')
+        const avatar = localStorage.getItem('avatar')
         const nickname = localStorage.getItem('nickname')
         
-        if (!isNaN(parsedUserId) && !isNaN(parsedRole)) {
-          this.token = token
-          this.user = {
-            id: parsedUserId,
-            username: username || '',
-            nickname: nickname || undefined,
-            email: email || '',
-            phone: phone || '',
-            role: parsedRole,
-            avatar: avatar || undefined
-          }
-          this.isLoggedIn = true
+        if (token && userId) {
+          const parsedUserId = parseInt(userId)
+          const parsedRole = parseInt(role || '1')
           
-
+          if (!isNaN(parsedUserId) && !isNaN(parsedRole)) {
+            this.token = token
+            this.user = {
+              id: parsedUserId,
+              username: username || '',
+              nickname: nickname || undefined,
+              email: email || '',
+              phone: phone || '',
+              role: parsedRole,
+              avatar: avatar || undefined
+            }
+            this.isLoggedIn = true
+            console.log('✅ 用户状态已恢复')
+          }
         }
-      } else {
-      
+      } catch (error) {
+        console.error('❌ 恢复用户状态失败:', error)
+        // 发生错误时清除可能有问题的localStorage数据
+        this.logout()
       }
     }
   }

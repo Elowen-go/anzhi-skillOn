@@ -8,8 +8,8 @@
           <svg viewBox="0 0 400 400" class="illustration-svg">
             <defs>
               <linearGradient id="grad1" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" style="stop-color:#4facfe;stop-opacity:1" />
-                <stop offset="100%" style="stop-color:#00f2fe;stop-opacity:1" />
+                <stop offset="0%" style="stop-color:#a8edea;stop-opacity:1" />
+                <stop offset="100%" style="stop-color:#fed6e3;stop-opacity:1" />
               </linearGradient>
             </defs>
               <!-- 背景装饰 -->
@@ -252,7 +252,7 @@ const navigateToRegister = () => {
 /* 左侧面板 */
 .left-panel {
   flex: 1;
-  background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+  background: linear-gradient(135deg, #a8edea 0%, #fed6e3 100%);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -263,7 +263,7 @@ const navigateToRegister = () => {
 
 .left-content {
   text-align: center;
-  color: #fff;
+  color: #555;
   z-index: 1;
 }
 
@@ -385,14 +385,14 @@ const navigateToRegister = () => {
 
 .role-tab:hover {
   background: rgba(255, 255, 255, 0.7);
-  color: #4facfe;
+  color: #a8edea;
   transform: translateY(-1px);
 }
 
 .role-tab.active {
-  background: linear-gradient(135deg, rgba(79, 172, 254, 0.9) 0%, rgba(0, 242, 254, 0.9) 100%);
+  background: linear-gradient(135deg, rgba(168, 237, 234, 0.9) 0%, rgba(254, 214, 227, 0.9) 100%);
   color: #fff;
-  box-shadow: 0 4px 15px rgba(79, 172, 254, 0.35);
+  box-shadow: 0 4px 15px rgba(168, 237, 234, 0.35);
   transform: translateY(-1px);
 }
 
@@ -408,14 +408,14 @@ const navigateToRegister = () => {
   height: 48px;
   font-size: 16px;
   border-radius: 10px;
-  background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+  background: linear-gradient(135deg, #a8edea 0%, #fed6e3 100%);
   border: none;
 }
 
 .login-button:hover {
   opacity: 0.9;
   transform: translateY(-2px);
-  box-shadow: 0 5px 15px rgba(79, 172, 254, 0.3);
+  box-shadow: 0 5px 15px rgba(168, 237, 234, 0.3);
 }
 
 .login-footer {

@@ -1,5 +1,5 @@
 <template>
-  <div class="login-container">
+  <div class="login-container" :style="{ backgroundImage: `url(${bgImage})`, backgroundSize: 'cover', backgroundPosition: 'center', backgroundAttachment: 'fixed' }">
     <div class="login-wrapper">
       <!-- 左侧：图片展示区 -->
       <div class="left-panel">
@@ -143,6 +143,7 @@ import { ref, reactive } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { useUserStore } from '../stores/user'
+import bgImage from '../../assets/bg.jpg'
 
 const router = useRouter()
 
@@ -231,7 +232,6 @@ const navigateToRegister = () => {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: #f5f5f5;
   padding: 20px;
 }
 
@@ -240,9 +240,12 @@ const navigateToRegister = () => {
   width: 100%;
   max-width: 1000px;
   min-height: 600px;
-  background: #fff;
+  background: rgba(255, 255, 255, 0.85);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid rgba(255, 255, 255, 0.3);
   border-radius: 20px;
-  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.1);
+  box-shadow: 0 25px 80px rgba(0, 0, 0, 0.15);
   overflow: hidden;
 }
 
@@ -320,7 +323,7 @@ const navigateToRegister = () => {
   align-items: center;
   justify-content: center;
   padding: 60px;
-  background: #fff;
+  background: rgba(255, 255, 255, 0.6);
 }
 
 .login-card {

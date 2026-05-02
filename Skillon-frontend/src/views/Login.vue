@@ -5,13 +5,13 @@
       <div class="left-panel">
         <div class="left-content">
           <div class="illustration">
-            <svg viewBox="0 0 400 400" class="illustration-svg">
-              <defs>
-                <linearGradient id="grad1" x1="0%" y1="0%" x2="100%" y2="100%">
-                  <stop offset="0%" style="stop-color:#667eea;stop-opacity:1" />
-                  <stop offset="100%" style="stop-color:#764ba2;stop-opacity:1" />
-                </linearGradient>
-              </defs>
+          <svg viewBox="0 0 400 400" class="illustration-svg">
+            <defs>
+              <linearGradient id="grad1" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" style="stop-color:#4facfe;stop-opacity:1" />
+                <stop offset="100%" style="stop-color:#00f2fe;stop-opacity:1" />
+              </linearGradient>
+            </defs>
               <!-- 背景装饰 -->
               <circle cx="350" cy="50" r="30" fill="#f0f0f0" opacity="0.3" />
               <circle cx="50" cy="350" r="40" fill="#f0f0f0" opacity="0.3" />
@@ -90,7 +90,7 @@
                   :class="{ active: loginForm.role === '0' }"
                   @click="loginForm.role = '0'"
                 >
-                  普通用户
+                  用户
                 </div>
                 <div 
                   class="role-tab"
@@ -143,7 +143,7 @@ import { ref, reactive } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { useUserStore } from '../stores/user'
-import bgImage from '../../assets/bg.jpg'
+import bgImage from '../assets/bg.jpg'
 
 const router = useRouter()
 
@@ -252,7 +252,7 @@ const navigateToRegister = () => {
 /* 左侧面板 */
 .left-panel {
   flex: 1;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -370,28 +370,29 @@ const navigateToRegister = () => {
 
 .role-tab {
   flex: 1;
-  padding: 12px 16px;
+  padding: 12px 10px;
   border-radius: 8px;
   background: transparent;
   cursor: pointer;
   transition: all 0.3s;
   text-align: center;
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 500;
   color: #606266;
   position: relative;
+  white-space: nowrap;
 }
 
 .role-tab:hover {
   background: rgba(255, 255, 255, 0.7);
-  color: #667eea;
+  color: #4facfe;
   transform: translateY(-1px);
 }
 
 .role-tab.active {
-  background: linear-gradient(135deg, rgba(102, 126, 234, 0.9) 0%, rgba(118, 74, 162, 0.9) 100%);
+  background: linear-gradient(135deg, rgba(79, 172, 254, 0.9) 0%, rgba(0, 242, 254, 0.9) 100%);
   color: #fff;
-  box-shadow: 0 4px 15px rgba(102, 126, 234, 0.35);
+  box-shadow: 0 4px 15px rgba(79, 172, 254, 0.35);
   transform: translateY(-1px);
 }
 
@@ -407,14 +408,14 @@ const navigateToRegister = () => {
   height: 48px;
   font-size: 16px;
   border-radius: 10px;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
   border: none;
 }
 
 .login-button:hover {
   opacity: 0.9;
   transform: translateY(-2px);
-  box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+  box-shadow: 0 5px 15px rgba(79, 172, 254, 0.3);
 }
 
 .login-footer {

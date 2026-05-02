@@ -84,30 +84,27 @@
             </el-form-item>
             
             <el-form-item prop="role" class="role-selector">
-              <div class="role-buttons">
+              <div class="role-tabs">
                 <div 
-                  class="role-btn"
+                  class="role-tab"
                   :class="{ active: loginForm.role === '0' }"
                   @click="loginForm.role = '0'"
                 >
-                  <div class="role-icon">👤</div>
-                  <div class="role-name">普通用户</div>
+                  普通用户
                 </div>
                 <div 
-                  class="role-btn"
+                  class="role-tab"
                   :class="{ active: loginForm.role === '1' }"
                   @click="loginForm.role = '1'"
                 >
-                  <div class="role-icon">👨‍💼</div>
-                  <div class="role-name">管理员</div>
+                  管理员
                 </div>
                 <div 
-                  class="role-btn"
+                  class="role-tab"
                   :class="{ active: loginForm.role === '2' }"
                   @click="loginForm.role = '2'"
                 >
-                  <div class="role-icon">🏪</div>
-                  <div class="role-name">商家</div>
+                  商家
                 </div>
               </div>
             </el-form-item>
@@ -356,42 +353,36 @@ const navigateToRegister = () => {
   margin-bottom: 20px;
 }
 
-.role-buttons {
+.role-tabs {
   display: flex;
-  gap: 12px;
+  background: #f5f5f5;
+  border-radius: 10px;
+  padding: 4px;
+  gap: 4px;
 }
 
-.role-btn {
+.role-tab {
   flex: 1;
-  padding: 16px 10px;
-  border: 2px solid #e5e5e5;
-  border-radius: 12px;
-  background: #fff;
+  padding: 12px 16px;
+  border-radius: 8px;
+  background: transparent;
   cursor: pointer;
   transition: all 0.3s;
   text-align: center;
-}
-
-.role-btn:hover {
-  border-color: #667eea;
-  transform: translateY(-2px);
-  box-shadow: 0 5px 15px rgba(102, 126, 234, 0.15);
-}
-
-.role-btn.active {
-  border-color: #667eea;
-  background: linear-gradient(135deg, rgba(102, 126, 234, 0.1) 0%, rgba(118, 74, 162, 0.1) 100%);
-}
-
-.role-icon {
-  font-size: 28px;
-  margin-bottom: 8px;
-}
-
-.role-name {
   font-size: 14px;
-  color: #303133;
   font-weight: 500;
+  color: #606266;
+}
+
+.role-tab:hover {
+  background: rgba(102, 126, 234, 0.08);
+  color: #667eea;
+}
+
+.role-tab.active {
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: #fff;
+  box-shadow: 0 2px 8px rgba(102, 126, 234, 0.3);
 }
 
 .form-options {
@@ -459,21 +450,9 @@ const navigateToRegister = () => {
     padding: 40px 30px;
   }
   
-  .role-buttons {
-    gap: 8px;
-  }
-  
-  .role-btn {
-    padding: 12px 8px;
-  }
-  
-  .role-icon {
-    font-size: 24px;
-    margin-bottom: 6px;
-  }
-  
-  .role-name {
-    font-size: 12px;
+  .role-tab {
+    padding: 10px 12px;
+    font-size: 13px;
   }
 }
 
@@ -503,22 +482,15 @@ const navigateToRegister = () => {
     padding: 30px 20px;
   }
   
-  .role-buttons {
-    gap: 6px;
+  .role-tabs {
+    padding: 3px;
+    border-radius: 8px;
   }
   
-  .role-btn {
-    padding: 10px 6px;
-    border-radius: 10px;
-  }
-  
-  .role-icon {
-    font-size: 20px;
-    margin-bottom: 4px;
-  }
-  
-  .role-name {
-    font-size: 11px;
+  .role-tab {
+    padding: 8px 10px;
+    font-size: 12px;
+    border-radius: 6px;
   }
 }
 </style>

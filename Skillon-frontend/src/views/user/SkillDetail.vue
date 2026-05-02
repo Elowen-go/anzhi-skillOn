@@ -224,22 +224,34 @@
       <div class="related-skills-section">
         <h3>相关技能</h3>
         <div class="related-skills">
-          <el-card
+          <div
             v-for="relatedSkill in relatedSkills"
             :key="relatedSkill.id"
             class="related-skill-card"
-            :body-style="{ padding: '15px' }"
             @click="viewSkillDetail(relatedSkill.id)"
           >
+            <div class="related-skill-image">
+              <img
+                :src="relatedSkill.coverImage ? getImageUrl(relatedSkill.coverImage) : getRelatedSkillImage(relatedSkill)"
+                :alt="relatedSkill.title"
+              />
+            </div>
             <div class="related-skill-content">
+              <div class="related-skill-category" v-if="relatedSkill.category">{{ relatedSkill.category }}</div>
               <h4 class="related-skill-title">{{ relatedSkill.title }}</h4>
               <p class="related-skill-desc">{{ relatedSkill.description }}</p>
               <div class="related-skill-meta">
-                <span>{{ relatedSkill.username }}</span>
-                <span>{{ relatedSkill.createdAt }}</span>
+                <span class="meta-item">
+                  <el-icon><User /></el-icon>
+                  {{ relatedSkill.username }}
+                </span>
+                <span class="meta-item">
+                  <el-icon><Clock /></el-icon>
+                  {{ relatedSkill.createdAt }}
+                </span>
               </div>
             </div>
-          </el-card>
+          </div>
         </div>
       </div>
     </el-card>
@@ -249,7 +261,7 @@
 <script lang="ts" setup>
 import { ref, onMounted } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
-import { ChatDotRound, RefreshLeft } from '@element-plus/icons-vue'
+import { ChatDotRound, RefreshLeft, User, Clock } from '@element-plus/icons-vue'
 import { ElMessage } from 'element-plus'
 import { skillExchangeApi } from '../../api/skillexchange'
 import { userApi } from '../../api/user'
@@ -348,29 +360,15 @@ const skill = ref({
 })
 
 // 相关技能
-const relatedSkills = ref([
-  {
-    id: 2,
-    title: 'React开发技能交换',
-    description: '擅长React生态，希望交换Node.js后端技能',
-    username: '李四',
-    createdAt: '2024-01-14'
-  },
-  {
-    id: 3,
-    title: 'Vue3开发技能交换',
-    description: '熟悉Vue3 Composition API，希望交换Python技能',
-    username: '王五',
-    createdAt: '2024-01-13'
-  },
-  {
-    id: 4,
-    title: '前端性能优化技能交换',
-    description: '擅长前端性能优化，希望交换后端架构知识',
-    username: '赵六',
-    createdAt: '2024-01-12'
-  }
-])
+const relatedSkills = ref<Array<{
+  id: number;
+  title: string;
+  description: string;
+  username: string;
+  createdAt: string;
+  coverImage: string;
+  category: string;
+}>>([])
 
 // 加载技能详情
 const loadSkillDetail = async () => {
@@ -535,7 +533,6 @@ const loadRelatedSkills = async () => {
   try {
     let response = await skillExchangeApi.getSkillExchanges({ size: 3 }) as any
 
-    
     // 处理完整的Axios响应对象
     if (response.data) {
       response = response.data
@@ -549,23 +546,33 @@ const loadRelatedSkills = async () => {
     if (Array.isArray(response)) {
       relatedSkills.value = response.map((item: any) => ({
         id: item.id || 0,
-        title: item.title || '未知技能',
-        description: item.description || '暂无描述',
-        username: item.userName || '未知用户',
-        createdAt: formatDate(item.createTime || '')
+        title: item.title || item.skillTitle || '未知技能',
+        description: item.description || item.skillDesc || '暂无描述',
+        username: item.userName || item.username || '未知用户',
+        createdAt: formatDate(item.createTime || item.createdAt || ''),
+        coverImage: item.coverImage || item.skillImage || item.image || '',
+        category: item.categoryName || item.category || ''
       }))
     } else if (response && response.records) {
       relatedSkills.value = response.records.map((item: any) => ({
         id: item.id || 0,
-        title: item.title || '未知技能',
-        description: item.description || '暂无描述',
-        username: item.userName || '未知用户',
-        createdAt: formatDate(item.createTime || '')
+        title: item.title || item.skillTitle || '未知技能',
+        description: item.description || item.skillDesc || '暂无描述',
+        username: item.userName || item.username || '未知用户',
+        createdAt: formatDate(item.createTime || item.createdAt || ''),
+        coverImage: item.coverImage || item.skillImage || item.image || '',
+        category: item.categoryName || item.category || ''
       }))
     }
   } catch (err) {
-
+    console.error('加载相关技能失败:', err)
   }
+}
+
+// 获取相关技能图片
+const getRelatedSkillImage = (skill: any) => {
+  const prompt = encodeURIComponent(`${skill.title}，技能教学，专业技能展示，高清摄影`)
+  return `https://trae-api-cn.mchost.guru/api/ide/v1/text_to_image?prompt=${prompt}&image_size=square`
 }
 
 // 页面加载时获取技能详情
@@ -770,6 +777,8 @@ const getLearnType = (learnType: number | string): string => {
 <style scoped>
 .skill-detail-container {
   padding: 20px;
+  min-height: 100vh;
+  background: linear-gradient(135deg, #f5f7fa 0%, #e8ecf1 50%, #f0f4f8 100%);
 }
 
 .breadcrumb {
@@ -915,44 +924,96 @@ const getLearnType = (learnType: number | string): string => {
 
 .related-skills {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
-  gap: 20px;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: 24px;
 }
 
 .related-skill-card {
+  background: white;
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08);
   cursor: pointer;
   transition: all 0.3s ease;
+  display: flex;
+  flex-direction: column;
 }
 
 .related-skill-card:hover {
-  transform: translateY(-5px);
-  box-shadow: 0 10px 20px rgba(0, 0, 0, 0.1);
+  transform: translateY(-4px);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+}
+
+.related-skill-image {
+  width: 100%;
+  height: 180px;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.related-skill-image img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.3s ease;
+}
+
+.related-skill-card:hover .related-skill-image img {
+  transform: scale(1.05);
+}
+
+.related-skill-content {
+  padding: 20px;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.related-skill-category {
+  display: inline-block;
+  padding: 4px 12px;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: white;
+  border-radius: 12px;
+  font-size: 12px;
+  margin-bottom: 12px;
+  align-self: flex-start;
 }
 
 .related-skill-title {
-  margin: 0 0 10px 0;
-  font-size: 16px;
+  margin: 0 0 12px 0;
+  font-size: 18px;
   font-weight: 600;
-  color: var(--el-text-color-primary);
+  color: var(--text-primary);
+  line-height: 1.4;
 }
 
 .related-skill-desc {
-  margin: 0 0 15px 0;
+  margin: 0 0 16px 0;
   font-size: 14px;
-  line-height: 1.5;
-  color: var(--el-text-color-secondary);
+  line-height: 1.6;
+  color: var(--text-secondary);
+  flex: 1;
   overflow: hidden;
   text-overflow: ellipsis;
   display: -webkit-box;
-  line-clamp: 2;
+  -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
 }
 
 .related-skill-meta {
   display: flex;
   justify-content: space-between;
-  font-size: 12px;
-  color: var(--el-text-color-placeholder);
+  font-size: 13px;
+  color: var(--text-tertiary);
+  padding-top: 12px;
+  border-top: 1px solid var(--border-color);
+}
+
+.related-skill-meta .meta-item {
+  display: flex;
+  align-items: center;
+  gap: 4px;
 }
 
 @media (max-width: 768px) {

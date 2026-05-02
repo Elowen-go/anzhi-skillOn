@@ -1,5 +1,5 @@
 <template>
-  <div class="home">
+  <div class="home" :style="{ backgroundImage: `url(${bgImage})` }">
     <!-- 英雄区域 -->
     <section class="hero-section">
       <div class="hero-container">
@@ -150,11 +150,30 @@
     <section class="cta-section">
       <div class="container">
         <div class="cta-content">
-          <h2 class="cta-title">准备好开始你的技能之旅了吗？</h2>
-          <p class="cta-subtitle">加入 Skillon 社区，发现无限可能</p>
-          <div class="cta-buttons">
-            <el-button type="primary" size="large" @click="goToServices">浏览服务</el-button>
-            <el-button type="info" size="large" @click="goToSkillExchanges">技能交换</el-button>
+          <!-- 环绕图标 -->
+          <div class="cta-icons">
+            <div class="cta-icon icon-1">
+              <el-icon :size="24"><Opportunity /></el-icon>
+            </div>
+            <div class="cta-icon icon-2">
+              <el-icon :size="24"><Share /></el-icon>
+            </div>
+            <div class="cta-icon icon-3">
+              <el-icon :size="24"><Star /></el-icon>
+            </div>
+            <div class="cta-icon icon-4">
+              <el-icon :size="24"><ChatDotRound /></el-icon>
+            </div>
+          </div>
+          
+          <!-- 中心内容 -->
+          <div class="cta-center">
+            <h2 class="cta-title">准备好开始你的技能之旅了吗？</h2>
+            <p class="cta-subtitle">加入 Skillon 社区，发现无限可能</p>
+            <div class="cta-buttons">
+              <el-button type="primary" size="large" @click="goToServices">浏览服务</el-button>
+              <el-button type="info" size="large" @click="goToSkillExchanges">技能交换</el-button>
+            </div>
           </div>
         </div>
       </div>
@@ -169,6 +188,17 @@ import { serviceApi } from '../../api/service'
 import { skillExchangeApi } from '../../api/skillexchange'
 import { categoryApi, type Category } from '../../api/category'
 import { getImageUrl } from '../../utils/url'
+import bgImage from '../../assets/bg.jpg'
+import { 
+  Opportunity, 
+  Share, 
+  Trophy, 
+  UserFilled, 
+  Star, 
+  Connection, 
+  MagicStick,
+  ChatDotRound
+} from '@element-plus/icons-vue'
 
 // 服务类型定义
 interface Service {
@@ -366,7 +396,7 @@ onMounted(async () => {
         description: skill.description || '暂无描述',
         category: getCategoryName(skill.categoryId), // 直接传原始值
         tags: skill.tags ? skill.tags.split(',') : [],
-        image: `https://trae-api-cn.mchost.guru/api/ide/v1/text_to_image?prompt=${encodeURIComponent(skill.title || 'skill')}&image_size=square`,
+        image: skill.coverImage || `https://trae-api-cn.mchost.guru/api/ide/v1/text_to_image?prompt=${encodeURIComponent(skill.title || 'skill')}&amp;image_size=square`,
         username: skill.username || skill.userName || '未知用户',
         userId: skill.userId || 0,
         city: skill.city || '未知城市',
@@ -473,6 +503,7 @@ const getLearnType = (learnType: number | string): string => {
   --primary-color: #2E7D32; /* 绿色主色调 */
   --secondary-color: #66BB6A; /* 浅绿色 */
   --accent-color: #FFEB3B; /* 黄色强调色 */
+  --danger-color: #F56C6C; /* 危险/价格色 */
   --text-primary: #212121;
   --text-secondary: #616161;
   --text-light: #9E9E9E;
@@ -485,6 +516,11 @@ const getLearnType = (learnType: number | string): string => {
 .home {
   padding: 0;
   font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  background-attachment: fixed;
+  min-height: 100vh;
 }
 
 .container {
@@ -584,7 +620,7 @@ const getLearnType = (learnType: number | string): string => {
 /* 服务分类 */
 .category-section {
   padding: 80px 0;
-  background-color: var(--bg-light);
+  background-color: rgba(245, 245, 245, 0.7);
 }
 
 .section-title {
@@ -596,40 +632,62 @@ const getLearnType = (learnType: number | string): string => {
 }
 
 .category-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-  gap: 32px;
+  display: flex;
+  gap: 24px;
+  justify-content: center;
+  flex-wrap: wrap;
 }
 
 .category-card {
   text-align: center;
-  padding: 32px;
+  padding: 32px 40px;
   cursor: pointer;
-  transition: all 0.3s ease;
-  border-radius: var(--border-radius);
-  background-color: var(--white);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+  transition: all 0.4s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+  border-radius: 20px;
+  background: linear-gradient(145deg, #ffffff, #f5f5f5);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
+  min-width: 130px;
+  flex-shrink: 0;
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  position: relative;
+  overflow: hidden;
+}
+
+.category-card::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.8), transparent);
+  transition: all 0.4s;
 }
 
 .category-card:hover {
-  transform: translateY(-8px);
-  box-shadow: var(--shadow);
+  transform: translateY(-12px) scale(1.02);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.12);
+}
+
+.category-card:hover::after {
+  height: 100%;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.4), transparent);
 }
 
 .category-icon {
-  width: 80px;
-  height: 80px;
+  width: 70px;
+  height: 70px;
   border-radius: 50%;
   display: flex;
   align-items: center;
   justify-content: center;
-  margin: 0 auto 20px;
+  margin: 0 auto 16px;
   color: var(--white);
   font-weight: bold;
 }
 
 .category-name {
-  font-size: 18px;
+  font-size: 16px;
   font-weight: 500;
   color: var(--text-primary);
 }
@@ -637,7 +695,7 @@ const getLearnType = (learnType: number | string): string => {
 /* 推荐服务 */
 .service-section {
   padding: 80px 0;
-  background-color: var(--white);
+  background-color: rgba(255, 255, 255, 0.7);
 }
 
 .section-header {
@@ -753,7 +811,7 @@ const getLearnType = (learnType: number | string): string => {
 /* 技能交换 - 使用和技能交换页面一样的样式 */
 .skill-section {
   padding: 80px 0;
-  background-color: var(--bg-light);
+  background-color: rgba(245, 245, 245, 0.7);
 }
 
 .skill-grid {
@@ -819,14 +877,14 @@ const getLearnType = (learnType: number | string): string => {
 .skill-description {
   margin: 0 0 15px 0;
   font-size: 14px;
-  line-height: 1.5;
+  line-height: 1.6;
   color: var(--text-primary);
-  flex: 1;
   overflow: hidden;
   text-overflow: ellipsis;
   display: -webkit-box;
-  line-clamp: 3;
+  -webkit-line-clamp: 3;
   -webkit-box-orient: vertical;
+  max-height: 67px; /* 3行 * 22px(line-height) */
 }
 
 .skill-tags {
@@ -844,27 +902,105 @@ const getLearnType = (learnType: number | string): string => {
 
 /* 行动号召 */
 .cta-section {
-  padding: 100px 0;
-  background: linear-gradient(135deg, #409EFF 0%, #667eea 100%);
+  padding: 120px 0;
+  background: transparent;
   text-align: center;
-  color: var(--white);
+  position: relative;
+  overflow: hidden;
 }
 
 .cta-content {
-  max-width: 600px;
+  max-width: 900px;
   margin: 0 auto;
+  position: relative;
+  min-height: 450px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* 环绕图标 */
+.cta-icons {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  pointer-events: none;
+}
+
+.cta-icon {
+  position: absolute;
+  width: 50px;
+  height: 50px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.9);
+  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #666;
+  animation: float 6s ease-in-out infinite;
+}
+
+.icon-1 {
+  top: 5%;
+  left: 5%;
+  animation-delay: 0s;
+}
+
+.icon-2 {
+  top: 10%;
+  right: 10%;
+  animation-delay: 1s;
+}
+
+.icon-3 {
+  bottom: 15%;
+  right: 5%;
+  animation-delay: 2s;
+}
+
+.icon-4 {
+  bottom: 5%;
+  left: 10%;
+  animation-delay: 3s;
+}
+
+@keyframes float {
+  0%, 100% {
+    transform: translateY(0) scale(1);
+  }
+  50% {
+    transform: translateY(-8px) scale(1.05);
+  }
+}
+
+/* 中心内容 */
+.cta-center {
+  background: rgba(255, 255, 255, 0.95);
+  padding: 60px 80px;
+  border-radius: 24px;
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.12);
+  position: relative;
+  z-index: 10;
+  border: 1px solid rgba(0, 0, 0, 0.08);
+  backdrop-filter: blur(10px);
+  min-width: 500px;
 }
 
 .cta-title {
-  font-size: 36px;
+  font-size: 38px;
   font-weight: bold;
-  margin-bottom: 20px;
+  margin-bottom: 16px;
+  color: #333;
+  line-height: 1.3;
 }
 
 .cta-subtitle {
   font-size: 18px;
   margin-bottom: 40px;
-  opacity: 0.9;
+  color: #888;
 }
 
 .cta-buttons {
@@ -872,6 +1008,37 @@ const getLearnType = (learnType: number | string): string => {
   gap: 20px;
   justify-content: center;
   flex-wrap: wrap;
+}
+
+.cta-buttons .el-button {
+  padding: 14px 44px;
+  font-size: 16px;
+  font-weight: 500;
+  border-radius: 12px;
+  transition: all 0.3s ease;
+}
+
+.cta-buttons .el-button--primary {
+  background: linear-gradient(135deg, #5f6c7b, #6c7a89);
+  color: white;
+  border: none;
+  box-shadow: 0 4px 12px rgba(95, 108, 123, 0.25);
+}
+
+.cta-buttons .el-button--primary:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 18px rgba(95, 108, 123, 0.35);
+}
+
+.cta-buttons .el-button--info {
+  background: white;
+  color: #5f6c7b;
+  border: 2px solid #5f6c7b;
+}
+
+.cta-buttons .el-button--info:hover {
+  background: #f5f7fa;
+  transform: translateY(-2px);
 }
 
 /* 响应式设计 */

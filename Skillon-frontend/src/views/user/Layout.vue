@@ -477,7 +477,9 @@ onUnmounted(() => {
 }
 
 .navbar {
-  background-color: transparent;
+  background: transparent;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
   box-shadow: none;
   position: fixed;
   top: 0;
@@ -485,26 +487,28 @@ onUnmounted(() => {
   width: 100%;
   z-index: 1000;
   transition: all 0.3s ease;
+  border-bottom: 1px solid transparent;
 }
 
 .navbar .navbar-title {
-  color: #409EFF;
+  color: #2E7D32;
   font-weight: bold;
-  transition: color 0.3s ease;
+  transition: all 0.3s ease;
 }
 
 .navbar .nav-item,
 .navbar .user {
   color: #303133;
-  font-weight: bold;
-  transition: color 0.3s ease;
+  font-weight: 500;
+  transition: all 0.3s ease;
 }
 
 .navbar.scrolled {
-  box-shadow: 0 2px 20px rgba(0, 0, 0, 0.08);
-  background: rgba(255, 255, 255, 0.85);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.12);
+  background: rgba(255, 255, 255, 0.95);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border-bottom: 1px solid rgba(46, 125, 50, 0.1);
 }
 
 .navbar-container {
@@ -545,27 +549,34 @@ onUnmounted(() => {
   text-decoration: none;
   font-size: 14px;
   font-weight: 500;
-  transition: color 0.3s;
-  padding: 8px 0;
+  transition: all 0.3s ease;
+  padding: 10px 16px;
   position: relative;
+  border-radius: 8px;
 }
 
 .nav-item:hover {
-  color: #409EFF;
+  color: #2E7D32;
+  background-color: rgba(46, 125, 50, 0.08);
+  transform: translateY(-1px);
 }
 
 .nav-item.active {
-  color: #409EFF;
+  color: #2E7D32;
+  background-color: rgba(46, 125, 50, 0.12);
+  font-weight: 600;
 }
 
 .nav-item.active::after {
   content: '';
   position: absolute;
-  bottom: 0;
-  left: 0;
-  width: 100%;
-  height: 2px;
-  background-color: #409EFF;
+  bottom: -1px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 24px;
+  height: 3px;
+  background: linear-gradient(90deg, #2E7D32, #66BB6A);
+  border-radius: 2px;
 }
 
 .navbar-right {
@@ -576,42 +587,52 @@ onUnmounted(() => {
 
 .message-icon {
   cursor: pointer;
-  padding: 8px;
-  border-radius: 4px;
-  transition: background-color 0.3s;
+  padding: 10px;
+  border-radius: 10px;
+  transition: all 0.3s ease;
   color: #303133;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .message-icon:hover {
-  background-color: #f5f7fa;
-  color: #409EFF;
+  background: linear-gradient(135deg, rgba(46, 125, 50, 0.1), rgba(102, 187, 106, 0.1));
+  color: #2E7D32;
+  transform: translateY(-2px);
 }
 
 .chat-icon {
   cursor: pointer;
-  padding: 8px;
-  border-radius: 4px;
-  transition: background-color 0.3s;
+  padding: 10px;
+  border-radius: 10px;
+  transition: all 0.3s ease;
   color: #303133;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .chat-icon:hover {
-  background-color: #f5f7fa;
-  color: #409EFF;
+  background: linear-gradient(135deg, rgba(46, 125, 50, 0.1), rgba(102, 187, 106, 0.1));
+  color: #2E7D32;
+  transform: translateY(-2px);
 }
 
 .user {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
   cursor: pointer;
-  padding: 4px 8px;
-  border-radius: 4px;
-  transition: background-color 0.3s;
+  padding: 6px 12px;
+  border-radius: 12px;
+  transition: all 0.3s ease;
+  background: rgba(255, 255, 255, 0.5);
 }
 
 .user:hover {
-  background-color: #f5f7fa;
+  background: linear-gradient(135deg, rgba(46, 125, 50, 0.1), rgba(102, 187, 106, 0.1));
+  transform: translateY(-1px);
 }
 
 .main {

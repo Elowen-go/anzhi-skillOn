@@ -283,6 +283,8 @@ onMounted(async () => {
 <style scoped>
 .services {
   padding: 0;
+  min-height: 100vh;
+  background: linear-gradient(135deg, #f5f7fa 0%, #e8ecf1 50%, #f0f4f8 100%);
 }
 
 .page-title {

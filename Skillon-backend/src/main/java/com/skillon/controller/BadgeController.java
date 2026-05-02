@@ -64,7 +64,7 @@ public class BadgeController {
 
     /**
      * 手动检测并发放徽章（调试用）
-     * @param userId 用户ID
+     * @param badge 徽章信息
      * @return 无返回值
      */
     @PostMapping("/admin/create")
@@ -85,7 +85,7 @@ public class BadgeController {
 
     /**
      * 管理端：创建徽章
-     * @param badge 徽章信息
+     * @param badgeId 徽章ID
      * @return 无返回值
      */
     @DeleteMapping("/admin/delete/{badgeId}")

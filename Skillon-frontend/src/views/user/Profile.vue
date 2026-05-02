@@ -2055,6 +2055,8 @@ watch(
 <style scoped>
 .profile-container {
   padding: 20px;
+  min-height: 100vh;
+  background: linear-gradient(135deg, #f5f7fa 0%, #e8ecf1 50%, #f0f4f8 100%);
 }
 
 /* 主内容区域 */

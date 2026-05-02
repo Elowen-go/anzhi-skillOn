@@ -83,12 +83,33 @@
               />
             </el-form-item>
             
-            <el-form-item prop="role">
-              <el-select v-model="loginForm.role" placeholder="请选择登录角色" size="large">
-                <el-option label="普通用户" value="0" />
-                <el-option label="管理员" value="1" />
-                <el-option label="商家" value="2" />
-              </el-select>
+            <el-form-item prop="role" class="role-selector">
+              <div class="role-buttons">
+                <div 
+                  class="role-btn"
+                  :class="{ active: loginForm.role === '0' }"
+                  @click="loginForm.role = '0'"
+                >
+                  <div class="role-icon">👤</div>
+                  <div class="role-name">普通用户</div>
+                </div>
+                <div 
+                  class="role-btn"
+                  :class="{ active: loginForm.role === '1' }"
+                  @click="loginForm.role = '1'"
+                >
+                  <div class="role-icon">👨‍💼</div>
+                  <div class="role-name">管理员</div>
+                </div>
+                <div 
+                  class="role-btn"
+                  :class="{ active: loginForm.role === '2' }"
+                  @click="loginForm.role = '2'"
+                >
+                  <div class="role-icon">🏪</div>
+                  <div class="role-name">商家</div>
+                </div>
+              </div>
             </el-form-item>
             
             <el-form-item class="form-options">
@@ -109,28 +130,6 @@
               </el-button>
             </el-form-item>
           </el-form>
-          
-          <div class="divider">
-            <span>或者</span>
-          </div>
-          
-          <div class="social-login">
-            <button class="social-btn wechat">
-              <svg viewBox="0 0 24 24" width="20" height="20">
-                <path fill="#07c160" d="M8.691 2.188C3.891 2.188 0 5.476 0 9.53c0 2.212 1.17 4.203 3.002 5.55a.59.59 0 0 1 .213.665l-.39 1.48c-.019.07-.048.141-.048.213 0 .163.13.295.29.295a.326.326 0 0 0 .167-.054l1.903-1.114a.864.864 0 0 1 .717-.098 10.16 10.16 0 0 0 2.837.403c.276 0 .543-.027.811-.05-.857-2.578.157-4.972 1.932-6.446 1.703-1.415 3.882-1.98 5.853-1.838-.576-3.583-4.196-6.348-8.596-6.348zM5.785 5.991c.642 0 1.162.529 1.162 1.18a1.17 1.17 0 0 1-1.162 1.178A1.17 1.17 0 0 1 4.623 7.17c0-.651.52-1.18 1.162-1.18zm5.813 0c.642 0 1.162.529 1.162 1.18a1.17 1.17 0 0 1-1.162 1.178 1.17 1.17 0 0 1-1.162-1.178c0-.651.52-1.18 1.162-1.18zm5.34 2.867c-1.797-.052-3.746.512-5.28 1.786-1.72 1.428-2.687 3.72-1.78 6.22.942 2.453 3.666 4.229 6.884 4.229.826 0 1.622-.12 2.361-.336a.722.722 0 0 1 .598.082l1.584.926a.272.272 0 0 0 .14.047c.134 0 .24-.112.24-.247 0-.06-.024-.12-.04-.178l-.327-1.233a.582.582 0 0 1-.023-.156.49.49 0 0 1 .201-.398C23.024 18.48 24 16.82 24 14.98c0-3.21-2.931-5.837-7.062-6.122zm-2.036 3.354c.535 0 .969.44.969.982a.976.976 0 0 1-.969.983.976.976 0 0 1-.969-.983c0-.542.434-.982.97-.982zm4.844 0c.535 0 .969.44.969.982a.976.976 0 0 1-.969.983.976.976 0 0 1-.969-.983c0-.542.434-.982.97-.982z"/>
-              </svg>
-            </button>
-            <button class="social-btn qq">
-              <svg viewBox="0 0 24 24" width="20" height="20">
-                <path fill="#12b7f5" d="M12.003 2c-2.265 0-6.29 1.364-6.29 7.325v1.195S3.55 14.96 3.55 17.474c0 .665.17 1.025.28 1.025.113 0 .678-.36 1.245-1.702 0 0-.282-2.842 2.815-2.842.852 0 1.693.227 2.442.68 0 0-3.682 1.218-3.682 4.77 0 2.27 1.93 3.096 4.353 3.096 2.422 0 4.354-.826 4.354-3.096 0-3.552-3.682-4.77-3.682-4.77.748-.453 1.589-.68 2.442-.68 3.096 0 2.816 2.842 2.816 2.842.567 1.342 1.132 1.702 1.245 1.702.11 0 .28-.36.28-1.025 0-2.514-2.164-6.954-2.164-6.954V9.325C18.293 3.364 14.268 2 12.003 2z"/>
-              </svg>
-            </button>
-            <button class="social-btn github">
-              <svg viewBox="0 0 24 24" width="20" height="20">
-                <path fill="#333" d="M12 0C5.374 0 0 5.373 0 12c0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23A11.509 11.509 0 0112 5.803c1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576C20.566 21.797 24 17.3 24 12c0-6.627-5.373-12-12-12z"/>
-              </svg>
-            </button>
-          </div>
           
           <div class="login-footer">
             <span>还没有账户？</span>
@@ -353,6 +352,48 @@ const navigateToRegister = () => {
   margin-bottom: 30px;
 }
 
+.role-selector {
+  margin-bottom: 20px;
+}
+
+.role-buttons {
+  display: flex;
+  gap: 12px;
+}
+
+.role-btn {
+  flex: 1;
+  padding: 16px 10px;
+  border: 2px solid #e5e5e5;
+  border-radius: 12px;
+  background: #fff;
+  cursor: pointer;
+  transition: all 0.3s;
+  text-align: center;
+}
+
+.role-btn:hover {
+  border-color: #667eea;
+  transform: translateY(-2px);
+  box-shadow: 0 5px 15px rgba(102, 126, 234, 0.15);
+}
+
+.role-btn.active {
+  border-color: #667eea;
+  background: linear-gradient(135deg, rgba(102, 126, 234, 0.1) 0%, rgba(118, 74, 162, 0.1) 100%);
+}
+
+.role-icon {
+  font-size: 28px;
+  margin-bottom: 8px;
+}
+
+.role-name {
+  font-size: 14px;
+  color: #303133;
+  font-weight: 500;
+}
+
 .form-options {
   display: flex;
   justify-content: space-between;
@@ -373,52 +414,6 @@ const navigateToRegister = () => {
   opacity: 0.9;
   transform: translateY(-2px);
   box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
-}
-
-.divider {
-  display: flex;
-  align-items: center;
-  margin: 25px 0;
-  color: #909399;
-  font-size: 14px;
-}
-
-.divider::before,
-.divider::after {
-  content: '';
-  flex: 1;
-  height: 1px;
-  background: #e5e5e5;
-}
-
-.divider span {
-  padding: 0 15px;
-}
-
-.social-login {
-  display: flex;
-  justify-content: center;
-  gap: 20px;
-  margin-bottom: 30px;
-}
-
-.social-btn {
-  width: 48px;
-  height: 48px;
-  border: 1px solid #e5e5e5;
-  border-radius: 12px;
-  background: #fff;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transition: all 0.3s;
-}
-
-.social-btn:hover {
-  border-color: #667eea;
-  transform: translateY(-3px);
-  box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
 }
 
 .login-footer {
@@ -463,6 +458,23 @@ const navigateToRegister = () => {
   .right-panel {
     padding: 40px 30px;
   }
+  
+  .role-buttons {
+    gap: 8px;
+  }
+  
+  .role-btn {
+    padding: 12px 8px;
+  }
+  
+  .role-icon {
+    font-size: 24px;
+    margin-bottom: 6px;
+  }
+  
+  .role-name {
+    font-size: 12px;
+  }
 }
 
 @media (max-width: 480px) {
@@ -489,6 +501,24 @@ const navigateToRegister = () => {
   
   .right-panel {
     padding: 30px 20px;
+  }
+  
+  .role-buttons {
+    gap: 6px;
+  }
+  
+  .role-btn {
+    padding: 10px 6px;
+    border-radius: 10px;
+  }
+  
+  .role-icon {
+    font-size: 20px;
+    margin-bottom: 4px;
+  }
+  
+  .role-name {
+    font-size: 11px;
   }
 }
 </style>

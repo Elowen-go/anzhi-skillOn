@@ -1,7 +1,5 @@
 # Skillon 技能服务平台
 
-<div align="center">
-
 **项目名称：Skillon（Skill + On）**
 
 **——开启技能 · 技能在线**
@@ -11,8 +9,6 @@
 ![Build Status](https://img.shields.io/badge/build-passing-brightgreen)
 ![Version](https://img.shields.io/badge/version-1.0.0-blue)
 ![License](https://img.shields.io/badge/license-MIT-green)
-
-</div>
 
 ***
 
@@ -33,7 +29,7 @@
 
 ## 项目简介
 
-Skillon（Skill + On）是一款专注于技能服务的综合性平台，寓意"开启技能、技能在线"。平台致力于连接技能需求者与技能服务者，打造一个集**技能交换（免费互助）**与**技能商城（付费专业服务）**于一体的双向价值平台。
+Skillon（Skill + On）是一款专注于技能服务的综合性平台，寓意"开启技能、技能在线"。平台致力于连接技能需求者与技能服务者，打造一个集\*\*技能交换（免费互助）**与**技能商城（付费专业服务）\*\*于一体的双向价值平台。
 
 ### 核心特色
 
@@ -133,7 +129,7 @@ git clone <repository-url>
 cd Skillon/Skillon-backend
 ```
 
-2. 配置数据库
+1. 配置数据库
 
 编辑 `src/main/resources/application.yml`，修改数据库连接信息：
 
@@ -145,14 +141,14 @@ spring:
     password: your_password
 ```
 
-4. 初始化数据库
+1. 初始化数据库
 
 ```bash
 # 执行数据库脚本
 mysql -u root -p < src/main/resources/skillon.sql
 ```
 
-5. 启动后端服务
+1. 启动后端服务
 
 ```bash
 mvn clean install
@@ -169,13 +165,13 @@ mvn spring-boot:run
 cd ../Skillon-frontend
 ```
 
-2. 安装依赖
+1. 安装依赖
 
 ```bash
 npm install
 ```
 
-3. 配置环境变量
+1. 配置环境变量
 
 编辑 `.env.development`：
 
@@ -183,7 +179,7 @@ npm install
 VITE_API_BASE_URL=http://localhost:8080/api
 ```
 
-4. 启动开发服务器
+1. 启动开发服务器
 
 ```bash
 npm run dev
@@ -193,10 +189,10 @@ npm run dev
 
 ### 访问平台
 
-- **用户端**：http://localhost:5173
-- **商家端**：http://localhost:5173/merchant
-- **管理端**：http://localhost:5173/admin
-- **API文档**：http://localhost:8080/swagger-ui.html
+- **用户端**：<http://localhost:5173>
+- **商家端**：<http://localhost:5173/merchant>
+- **管理端**：<http://localhost:5173/admin>
+- **API文档**：<http://localhost:8080/swagger-ui.html>
 
 ***
 
@@ -313,7 +309,7 @@ cd Skillon-backend
 mvn clean package
 ```
 
-2. 运行JAR包
+1. 运行JAR包
 
 ```bash
 java -jar target/skillon-backend.jar --spring.profiles.active=prod
@@ -328,7 +324,7 @@ cd Skillon-frontend
 npm run build
 ```
 
-2. 部署 `dist` 目录到Web服务器（Nginx、Apache等）
+1. 部署 `dist` 目录到Web服务器（Nginx、Apache等）
 
 Nginx配置示例：
 
@@ -396,47 +392,45 @@ Token默认有效期为24小时，过期后需要重新登录。可以在后端�
 
 ## 联系方式
 
-- **项目地址**：[GitHub Repository]
-- **问题反馈**：[Issues]
-- **邮箱**：[your-email@example.com]
+- **项目地址**：\[GitHub Repository]
+- **问题反馈**：\[Issues]
+- **邮箱**：\[<your-email@example.com>]
 
----
+***
 
 ## 更新日志
 
 ### v1.2 (2026-05-02)
 
 #### 前端优化
+
 - **首页视觉升级**
   - 添加自定义背景图片
   - 分类卡片重新设计（圆角、阴影、渐变色）
   - CTA区域改为图标环绕设计
   - 添加毛玻璃效果
-
 - **登录页全面升级**
   - 左侧插画区域（薄荷绿渐变）
   - 右侧表单区（磨砂玻璃效果）
   - 角色选择改为标签页形式（普通用户/商家/管理员）
   - 背景图与首页保持一致
-
 - **用户体验优化**
   - 导航栏滚动效果（顶部透明/滚动后模糊）
   - 登录状态持久化（localStorage存储）
   - 应用启动时自动恢复登录状态
   - 退出登录时清除Token黑名单
-
 - **技能交换详情页优化**
   - 相关技能卡片展示优化
   - 支持用户上传的封面图
   - 图片加载逻辑优化
-
 - **视觉风格统一**
   - 统一配色：薄荷绿 (#a8edea)、淡粉色 (#fed6e3)
   - 圆角风格统一（16px/20px）
   - 阴影效果柔和化
 
----
+***
 
-<div align="center">
-  <p>Made with ❤️ by Skillon Team</p>
-</div>
+```
+ Made with ❤️ by Skillon Team
+```
+

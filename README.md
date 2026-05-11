@@ -29,7 +29,7 @@
 
 ## 项目简介
 
-Skillon（Skill + On）是一款专注于技能服务的综合性平台，寓意"开启技能、技能在线"。平台致力于连接技能需求者与技能服务者，打造一个集\*\*技能交换（免费互助）**与**技能商城（付费专业服务）\*\*于一体的双向价值平台。
+Skillon（Skill + On）是一款专注于技能服务的综合性平台，寓意"开启技能、技能在线"。平台致力于连接技能需求者与技能服务者，打造一个集**技能交换（免费互助）**与**技能商城（付费专业服务）**于一体的双向价值平台。
 
 ### 核心特色
 
@@ -125,7 +125,7 @@ Skillon/
 1. 克隆项目
 
 ```bash
-git clone <repository-url>
+git clone https://gitee.com/vibe-wave/SkillOn-AnZhi.git
 cd Skillon/Skillon-backend
 ```
 
@@ -392,9 +392,9 @@ Token默认有效期为24小时，过期后需要重新登录。可以在后端�
 
 ## 联系方式
 
-- **项目地址**：\[GitHub Repository]
-- **问题反馈**：\[Issues]
-- **邮箱**：\[<your-email@example.com>]
+- **项目地址**：https://gitee.com/vibe-wave/SkillOn-AnZhi
+- **问题反馈**：Issues
+- **邮箱**：<your-email@example.com>
 
 ***
 
@@ -433,4 +433,3 @@ Token默认有效期为24小时，过期后需要重新登录。可以在后端�
 ```
  Made with ❤️ by Skillon Team
 ```
-

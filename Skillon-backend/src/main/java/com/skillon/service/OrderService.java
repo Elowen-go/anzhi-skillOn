@@ -10,6 +10,7 @@ public interface OrderService extends IService<Order> {
     List<Order> getOrdersByUserId(Long userId, Integer page, Integer size, Integer status);
     List<Order> getOrdersByMerchantId(Long merchantId, Integer page, Integer size, Integer status);
     Order getOrderById(Long orderId);
+    Order getByOrderNo(String orderNo);
     boolean updateOrderStatus(Long orderId, Integer status);
     boolean payOrder(Long orderId, Integer paymentMethod);
     boolean cancelOrder(Long orderId);

@@ -65,6 +65,8 @@ public class AlipayService {
         
         System.out.println("Alipay bizContent: " + bizContent);
         
+        request.setBizContent(bizContent);
+        
         return alipayClient.pageExecute(request).getBody();
     }
     

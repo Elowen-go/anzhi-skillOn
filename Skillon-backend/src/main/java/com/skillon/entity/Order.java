@@ -19,6 +19,7 @@ public class Order {
     private Integer status;
     private Integer paymentMethod;
     private LocalDateTime paymentTime;
+    private String tradeNo;
     private LocalDateTime serviceTime;
     private LocalDateTime applyCompleteTime;
     private Integer isEvaluated;

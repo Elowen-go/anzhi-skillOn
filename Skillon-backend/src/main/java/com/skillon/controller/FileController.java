@@ -163,9 +163,8 @@ public class FileController {
             File dest = new File(badgePath + File.separator + fileName);
             file.transferTo(dest);
 
-            // 返回完整的访问URL
-            String badgeUrl = uploadUrl + "/badges/" + fileName;
-            return Response.success(badgeUrl);
+            // 返回文件名（不是完整URL，更灵活）
+            return Response.success("badges/" + fileName);
         } catch (IOException e) {
             e.printStackTrace();
             return Response.error(500, "徽章上传失败");

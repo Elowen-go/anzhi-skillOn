@@ -119,6 +119,18 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
     }
 
     /**
+     * 根据订单号获取订单
+     * @param orderNo 订单号
+     * @return 订单实体
+     */
+    @Override
+    public Order getByOrderNo(String orderNo) {
+        LambdaQueryWrapper<Order> queryWrapper = new LambdaQueryWrapper<Order>()
+                .eq(Order::getOrderNo, orderNo);
+        return getOne(queryWrapper);
+    }
+
+    /**
      * 更新订单状态
      * @param orderId 订单ID
      * @param status 订单状态

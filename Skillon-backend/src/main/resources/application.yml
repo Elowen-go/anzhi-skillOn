@@ -18,12 +18,18 @@ server:
 
 # 支付宝沙箱配置
 alipay:
-  app-id: 2021006155622301
+  app-id: 9021000163667861
   private-key-file: classpath:cert/alipay_private_key.pem
-  public-key: MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAj0nvDbnp8m+V+ykrn6ML6yK2J5gR4+CK++Jg9nor+5I4ohbgmcQZFoWCvfhW8ZEe+PrH5Fy1khLngA7Ws8WAqxQet2W0N/V+4HePewBEX8CuDHOE+on4QY7FKrtLb5BTVvoTkHENgYgWsW8qzhsXKyvqUPWNfvNM8R2DCSe8z66OBKBnMIghf1vowd9mcvNl3qnVCOKoBtot0KHcU/RP9fEABmC+CAVziajXEBLtzt2GuN26emu+lv/CDAunW2/7W5l+4ddXuoBqjC3yGvxgXCfZCfx0z89lzga25gKxqqr7pDR/P1wJEsZr5KqPs/+RtCXIeJBaZ7UHPVGK1jEJHQIDAQAB
-  gateway-url: https://openapi.alipaydev.com/gateway.do
-  return-url: http://localhost:8080/alipay/return
-  notify-url: http://localhost:8080/alipay/notify
+  public-key: MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEApRNOznaau419Wx4l+zFDCuZkANPl/3WIczf5YD2bRxj1o2AkNGFW6DWLyYGH9m1f7qvWHAW0n7rYmKbWjPn06xQsAfgrKy8HaTxKFHeB2Jl5y/A+HD2Q/OH6DQbnKfgkdDlM0Ipsg7nv4pUogpMmHkS6HMD/vR51E0TFR40/MPLUE0KAStFIOoS7Pdt1AyJhRHU+AQ2Ub/7gTjDs/pPHtmqr4eDIdlwtmN1mBTr6o0DPQBAYejprTF/ImMzf5y9HO3NpQ5zQQUWNK/Wo7LchaQyfAd93s1sf/UNz7dwtYjFr5K3o5hUCD1ESDKvg9IWg9C6ykMppWBhJt+uMIkabMQIDAQAB
+  # 注意：使用沙箱环境的网关地址
+  gateway-url: https://openapi-sandbox.dl.alipaydev.com/gateway.do
+  # 同步回调地址（支付完成后跳转的页面）
+  # 必须指向公网可访问的后端接口，后端再重定向前端
+  return-url: https://glorifier-outcome-schilling.ngrok-free.dev/alipay/return
+  # 异步回调地址（支付宝服务器主动通知，需要公网可访问）
+  # 开发阶段：使用 ngrok 内网穿透生成公网地址
+  # ngrok 公网地址: https://glorifier-outcome-schilling.ngrok-free.dev
+  notify-url: https://glorifier-outcome-schilling.ngrok-free.dev/alipay/notify
 
 # 日志配置
 logging:

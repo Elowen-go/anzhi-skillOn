@@ -6,6 +6,13 @@
       <template #header>
         <div class="card-header">
           <span>订单信息</span>
+          <span v-if="!isExpired && countdown > 0" class="countdown">
+            <span class="countdown-label">支付剩余时间：</span>
+            <span class="countdown-time">{{ formatCountdown(countdown) }}</span>
+          </span>
+          <span v-else-if="isExpired" class="countdown expired">
+            订单已过期
+          </span>
         </div>
       </template>
       <div class="order-info">
@@ -66,13 +73,21 @@
     
     <div class="action-buttons">
       <el-button size="large" @click="handleCancel">取消支付</el-button>
-      <el-button type="primary" size="large" @click="handlePay" :loading="loading">立即支付</el-button>
+      <el-button 
+        type="primary" 
+        size="large" 
+        @click="handlePay" 
+        :loading="loading"
+        :disabled="isExpired"
+      >
+        {{ isExpired ? '订单已过期' : '立即支付' }}
+      </el-button>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
+import { ref, onMounted, onUnmounted } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { CreditCard, Wallet, Shop } from '@element-plus/icons-vue'
@@ -99,6 +114,47 @@ const loadingPaymentMethods = ref(false)
 
 // 加载状态
 const loading = ref(false)
+
+// 倒计时相关
+const countdown = ref(1800) // 30分钟 = 1800秒
+const isExpired = ref(false)
+let timer: number | null = null
+
+// 格式化倒计时
+const formatCountdown = (seconds: number): string => {
+  const hours = Math.floor(seconds / 3600)
+  const minutes = Math.floor((seconds % 3600) / 60)
+  const secs = seconds % 60
+  
+  if (hours > 0) {
+    return `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`
+  }
+  return `${minutes.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`
+}
+
+// 启动倒计时
+const startCountdown = () => {
+  timer = window.setInterval(() => {
+    if (countdown.value > 0) {
+      countdown.value--
+    } else {
+      isExpired.value = true
+      if (timer) {
+        clearInterval(timer)
+        timer = null
+      }
+      ElMessage.warning('订单已过期，请重新下单')
+    }
+  }, 1000)
+}
+
+// 停止倒计时
+const stopCountdown = () => {
+  if (timer) {
+    clearInterval(timer)
+    timer = null
+  }
+}
 
 // 加载订单详情
 const loadOrderDetail = async () => {
@@ -186,6 +242,13 @@ const getPaymentTypeText = (type: number) => {
 
 // 立即支付
 const handlePay = async () => {
+  // 检查订单是否过期
+  if (isExpired.value) {
+    ElMessage.error('订单已过期，请重新下单')
+    router.push('/user/orders')
+    return
+  }
+  
   loading.value = true
   try {
     const orderId = route.query.orderId as string
@@ -195,24 +258,61 @@ const handlePay = async () => {
       return
     }
     
-    // 调用支付API
-    const response = await orderApi.payOrder(orderId, parseInt(paymentMethod.value)) as any
-    
-    let result = false
-    if (response && response.data) {
-      if (response.data.data) {
-        result = !!response.data.data
-      } else {
-        result = !!response.data
+    // 如果是支付宝支付，调用支付宝接口
+    if (paymentMethod.value === '2') {
+      const response = await fetch(`/api/alipay/pay/${orderId}`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        }
+      })
+      
+      if (!response.ok) {
+        ElMessage.error(`网络错误: ${response.status}`)
+        return
       }
-    }
-    
-    if (result) {
-      ElMessage.success('支付成功')
-      // 跳转到订单详情页面
-      router.push(`/user/order/${orderId}`)
+      
+      const result = await response.json()
+      console.log('Alipay response:', result)
+      
+      if (result.code === 200) {
+        if (result.data && result.data.length > 0) {
+          // 创建表单并自动提交到支付宝
+          const div = document.createElement('div')
+          div.innerHTML = result.data
+          document.body.appendChild(div)
+          const form = div.querySelector('form')
+          if (form) {
+            console.log('Submitting form to Alipay...')
+            form.submit()
+          } else {
+            ElMessage.error('支付表单解析失败')
+          }
+        } else {
+          ElMessage.error('支付表单为空')
+        }
+      } else {
+        ElMessage.error(result.message || '支付创建失败')
+      }
     } else {
-      ElMessage.error('支付失败')
+      // 其他支付方式，调用普通支付API
+      const response = await orderApi.payOrder(orderId, parseInt(paymentMethod.value)) as any
+      
+      let result = false
+      if (response && response.data) {
+        if (response.data.data) {
+          result = !!response.data.data
+        } else {
+          result = !!response.data
+        }
+      }
+      
+      if (result) {
+        ElMessage.success('支付成功')
+        router.push(`/user/order/${orderId}`)
+      } else {
+        ElMessage.error('支付失败')
+      }
     }
   } catch (error) {
     ElMessage.error('支付失败，请稍后重试')
@@ -228,6 +328,11 @@ const handleCancel = () => {
 
 onMounted(() => {
   loadOrderDetail()
+  startCountdown()
+})
+
+onUnmounted(() => {
+  stopCountdown()
 })
 </script>
 
@@ -251,6 +356,25 @@ onMounted(() => {
   display: flex;
   justify-content: space-between;
   align-items: center;
+}
+
+.countdown {
+  font-size: 14px;
+  color: #E6A23C;
+}
+
+.countdown-label {
+  margin-right: 4px;
+}
+
+.countdown-time {
+  font-weight: bold;
+  color: #F56C6C;
+}
+
+.countdown.expired {
+  color: #F56C6C;
+  font-weight: bold;
 }
 
 .order-info {

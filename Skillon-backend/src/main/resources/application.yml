@@ -16,6 +16,15 @@ mybatis-plus:
 server:
   port: 8080
 
+# 支付宝沙箱配置
+alipay:
+  app-id: 2021006155622301
+  private-key-file: classpath:cert/alipay_private_key.pem
+  public-key: MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAj0nvDbnp8m+V+ykrn6ML6yK2J5gR4+CK++Jg9nor+5I4ohbgmcQZFoWCvfhW8ZEe+PrH5Fy1khLngA7Ws8WAqxQet2W0N/V+4HePewBEX8CuDHOE+on4QY7FKrtLb5BTVvoTkHENgYgWsW8qzhsXKyvqUPWNfvNM8R2DCSe8z66OBKBnMIghf1vowd9mcvNl3qnVCOKoBtot0KHcU/RP9fEABmC+CAVziajXEBLtzt2GuN26emu+lv/CDAunW2/7W5l+4ddXuoBqjC3yGvxgXCfZCfx0z89lzga25gKxqqr7pDR/P1wJEsZr5KqPs/+RtCXIeJBaZ7UHPVGK1jEJHQIDAQAB
+  gateway-url: https://openapi.alipaydev.com/gateway.do
+  return-url: http://localhost:8080/alipay/return
+  notify-url: http://localhost:8080/alipay/notify
+
 # 日志配置
 logging:
   level:

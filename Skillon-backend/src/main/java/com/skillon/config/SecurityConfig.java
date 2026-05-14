@@ -78,7 +78,14 @@ public class SecurityConfig {
             .cors(cors -> cors
                 .configurationSource(request -> {
                     org.springframework.web.cors.CorsConfiguration config = new org.springframework.web.cors.CorsConfiguration();
-                    config.setAllowedOrigins(java.util.Arrays.asList("http://localhost:3000", "http://localhost:3001", "http://localhost:3002", "http://localhost:3003"));
+                    // 开发环境
+                    config.addAllowedOrigin("http://localhost:3000");
+                    config.addAllowedOrigin("http://localhost:3001");
+                    config.addAllowedOrigin("http://localhost:3002");
+                    config.addAllowedOrigin("http://localhost:3003");
+                    config.addAllowedOrigin("http://localhost:5173");
+                    // 生产环境 - 根据实际部署域名修改
+                    config.addAllowedOriginPattern("*"); // 允许所有域名（生产环境建议指定具体域名）
                     config.setAllowedMethods(java.util.Arrays.asList("GET", "POST", "PUT", "DELETE", "OPTIONS"));
                     config.setAllowedHeaders(java.util.Collections.singletonList("*"));
                     config.setAllowCredentials(true);
@@ -110,6 +117,10 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.PUT, "/payment-methods/**").authenticated()
                 .requestMatchers(HttpMethod.DELETE, "/api/payment-methods/**").authenticated()
                 .requestMatchers(HttpMethod.DELETE, "/payment-methods/**").authenticated()
+
+                // 公开API - 支付宝支付接口
+                .requestMatchers("/api/alipay/**").permitAll()
+                .requestMatchers("/alipay/**").permitAll()
 
                 // 公开API - 其他
                 .requestMatchers("/auth/**").permitAll()

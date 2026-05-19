@@ -2,6 +2,7 @@ package com.skillon.entity;
 
 import com.baomidou.mybatisplus.annotation.TableLogic;
 import com.baomidou.mybatisplus.annotation.TableName;
+import com.baomidou.mybatisplus.annotation.Version;
 import lombok.Data;
 
 import java.math.BigDecimal;
@@ -27,6 +28,11 @@ public class ServiceEntity {
     private Integer ratingCount; // 评价数量
     private Integer stock;
     private Boolean isLimited;
+    
+    // 乐观锁版本号字段
+    @Version
+    private Integer version;
+    
     @TableLogic
     private Integer isDeleted;
     private LocalDateTime createTime;

@@ -36,12 +36,31 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
     }
 
     /**
-     * 创建订单
+     * 创建订单（带库存检查和乐观锁防超卖）
      * @param order 订单实体
      * @return 创建的订单实体
      */
     @Override
     public Order createOrder(Order order) {
+        // 检查并扣减库存（仅对限量服务生效）
+        if (order.getServiceId() != null) {
+            ServiceEntity service = serviceService.getById(order.getServiceId());
+            
+            if (service != null && Boolean.TRUE.equals(service.getIsLimited())) {
+                // 限量服务：检查库存是否充足
+                if (service.getStock() == null || service.getStock() <= 0) {
+                    throw new RuntimeException("该服务已售罄，无法下单");
+                }
+                
+                // 使用乐观锁扣减库存（防止并发超卖）
+                boolean stockUpdated = serviceService.decreaseStock(service.getId());
+                if (!stockUpdated) {
+                    throw new RuntimeException("库存扣减失败，请稍后重试");
+                }
+            }
+        }
+
+        // 创建订单
         order.setOrderNo("ORDER" + System.currentTimeMillis() + UUID.randomUUID().toString().substring(0, 8).toUpperCase());
         order.setStatus(0);
         order.setCreateTime(LocalDateTime.now());
@@ -195,6 +214,15 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
         if (order == null || order.getStatus() > 5) {
             return false;
         }
+        
+        // 如果是限量服务，恢复库存
+        if (order.getServiceId() != null) {
+            ServiceEntity service = serviceService.getById(order.getServiceId());
+            if (service != null && Boolean.TRUE.equals(service.getIsLimited())) {
+                serviceService.increaseStock(order.getServiceId());
+            }
+        }
+        
         order.setStatus(9);
         order.setUpdateTime(LocalDateTime.now());
         return updateById(order);
@@ -393,6 +421,14 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
                 long minutes = java.time.Duration.between(order.getCreateTime(), now).toMinutes();
 
                 if (minutes >= 30) {
+                    // 恢复库存（如果是限量服务）
+                    if (order.getServiceId() != null) {
+                        ServiceEntity service = serviceService.getById(order.getServiceId());
+                        if (service != null && Boolean.TRUE.equals(service.getIsLimited())) {
+                            serviceService.increaseStock(order.getServiceId());
+                        }
+                    }
+                    
                     order.setStatus(9);
                     order.setUpdateTime(now);
                     updateById(order);

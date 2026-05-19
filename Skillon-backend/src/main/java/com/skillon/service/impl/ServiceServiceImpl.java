@@ -153,6 +153,53 @@ public class ServiceServiceImpl extends ServiceImpl<ServiceMapper, ServiceEntity
         service.setUpdateTime(LocalDateTime.now());
         return updateById(service);
     }
+
+    /**
+     * 扣减库存（使用乐观锁防止超卖）
+     * @param serviceId 服务ID
+     * @return 是否扣减成功（false表示并发冲突或库存不足）
+     */
+    @Override
+    public boolean decreaseStock(Long serviceId) {
+        ServiceEntity service = getById(serviceId);
+        if (service == null || service.getStock() == null || service.getStock() <= 0) {
+            return false;
+        }
+        
+        // 使用乐观锁扣减库存：WHERE version = 当前版本 AND stock > 0
+        // MyBatis-Plus 会自动在 UPDATE 语句中添加 version 条件
+        // 如果 version 不匹配，updateById 返回 false，说明有并发冲突
+        int newStock = service.getStock() - 1;
+        service.setStock(newStock);
+        service.setUpdateTime(LocalDateTime.now());
+        
+        boolean result = updateById(service); // 这里会自动带上 version 条件
+        
+        if (!result) {
+            System.out.println("乐观锁扣减库存失败，serviceId: " + serviceId + ", 当前version: " + service.getVersion());
+        }
+        
+        return result;
+    }
+
+    /**
+     * 恢复库存（取消订单时调用）
+     * @param serviceId 服务ID
+     * @return 是否恢复成功
+     */
+    @Override
+    public boolean increaseStock(Long serviceId) {
+        ServiceEntity service = getById(serviceId);
+        if (service == null) {
+            return false;
+        }
+        
+        int newStock = (service.getStock() != null ? service.getStock() : 0) + 1;
+        service.setStock(newStock);
+        service.setUpdateTime(LocalDateTime.now());
+        
+        return updateById(service);
+    }
     
     /**
      * 更新服务信息

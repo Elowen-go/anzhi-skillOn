@@ -1,0 +1,61 @@
+<view class="container">
+  <view class="bg-white sticky top-0 z-10">
+    <scroll-view scroll-x class="flex-1">
+      <view class="flex">
+        <view wx:for="orderStatusOptions" wx:key="value" 
+          class="px-6 py-3 text-sm" 
+          :class="currentStatus === item.value ? 'text-primary border-b-2 border-primary font-semibold' : 'text-gray-500'"
+          bindtap="switchStatus" data-value="{{item.value}}">
+          {{item.label}}
+        </view>
+      </view>
+    </scroll-view>
+  </view>
+
+  <view class="p-4">
+    <view wx:if="orderList.length === 0" class="text-center py-16">
+      <text class="text-6xl block mb-4">📦</text>
+      <text class="text-gray-500 text-sm">暂无{{currentStatusLabel}}订单</text>
+    </view>
+
+    <view wx:else class="space-y-4">
+      <view wx:for="orderList" wx:key="orderNo" class="bg-white rounded-xl p-4 card-shadow">
+        <view class="flex justify-between items-center mb-3">
+          <text class="text-sm text-gray-500">订单号：{{item.orderNo}}</text>
+          <text class="text-sm font-medium" :style="{color: getStatusColor(item.status)}">
+            {{getStatusText(item.status)}}
+          </text>
+        </view>
+        
+        <view class="flex">
+          <image class="w-20 h-20 rounded-lg object-cover flex-shrink-0 mr-3" 
+            src="{{item.serviceImage || 'https://design.gemcoder.com/staticResource/echoAiSystemImages/9ec7f15894c65340e3aa9947434505f4.png'}}" 
+            mode="aspectFill" />
+          <view class="flex-1">
+            <text class="text-sm font-medium text-gray-800 line-clamp-2">{{item.serviceName || item.title || '服务订单'}}</text>
+            <text class="text-xs text-gray-500 mt-1 block">下单时间：{{item.createTime}}</text>
+          </view>
+          <text class="text-secondary font-bold text-lg">¥{{item.price}}</text>
+        </view>
+
+        <view class="flex items-center justify-end mt-3 pt-3 border-t border-gray-100 gap-2">
+          <button wx:if="item.status === 0" class="px-4 py-2 border border-gray-300 rounded-full text-sm text-gray-600" bindtap="cancelOrder" data-id="{{item.id}}">
+            取消订单
+          </button>
+          <button wx:if="item.status === 0" class="px-4 py-2 bg-primary text-white rounded-full text-sm" bindtap="payOrder" data-id="{{item.id}}">
+            立即支付
+          </button>
+          <button wx:if="item.status === 3" class="px-4 py-2 bg-primary text-white rounded-full text-sm" bindtap="confirmOrder" data-id="{{item.id}}">
+            确认完成
+          </button>
+          <button wx:if="item.status === 4" class="px-4 py-2 border border-primary text-primary rounded-full text-sm" bindtap="goToEvaluate" data-id="{{item.id}}">
+            去评价
+          </button>
+          <button wx:if="item.status === 2" class="px-4 py-2 border border-gray-300 rounded-full text-sm text-gray-600" bindtap="goToChat" data-id="{{item.id}}">
+            联系商家
+          </button>
+        </view>
+      </view>
+    </view>
+  </view>
+</view>

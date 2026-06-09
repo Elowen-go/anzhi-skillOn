@@ -1,0 +1,77 @@
+<view class="container">
+  <scroll-view scroll-y class="h-full">
+    <view class="bg-white p-4 mb-4">
+      <view class="flex justify-between items-center mb-4">
+        <text class="text-sm text-gray-500">订单号：{{order.orderNo}}</text>
+        <text class="text-sm font-medium" :style="{color: getStatusColor(order.status)}">
+          {{getStatusText(order.status)}}
+        </text>
+      </view>
+      
+      <view class="bg-gray-50 rounded-xl p-4">
+        <view class="flex">
+          <image class="w-24 h-24 rounded-lg object-cover flex-shrink-0 mr-4" 
+            src="https://design.gemcoder.com/staticResource/echoAiSystemImages/9ec7f15894c65340e3aa9947434505f4.png" 
+            mode="aspectFill" />
+          <view class="flex-1">
+            <text class="text-base font-medium text-gray-800">{{order.serviceName || '服务订单'}}</text>
+            <text class="text-xs text-gray-500 mt-1 block">商家：设计师小王</text>
+          </view>
+          <text class="text-secondary font-bold text-xl">¥{{order.price}}</text>
+        </view>
+      </view>
+    </view>
+
+    <view class="bg-white p-4 mb-4">
+      <text class="text-sm font-medium text-gray-800 mb-3 block">订单信息</text>
+      <view class="space-y-3">
+        <view class="flex justify-between text-sm">
+          <text class="text-gray-500">下单时间</text>
+          <text class="text-gray-800">{{order.createTime || '2024-01-15 14:30:00'}}</text>
+        </view>
+        <view class="flex justify-between text-sm">
+          <text class="text-gray-500">支付方式</text>
+          <text class="text-gray-800">{{order.paymentMethod === 2 ? '支付宝' : '未支付'}}</text>
+        </view>
+        <view class="flex justify-between text-sm">
+          <text class="text-gray-500">支付时间</text>
+          <text class="text-gray-800">{{order.paymentTime || '-'}}</text>
+        </view>
+        <view class="flex justify-between text-sm">
+          <text class="text-gray-500">交易单号</text>
+          <text class="text-gray-800">{{order.tradeNo || '-'}}</text>
+        </view>
+      </view>
+    </view>
+
+    <view class="bg-white p-4 mb-4">
+      <text class="text-sm font-medium text-gray-800 mb-3 block">联系商家</text>
+      <view class="flex items-center">
+        <image class="w-12 h-12 rounded-full object-cover mr-3" src="https://mmbiz.qpic.cn/mmbiz/icTdbqWNOwNRna42FI242Lcia07jQodd2FJGIYQfG0LAJGFxM4FbnQP6yfMxBgJ0F3YRqJCJ1aPAK2dQagdusBZg/0" />
+        <view class="flex-1">
+          <text class="text-sm font-medium text-gray-800">设计师小王</text>
+          <text class="text-xs text-gray-500">5年设计经验</text>
+        </view>
+        <button class="px-4 py-2 border border-primary text-primary rounded-full text-sm" bindtap="goToChat">
+          <text>💬</text> 联系
+        </button>
+      </view>
+    </view>
+
+    <view class="h-20"></view>
+  </scroll-view>
+
+  <view class="fixed bottom-0 left-0 right-0 bg-white border-t border-gray-100 p-4">
+    <view class="flex gap-3">
+      <button class="flex-1 py-3 border border-gray-300 text-gray-600 rounded-xl font-medium" bindtap="goBack">
+        返回订单列表
+      </button>
+      <button wx:if="order.status === 0" class="flex-1 py-3 bg-primary text-white rounded-xl font-medium" bindtap="payNow">
+        立即支付
+      </button>
+      <button wx:if="order.status === 3" class="flex-1 py-3 bg-primary text-white rounded-xl font-medium" bindtap="confirmComplete">
+        确认完成
+      </button>
+    </view>
+  </view>
+</view>

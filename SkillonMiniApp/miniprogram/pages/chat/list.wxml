@@ -1,0 +1,39 @@
+<view class="container">
+  <view class="bg-white sticky top-0 z-10">
+    <view class="p-4">
+      <view class="relative">
+        <input class="w-full pl-9 pr-4 py-3 rounded-lg bg-gray-100 focus-outline-none text-sm" placeholder="搜索聊天" type="text" value="{{searchKeyword}}" bindinput="onSearchInput" />
+        <text class="absolute left-3 top-half translate-y-center text-gray-400 text-base">🔍</text>
+      </view>
+    </view>
+  </view>
+
+  <view class="p-4">
+    <view wx:if="conversationList.length === 0" class="text-center py-16">
+      <text class="text-6xl block mb-4">💬</text>
+      <text class="text-gray-500 text-sm">暂无聊天记录</text>
+    </view>
+
+    <view wx:else class="space-y-3">
+      <view wx:for="conversationList" wx:key="id" 
+        class="bg-white rounded-xl p-4 card-shadow"
+        bindtap="goToChatDetail" data-id="{{item.id}}" data-name="{{item.name}}">
+        <view class="flex">
+          <image class="w-14 h-14 rounded-full object-cover flex-shrink-0 mr-3" src="{{item.avatar}}" />
+          <view class="flex-1">
+            <view class="flex justify-between items-center">
+              <text class="text-sm font-medium text-gray-800">{{item.name}}</text>
+              <text class="text-xs text-gray-400">{{item.time}}</text>
+            </view>
+            <view class="flex justify-between items-center mt-1">
+              <text class="text-xs text-gray-500 line-clamp-1 flex-1 mr-2">{{item.lastMessage}}</text>
+              <view wx:if="item.unreadCount > 0" class="w-5 h-5 bg-danger text-white text-xs rounded-full flex items-center justify-center">
+                {{item.unreadCount > 99 ? '99+' : item.unreadCount}}
+              </view>
+            </view>
+          </view>
+        </view>
+      </view>
+    </view>
+  </view>
+</view>

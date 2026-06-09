@@ -1,0 +1,76 @@
+<view class="container">
+  <view class="bg-white sticky top-0 z-10">
+    <view class="p-4">
+      <view class="flex flex-wrap gap-2 mb-3">
+        <view class="flex items-center border rounded-full px-4 py-2" :class="selectedCity === '' ? 'bg-primary text-white' : 'text-gray-600'" bindtap="showCityPicker">
+          <text class="text-sm">{{selectedCity === '' ? '城市：全部' : '城市：' + selectedCity}}</text>
+          <text class="ml-1 text-xs">▼</text>
+        </view>
+        <view class="flex items-center border rounded-full px-4 py-2" :class="selectedSkill === '' ? 'bg-primary text-white' : 'text-gray-600'" bindtap="showSkillPicker">
+          <text class="text-sm">{{selectedSkill === '' ? '技能：全部' : '技能：' + selectedSkill}}</text>
+          <text class="ml-1 text-xs">▼</text>
+        </view>
+      </view>
+      <view class="relative">
+        <input class="w-full pl-9 pr-4 py-3 rounded-lg bg-gray-100 focus-outline-none text-sm" placeholder="搜索技能" type="text" value="{{searchKeyword}}" bindinput="onSearchInput" bindconfirm="onSearch" />
+        <text class="absolute left-3 top-half translate-y-center text-gray-400 text-base">🔍</text>
+      </view>
+    </view>
+  </view>
+
+  <view class="p-4">
+    <view class="bg-gradient-to-br from-orange-500 to-orange-600 rounded-xl p-4 text-white mb-4">
+      <view class="flex items-center justify-between">
+        <view>
+          <text class="text-lg font-bold">🎯 技能交换</text>
+          <text class="text-sm opacity-80 block mt-1">互相学习，共同进步</text>
+        </view>
+        <button class="bg-white text-orange-500 px-4 py-2 rounded-full text-sm font-medium" bindtap="goToPublish">
+          发布技能
+        </button>
+      </view>
+    </view>
+
+    <view class="space-y-3">
+      <view wx:for="{{skillList}}" wx:key="id" class="bg-white rounded-xl p-4 card-shadow">
+        <view class="flex">
+          <image class="w-14 h-14 rounded-full object-cover flex-shrink-0 mr-3" src="{{item.userAvatar || 'https://mmbiz.qpic.cn/mmbiz/icTdbqWNOwNRna42FI242Lcia07jQodd2FJGIYQfG0LAJGFxM4FbnQP6yfMxBgJ0F3YRqJCJ1aPAK2dQagdusBZg/0'}}" />
+          <view class="flex-1">
+            <view class="flex justify-between items-start">
+              <view>
+                <text class="font-semibold text-sm text-gray-800">{{item.userNickname || item.username || '用户'}}</text>
+                <text class="text-xs text-gray-500 ml-2">{{item.city}}</text>
+              </view>
+            </view>
+            <view class="mt-2">
+              <view class="flex flex-wrap gap-2 mb-1">
+                <text class="bg-primary-10 text-primary px-2 py-0-5 rounded text-xs">我提供：{{item.provideSkill}}</text>
+                <text class="bg-secondary-10 text-secondary px-2 py-0-5 rounded text-xs">我想要：{{item.wantSkill}}</text>
+              </view>
+              <text class="text-xs text-gray-500 line-clamp-1">{{item.description}}</text>
+            </view>
+          </view>
+        </view>
+        <view class="flex items-center justify-between mt-3 pt-3 border-t border-gray-100">
+          <view class="flex items-center text-xs text-gray-400">
+            <text>👁</text>
+            <text class="ml-1">{{item.viewCount || 0}}</text>
+          </view>
+          <button class="text-xs bg-primary text-white px-4 py-1-5 rounded-full" bindtap="goToDetail" data-id="{{item.id}}">
+            申请交换
+          </button>
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <view wx:if="{{loading}}" class="text-center text-gray-500 text-sm py-4">
+    加载中...
+  </view>
+  <view wx:if="{{!loading && skillList.length === 0}}" class="text-center text-gray-500 text-sm py-12">
+    暂无技能交换
+  </view>
+  <view wx:if="{{hasMore && !loading}}" class="text-center text-gray-500 text-sm py-4" bindtap="loadMore">
+    加载更多...
+  </view>
+</view>

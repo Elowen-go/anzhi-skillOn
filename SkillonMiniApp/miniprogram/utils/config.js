@@ -1,0 +1,95 @@
+export const BASE_URL = 'http://localhost:8080';
+export const API_URLS = {
+ auth: {
+ login: `${BASE_URL}/auth/login`,
+ register: `${BASE_URL}/auth/register`,
+ logout: `${BASE_URL}/auth/logout`
+ },
+ service: {
+ search: `${BASE_URL}/service/search`,
+ detail: `${BASE_URL}/service/`,
+ hot: `${BASE_URL}/service/hot`
+ },
+ skill: {
+ search: `${BASE_URL}/skill-exchange/search`,
+ detail: `${BASE_URL}/skill-exchange/`,
+ apply: `${BASE_URL}/skill-exchange/apply/`,
+ hot: `${BASE_URL}/skill-exchange/hot`,
+ myApplications: `${BASE_URL}/skill-exchange/my-applications/`
+ },
+ order: {
+ create: `${BASE_URL}/order`,
+ list: `${BASE_URL}/order/user/`,
+ detail: `${BASE_URL}/order/`,
+ cancel: `${BASE_URL}/order/cancel/`,
+ pay: `${BASE_URL}/order/pay/`,
+ complete: `${BASE_URL}/order/complete/`
+ },
+ message: {
+ list: `${BASE_URL}/api/messages/receiver/`,
+ unread: `${BASE_URL}/api/messages/unread/`,
+ unreadCount: `${BASE_URL}/api/messages/unread-count/`,
+ markRead: `${BASE_URL}/api/messages/read/`,
+ markAllRead: `${BASE_URL}/api/messages/read-all/`
+ },
+ user: {
+ info: `${BASE_URL}/user/`,
+ update: `${BASE_URL}/user/profile`,
+ changePassword: `${BASE_URL}/user/change-password`
+ },
+ chat: {
+ conversations: `${BASE_URL}/chat/conversations/`,
+ messages: `${BASE_URL}/chat/messages/`,
+ send: `${BASE_URL}/chat/messages`,
+ unreadCount: `${BASE_URL}/chat/messages/unread/total/`
+ },
+ coupon: {
+ list: `${BASE_URL}/coupons/merchant/`,
+ userCoupons: `${BASE_URL}/user-coupons/user/`
+ },
+ collection: {
+ list: `${BASE_URL}/collections/user/`,
+ add: `${BASE_URL}/collections`,
+ remove: `${BASE_URL}/collections`,
+ check: `${BASE_URL}/collections/check`
+ },
+ evaluation: {
+ create: `${BASE_URL}/api/evaluations`,
+ user: `${BASE_URL}/api/evaluations/user/`
+ },
+ category: {
+ list: `${BASE_URL}/category/all`
+ }
+};
+export const STORAGE_KEYS = {
+ USER_TOKEN: 'skillon_user_token',
+ USER_INFO: 'skillon_user_info',
+ LOGIN_STATE: 'skillon_login_state'
+};
+export const ORDER_STATUS_MAP = {
+ 0: '待支付',
+ 1: '待接单',
+ 2: '待接单',
+ 3: '进行中',
+ 4: '已完成',
+ 9: '已取消'
+};
+export const ORDER_STATUS_COLOR = {
+ 0: '#ff7d00',
+ 1: '#1677ff',
+ 2: '#1677ff',
+ 3: '#e6a23c',
+ 4: '#52c41a',
+ 9: '#999999'
+};
+export const SKILL_EXCHANGE_STATUS_MAP = {
+ 0: '待审核',
+ 1: '进行中',
+ 2: '已完成',
+ 3: '已取消'
+};
+export const SKILL_APPLY_STATUS_MAP = {
+ 0: '待处理',
+ 1: '已接受',
+ 2: '已拒绝'
+};

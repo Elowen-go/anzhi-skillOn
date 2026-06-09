@@ -1,0 +1,40 @@
+<view class="container">
+  <view class="bg-white sticky top-0 z-10">
+    <scroll-view scroll-x class="flex-1">
+      <view class="flex">
+        <view wx:for="messageTypes" wx:key="value" 
+          class="px-6 py-3 text-sm" 
+          :class="currentType === item.value ? 'text-primary border-b-2 border-primary font-semibold' : 'text-gray-500'"
+          bindtap="switchType" data-value="{{item.value}}">
+          {{item.label}}
+          <view wx:if="item.value === '' && unreadCount > 0" class="ml-1 w-4 h-4 bg-danger text-white text-xs rounded-full flex items-center justify-center">
+            {{unreadCount > 99 ? '99+' : unreadCount}}
+          </view>
+        </view>
+      </view>
+    </scroll-view>
+  </view>
+
+  <view class="p-4">
+    <view wx:if="messageList.length === 0" class="text-center py-16">
+      <text class="text-6xl block mb-4">📭</text>
+      <text class="text-gray-500 text-sm">暂无{{currentTypeLabel}}消息</text>
+    </view>
+
+    <view wx:else class="space-y-3">
+      <view wx:for="messageList" wx:key="id" 
+        class="bg-white rounded-xl p-4 card-shadow"
+        :class="{ 'bg-gray-50': item.isRead === 0 }"
+        bindtap="markRead" data-id="{{item.id}}">
+        <view class="flex justify-between items-start">
+          <view class="flex-1">
+            <text class="text-sm font-medium text-gray-800">{{item.title || '系统通知'}}</text>
+            <text class="text-xs text-gray-500 mt-1 block">{{item.content}}</text>
+          </view>
+          <text class="text-xs text-gray-400">{{item.createTime}}</text>
+        </view>
+        <view wx:if="item.isRead === 0" class="w-2 h-2 bg-primary rounded-full mt-2"></view>
+      </view>
+    </view>
+  </view>
+</view>

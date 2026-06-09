@@ -1,0 +1,94 @@
+<view class="container" wx:if="{{service}}">
+  <scroll-view scroll-y class="h-full">
+    <view class="bg-white">
+      <view class="h-48 overflow-hidden">
+        <image class="w-full h-full object-cover" src="{{service.images}}" mode="aspectFill" />
+      </view>
+      
+      <view class="p-4 border-b border-gray-100">
+        <text class="text-xl font-bold text-gray-800">{{service.title}}</text>
+        <view class="flex items-center mt-3">
+          <view class="flex items-center text-yellow-500 text-sm mr-3">
+            <text wx:for="5" wx:key="index">{{index < Math.floor(service.rating || 4) ? '⭐' : '☆'}}</text>
+            <text class="text-gray-500 ml-1">{{service.rating || 4.0}}</text>
+          </view>
+          <text class="text-sm text-gray-500">已售 {{service.salesCount || 236}} 单</text>
+        </view>
+        <view class="text-2xl text-secondary font-bold mt-2">
+          <text class="text-sm">¥</text>{{service.price}}
+        </view>
+      </view>
+
+      <view class="p-4 flex items-center border-b border-gray-100">
+        <image class="w-14 h-14 rounded-full object-cover" src="https://mmbiz.qpic.cn/mmbiz/icTdbqWNOwNRna42FI242Lcia07jQodd2FJGIYQfG0LAJGFxM4FbnQP6yfMxBgJ0F3YRqJCJ1aPAK2dQagdusBZg/0" />
+        <view class="ml-3 flex-1">
+          <text class="font-semibold text-sm text-gray-800">{{service.merchantName || '商家'}}</text>
+          <text class="text-xs text-gray-500 mt-1 block">5年设计经验 | UI/UX设计师</text>
+        </view>
+        <button class="px-4 py-2 border border-primary text-primary rounded-full text-sm" bindtap="goToChat">
+          <text>💬</text> 联系我
+        </button>
+      </view>
+
+      <view class="p-4">
+        <text class="text-base font-bold text-gray-800 mb-3 block">服务介绍</text>
+        <text class="text-sm text-gray-600 leading-relaxed mb-4">{{service.description || '拥有5年UI设计经验，专注于移动端APP设计、网页设计、小程序设计，擅长简约现代风格设计，注重用户体验和交互设计。'}}</text>
+        <text class="text-sm text-gray-600 leading-relaxed mb-4">提供服务包括：需求分析、原型设计、UI设计、标注切图全套服务，交付源文件，免费修改3次，保证满意为止。</text>
+        <view class="grid grid-cols-2 gap-2 mt-4">
+          <image class="rounded-lg w-full h-32 object-cover" src="https://design.gemcoder.com/staticResource/echoAiSystemImages/d3863ea0ad4ba110b5067abff4badfbb.png" mode="aspectFill" />
+          <image class="rounded-lg w-full h-32 object-cover" src="https://design.gemcoder.com/staticResource/echoAiSystemImages/6c28a82f3140dc5b70619a55ca9e14ce.png" mode="aspectFill" />
+        </view>
+      </view>
+    </view>
+
+    <view class="bg-white mt-4">
+      <view class="p-4">
+        <text class="text-base font-bold text-gray-800 mb-3 block">服务评价</text>
+        <view class="flex items-center text-yellow-500 text-sm mb-4">
+          <text wx:for="5" wx:key="index">{{index < Math.floor(service.rating || 4) ? '⭐' : '☆'}}</text>
+          <text class="text-gray-500 ml-1">{{service.rating || 4.0}}</text>
+          <text class="text-gray-400 ml-2 text-xs">共 {{service.reviewCount || 128}} 条评价</text>
+        </view>
+        
+        <view class="space-y-4">
+          <view wx:for="reviewList" wx:key="id" class="pb-4 border-b border-gray-100">
+            <view class="flex items-center mb-2">
+              <image class="w-10 h-10 rounded-full object-cover" src="https://mmbiz.qpic.cn/mmbiz/icTdbqWNOwNRna42FI242Lcia07jQodd2FJGIYQfG0LAJGFxM4FbnQP6yfMxBgJ0F3YRqJCJ1aPAK2dQagdusBZg/0" />
+              <view class="ml-2">
+                <text class="text-sm font-medium text-gray-800">{{item.username || '用户'}}</text>
+                <view class="flex items-center text-yellow-500 text-xs">
+                  <text wx:for="5" wx:key="idx">{{idx < item.rating ? '⭐' : '☆'}}</text>
+                </view>
+              </view>
+              <text class="text-xs text-gray-400 ml-auto">{{item.createTime || '2024-01-15'}}</text>
+            </view>
+            <text class="text-sm text-gray-600">{{item.content || '服务非常好，设计师很专业，沟通顺畅，交付准时，非常满意！'}}</text>
+          </view>
+        </view>
+      </view>
+    </view>
+
+    <view class="h-20"></view>
+  </scroll-view>
+
+  <view class="fixed bottom-0 left-0 right-0 bg-white border-t border-gray-100 p-4 flex items-center justify-between">
+    <view class="flex items-center gap-4">
+      <view class="flex flex-col items-center" bindtap="toggleCollect">
+        <text class="text-xl">{{isCollected ? '❤️' : '🤍'}}</text>
+        <text class="text-xs text-gray-500">收藏</text>
+      </view>
+      <view class="flex flex-col items-center" bindtap="goToShare">
+        <text class="text-xl">📤</text>
+        <text class="text-xs text-gray-500">分享</text>
+      </view>
+    </view>
+    <view class="flex gap-3">
+      <button class="px-6 py-3 bg-secondary text-white rounded-xl font-medium" bindtap="goToChat">
+        联系商家
+      </button>
+      <button class="px-6 py-3 bg-primary text-white rounded-xl font-medium" bindtap="buyNow">
+        立即购买
+      </button>
+    </view>
+  </view>
+</view>

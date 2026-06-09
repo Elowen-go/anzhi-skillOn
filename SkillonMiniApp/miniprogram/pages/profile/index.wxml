@@ -1,0 +1,87 @@
+<view class="container">
+  <view class="bg-gradient-to-br from-primary to-primary-light p-6 text-white">
+    <view class="flex items-center">
+      <image class="w-20 h-20 rounded-full bg-white/20 flex items-center justify-center mr-4" src="https://mmbiz.qpic.cn/mmbiz/icTdbqWNOwNRna42FI242Lcia07jQodd2FJGIYQfG0LAJGFxM4FbnQP6yfMxBgJ0F3YRqJCJ1aPAK2dQagdusBZg/0" />
+      <view class="flex-1">
+        <text class="text-xl font-bold">{{userInfo.nickname || '点击登录'}}</text>
+        <text class="text-sm opacity-80 mt-1 block">技能达人 | 北京</text>
+      </view>
+      <button class="px-4 py-2 bg-white/20 rounded-full text-sm" bindtap="goToLogin">
+        {{isLoggedIn ? '编辑资料' : '去登录'}}
+      </button>
+    </view>
+    
+    <view class="flex justify-around mt-6">
+      <view class="text-center">
+        <text class="text-2xl font-bold">12</text>
+        <text class="text-xs opacity-80 mt-1 block">服务订单</text>
+      </view>
+      <view class="text-center">
+        <text class="text-2xl font-bold">5</text>
+        <text class="text-xs opacity-80 mt-1 block">技能交换</text>
+      </view>
+      <view class="text-center">
+        <text class="text-2xl font-bold">23</text>
+        <text class="text-xs opacity-80 mt-1 block">我的收藏</text>
+      </view>
+      <view class="text-center">
+        <text class="text-2xl font-bold">156</text>
+        <text class="text-xs opacity-80 mt-1 block">积分</text>
+      </view>
+    </view>
+  </view>
+
+  <view class="bg-white mx-4 -mt-4 rounded-xl p-4 card-shadow">
+    <view class="flex items-center justify-between">
+      <view class="flex items-center">
+        <text class="text-lg">🎁</text>
+        <text class="ml-3 text-sm font-medium text-gray-800">优惠券</text>
+      </view>
+      <view class="flex items-center text-primary text-sm">
+        <text>3张可用</text>
+        <text class="ml-1">›</text>
+      </view>
+    </view>
+  </view>
+
+  <view class="bg-white mx-4 mt-4 rounded-xl card-shadow overflow-hidden">
+    <view wx:for="menuList" wx:key="id" 
+      class="flex items-center justify-between p-4 border-b border-gray-100 last:border-b-0"
+      bindtap="goToPage" data-url="{{item.url}}">
+      <view class="flex items-center">
+        <text class="text-xl mr-3">{{item.icon}}</text>
+        <text class="text-sm font-medium text-gray-800">{{item.label}}</text>
+      </view>
+      <view class="flex items-center">
+        <text wx:if="item.badge" class="mr-2 w-5 h-5 bg-danger text-white text-xs rounded-full flex items-center justify-center">
+          {{item.badge}}
+        </text>
+        <text class="text-gray-400">›</text>
+      </view>
+    </view>
+  </view>
+
+  <view class="bg-white mx-4 mt-4 rounded-xl card-shadow overflow-hidden">
+    <view wx:for="serviceMenuList" wx:key="id" 
+      class="flex items-center justify-between p-4 border-b border-gray-100 last:border-b-0"
+      bindtap="goToPage" data-url="{{item.url}}">
+      <view class="flex items-center">
+        <text class="text-xl mr-3">{{item.icon}}</text>
+        <text class="text-sm font-medium text-gray-800">{{item.label}}</text>
+      </view>
+      <text class="text-gray-400">›</text>
+    </view>
+  </view>
+
+  <view class="bg-white mx-4 mt-4 rounded-xl card-shadow overflow-hidden mb-20">
+    <view wx:for="settingMenuList" wx:key="id" 
+      class="flex items-center justify-between p-4 border-b border-gray-100 last:border-b-0"
+      bindtap="goToPage" data-url="{{item.url}}">
+      <view class="flex items-center">
+        <text class="text-xl mr-3">{{item.icon}}</text>
+        <text class="text-sm font-medium text-gray-800">{{item.label}}</text>
+      </view>
+      <text class="text-gray-400">›</text>
+    </view>
+  </view>
+</view>

@@ -1,0 +1,70 @@
+<view class="container" wx:if="{{skill}}">
+  <scroll-view scroll-y class="h-full">
+    <view class="bg-white">
+      <view class="p-4 border-b border-gray-100">
+        <text class="text-xl font-bold text-gray-800">{{skill.title || '技能交换'}}</text>
+        <view class="flex items-center mt-3 text-sm text-gray-500">
+          <text>📍 {{skill.city}}</text>
+          <text class="ml-3">👁 {{skill.viewCount || 0}} 浏览</text>
+        </view>
+      </view>
+
+      <view class="p-4 border-b border-gray-100">
+        <view class="flex">
+          <image class="w-16 h-16 rounded-full object-cover flex-shrink-0 mr-4" src="{{skill.userAvatar || 'https://mmbiz.qpic.cn/mmbiz/icTdbqWNOwNRna42FI242Lcia07jQodd2FJGIYQfG0LAJGFxM4FbnQP6yfMxBgJ0F3YRqJCJ1aPAK2dQagdusBZg/0'}}" />
+          <view class="flex-1">
+            <text class="font-semibold text-base text-gray-800">{{skill.userNickname || skill.username || '用户'}}</text>
+            <text class="text-xs text-gray-500 mt-1 block">技能交换爱好者</text>
+          </view>
+          <button class="px-4 py-2 border border-primary text-primary rounded-full text-sm" bindtap="goToChat">
+            <text>💬</text> 私信
+          </button>
+        </view>
+      </view>
+
+      <view class="p-4 border-b border-gray-100">
+        <view class="bg-gray-100 rounded-xl p-4">
+          <view class="flex items-center mb-4">
+            <text class="text-lg font-semibold text-primary">🎁 我提供</text>
+          </view>
+          <text class="text-lg font-bold text-gray-800 mb-2 block">{{skill.provideSkill}}</text>
+          <text class="text-sm text-gray-600">{{skill.description}}</text>
+        </view>
+        
+        <view class="bg-gray-100 rounded-xl p-4 mt-3">
+          <view class="flex items-center mb-4">
+            <text class="text-lg font-semibold text-secondary">🎯 我想要</text>
+          </view>
+          <text class="text-lg font-bold text-gray-800">{{skill.wantSkill}}</text>
+        </view>
+      </view>
+
+      <view class="p-4">
+        <text class="text-base font-bold text-gray-800 mb-3 block">相关技能推荐</text>
+        <view class="space-y-3">
+          <view wx:for="relatedSkills" wx:key="id" class="flex items-center p-3 bg-gray-50 rounded-lg">
+            <image class="w-10 h-10 rounded-full object-cover flex-shrink-0 mr-3" src="https://mmbiz.qpic.cn/mmbiz/icTdbqWNOwNRna42FI242Lcia07jQodd2FJGIYQfG0LAJGFxM4FbnQP6yfMxBgJ0F3YRqJCJ1aPAK2dQagdusBZg/0" />
+            <view class="flex-1">
+              <text class="text-sm font-medium text-gray-800">{{item.provideSkill}} → {{item.wantSkill}}</text>
+              <text class="text-xs text-gray-500 block">{{item.city}}</text>
+            </view>
+          </view>
+        </view>
+      </view>
+
+      <view class="h-20"></view>
+    </view>
+  </scroll-view>
+
+  <view class="fixed bottom-0 left-0 right-0 bg-white border-t border-gray-100 p-4 flex items-center justify-between">
+    <view class="flex items-center gap-4">
+      <view class="flex flex-col items-center" bindtap="goToShare">
+        <text class="text-xl">📤</text>
+        <text class="text-xs text-gray-500">分享</text>
+      </view>
+    </view>
+    <button class="px-8 py-3 bg-secondary text-white rounded-xl font-medium" bindtap="goToApply">
+      申请交换
+    </button>
+  </view>
+</view>

@@ -3,47 +3,62 @@
     <!-- 顶部导航栏 -->
     <header class="navbar">
       <div class="navbar-container">
+        <!-- Logo -->
         <div class="navbar-brand">
-          <h1 class="navbar-title">Skillon</h1>
+          <div class="logo-box">
+            <span class="logo-icon">S</span>
+          </div>
+          <span class="logo-text hidden-sm">Skillon</span>
         </div>
 
+        <!-- Nav Items (Desktop) -->
         <nav class="navbar-nav">
           <a href="/user/home" class="nav-item" :class="{ active: activeNav === 'home' }">首页</a>
           <a href="/user/services" class="nav-item" :class="{ active: activeNav === 'services' }">服务</a>
           <a href="/user/activities" class="nav-item" :class="{ active: activeNav === 'activities' }">活动</a>
           <a href="/user/skill-exchange" class="nav-item" :class="{ active: activeNav === 'skill-exchange' }">技能交换</a>
           <a href="/user/orders" class="nav-item" :class="{ active: activeNav === 'orders' }">订单</a>
-          <a href="/user/profile" class="nav-item" :class="{ active: activeNav === 'profile' }">个人中心</a>
         </nav>
 
+        <!-- Actions -->
         <div class="navbar-right">
+          <!-- 移动端菜单按钮 -->
+          <button class="menu-btn" v-if="!isLoggedIn">
+            <i class="fa-solid fa-bars"></i>
+          </button>
+          
           <!-- 聊天图标 -->
-          <div class="chat-icon" v-if="isLoggedIn" @click="handleChat">
+          <div class="icon-btn" v-if="isLoggedIn" @click="handleChat">
             <el-badge :value="chatUnreadCount" :hidden="chatUnreadCount === 0" type="danger" :max="99">
-              <el-icon size="20"><ChatDotRound /></el-icon>
+              <el-icon size="18"><ChatDotRound /></el-icon>
             </el-badge>
           </div>
           
           <!-- 消息图标 -->
-          <div class="message-icon" v-if="isLoggedIn" @click="toggleMessageDrawer">
+          <div class="icon-btn" v-if="isLoggedIn" @click="toggleMessageDrawer">
             <el-badge :value="unreadCount" :hidden="unreadCount === 0" type="danger" :max="99">
-              <el-icon size="20"><BellFilled /></el-icon>
+              <el-icon size="18"><BellFilled /></el-icon>
             </el-badge>
           </div>
 
-          <el-dropdown v-if="isLoggedIn">
-            <span class="user">
-              <el-avatar :size="32" :src="userAvatar"></el-avatar>
-              <span>{{ username }}</span>
-            </span>
-            <template #dropdown>
-              <el-dropdown-menu>
-                <el-dropdown-item @click="handleProfile">个人中心</el-dropdown-item>
-                <el-dropdown-item @click="handleLogout">退出登录</el-dropdown-item>
-              </el-dropdown-menu>
-            </template>
-          </el-dropdown>
-          <a href="/login" class="nav-item" v-else>登录</a>
+          <!-- 登录状态 -->
+          <template v-if="isLoggedIn">
+            <el-dropdown>
+              <span class="user-avatar">
+                <img :src="userAvatar" class="avatar-img" :alt="username" />
+              </span>
+              <template #dropdown>
+                <el-dropdown-menu>
+                  <el-dropdown-item @click="handleProfile">个人中心</el-dropdown-item>
+                  <el-dropdown-item @click="handleLogout">退出登录</el-dropdown-item>
+                </el-dropdown-menu>
+              </template>
+            </el-dropdown>
+          </template>
+          <template v-else>
+            <button class="btn-login" @click="handleGoToLogin">登录</button>
+            <button class="btn-register" @click="handleGoToRegister">注册</button>
+          </template>
         </div>
       </div>
     </header>
@@ -385,6 +400,16 @@ const handleLogout = () => {
   router.push('/login')
 }
 
+// 跳转到登录页
+const handleGoToLogin = () => {
+  router.push('/login')
+}
+
+// 跳转到注册页
+const handleGoToRegister = () => {
+  router.push('/register')
+}
+
 // 启动消息轮询
 const startMessagePolling = () => {
   if (messagePollingTimer) {
@@ -474,177 +499,212 @@ onUnmounted(() => {
   display: flex;
   flex-direction: column;
   min-height: 100vh;
+  background-color: #EBE5DF;
+}
+
+:deep(.el-badge__content.is-fixed) {
+  transform: translate(50%, -50%);
 }
 
 .navbar {
-  background: transparent;
-  backdrop-filter: none;
-  -webkit-backdrop-filter: none;
-  box-shadow: none;
   position: fixed;
-  top: 0;
-  left: 0;
-  width: 100%;
+  top: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: calc(100% - 32px);
+  max-width: 1200px;
   z-index: 1000;
   transition: all 0.3s ease;
-  border-bottom: 1px solid transparent;
-}
-
-.navbar .navbar-title {
-  color: #2E7D32;
-  font-weight: bold;
-  transition: all 0.3s ease;
-}
-
-.navbar .nav-item,
-.navbar .user {
-  color: #303133;
-  font-weight: 500;
-  transition: all 0.3s ease;
-}
-
-.navbar.scrolled {
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.12);
-  background: rgba(255, 255, 255, 0.95);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
-  border-bottom: 1px solid rgba(46, 125, 50, 0.1);
 }
 
 .navbar-container {
-  max-width: 1200px;
-  margin: 0 auto;
-  padding: 0 20px;
+  background: #EBE5DF;
+  border-radius: 24px;
+  padding: 8px 24px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  height: 64px;
+  box-shadow: 9px 9px 18px #cdc7c0, -9px -9px 18px #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.2);
 }
 
 .navbar-brand {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 8px;
 }
 
-.navbar-brand img {
-  width: 40px;
-  height: 40px;
+.logo-box {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: #D4A373;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 4px 4px 8px #c4a078, -4px -4px 8px #e8c49a;
 }
 
-.navbar-title {
-  font-size: 20px;
+.logo-icon {
+  color: #fff;
+  font-size: 16px;
   font-weight: bold;
-  color: #409EFF;
-  margin: 0;
+  font-family: 'Quicksand', sans-serif;
+}
+
+.logo-text {
+  font-size: 18px;
+  font-weight: bold;
+  color: #4A4238;
+  font-family: 'Quicksand', sans-serif;
 }
 
 .navbar-nav {
   display: flex;
-  gap: 32px;
+  align-items: center;
+  gap: 4px;
+  background: #EBE5DF;
+  padding: 4px;
+  border-radius: 20px;
+  box-shadow: inset 6px 6px 12px #cdc7c0, inset -6px -6px 12px #ffffff;
 }
 
 .nav-item {
-  color: #303133;
+  color: #857F79;
   text-decoration: none;
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 500;
+  padding: 8px 22px;
+  border-radius: 16px;
   transition: all 0.3s ease;
-  padding: 10px 16px;
-  position: relative;
-  border-radius: 8px;
 }
 
 .nav-item:hover {
-  color: #2E7D32;
-  background-color: rgba(46, 125, 50, 0.08);
-  transform: translateY(-1px);
+  color: #D4A373;
 }
 
 .nav-item.active {
-  color: #2E7D32;
-  background-color: rgba(46, 125, 50, 0.12);
-  font-weight: 600;
-}
-
-.nav-item.active::after {
-  content: '';
-  position: absolute;
-  bottom: -1px;
-  left: 50%;
-  transform: translateX(-50%);
-  width: 24px;
-  height: 3px;
-  background: linear-gradient(90deg, #2E7D32, #66BB6A);
-  border-radius: 2px;
+  color: #D4A373;
+  background: #EBE5DF;
+  box-shadow: 4px 4px 8px #cdc7c0, -4px -4px 8px #ffffff;
 }
 
 .navbar-right {
   display: flex;
   align-items: center;
-  gap: 16px;
+  gap: 8px;
 }
 
-.message-icon {
+.menu-btn {
+  display: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: #EBE5DF;
+  border: none;
+  color: #857F79;
   cursor: pointer;
-  padding: 10px;
-  border-radius: 10px;
+  box-shadow: 4px 4px 8px #cdc7c0, -4px -4px 8px #ffffff;
   transition: all 0.3s ease;
-  color: #303133;
+}
+
+.menu-btn:hover {
+  color: #D4A373;
+}
+
+.icon-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: #EBE5DF;
   display: flex;
   align-items: center;
   justify-content: center;
+  cursor: pointer;
+  color: #857F79;
+  box-shadow: 4px 4px 8px #cdc7c0, -4px -4px 8px #ffffff;
+  transition: all 0.3s ease;
 }
 
-.message-icon:hover {
-  background: linear-gradient(135deg, rgba(46, 125, 50, 0.1), rgba(102, 187, 106, 0.1));
-  color: #2E7D32;
+.icon-btn:hover {
+  color: #D4A373;
   transform: translateY(-2px);
 }
 
-.chat-icon {
+.user-avatar {
   cursor: pointer;
-  padding: 10px;
-  border-radius: 10px;
-  transition: all 0.3s ease;
-  color: #303133;
-  display: flex;
-  align-items: center;
-  justify-content: center;
 }
 
-.chat-icon:hover {
-  background: linear-gradient(135deg, rgba(46, 125, 50, 0.1), rgba(102, 187, 106, 0.1));
-  color: #2E7D32;
+.avatar-img {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  object-fit: cover;
+  box-shadow: 4px 4px 8px #cdc7c0, -4px -4px 8px #ffffff;
+  border: 2px solid #EBE5DF;
+  transition: all 0.3s ease;
+}
+
+.avatar-img:hover {
   transform: translateY(-2px);
 }
 
-.user {
-  display: flex;
-  align-items: center;
-  gap: 10px;
+.btn-login {
+  padding: 8px 16px;
+  border-radius: 20px;
+  background: #EBE5DF;
+  border: none;
+  color: #D4A373;
+  font-size: 13px;
+  font-weight: 600;
   cursor: pointer;
-  padding: 6px 12px;
-  border-radius: 12px;
+  box-shadow: 4px 4px 8px #cdc7c0, -4px -4px 8px #ffffff;
   transition: all 0.3s ease;
-  background: rgba(255, 255, 255, 0.5);
 }
 
-.user:hover {
-  background: linear-gradient(135deg, rgba(46, 125, 50, 0.1), rgba(102, 187, 106, 0.1));
-  transform: translateY(-1px);
+.btn-login:hover {
+  transform: translateY(-2px);
+  color: #b58658;
+}
+
+.btn-login:active {
+  transform: translateY(0);
+  box-shadow: inset 4px 4px 8px #cdc7c0, inset -4px -4px 8px #ffffff;
+}
+
+.btn-register {
+  padding: 8px 16px;
+  border-radius: 20px;
+  background: #D4A373;
+  border: none;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: 6px 6px 12px #bba693, -6px -6px 12px #ffffff;
+  transition: all 0.3s ease;
+}
+
+.btn-register:hover {
+  background: #b58658;
+  transform: translateY(-2px);
+}
+
+.btn-register:active {
+  transform: translateY(0);
+  box-shadow: inset 4px 4px 8px #a89380, inset -4px -4px 8px #dab394;
 }
 
 .main {
   flex: 1;
   width: 100%;
-  padding: 88px 20px 24px;
-  background-color: #f5f7fa;
+  padding: 100px 24px 24px;
+  background-color: #EBE5DF;
 }
 
 .footer {
-  background-color: #fff;
-  border-top: 1px solid #e8e8e8;
+  background-color: #EBE5DF;
+  border-top: 1px solid rgba(205, 199, 192, 0.3);
   padding: 32px 0;
   margin-top: 40px;
 }
@@ -652,7 +712,7 @@ onUnmounted(() => {
 .footer-container {
   max-width: 1200px;
   margin: 0 auto;
-  padding: 0 20px;
+  padding: 0 24px;
   text-align: center;
 }
 
@@ -664,18 +724,18 @@ onUnmounted(() => {
 }
 
 .footer-link {
-  color: #606266;
+  color: #857F79;
   text-decoration: none;
   font-size: 14px;
   transition: color 0.3s;
 }
 
 .footer-link:hover {
-  color: #409EFF;
+  color: #D4A373;
 }
 
 .footer-copyright {
-  color: #909399;
+  color: #A6A09A;
   font-size: 12px;
 }
 
@@ -684,11 +744,12 @@ onUnmounted(() => {
   height: 100%;
   display: flex;
   flex-direction: column;
+  background-color: #EBE5DF;
 }
 
 .message-tabs {
   padding: 0 0 16px 0;
-  border-bottom: 1px solid #eee;
+  border-bottom: 1px solid rgba(205, 199, 192, 0.3);
 }
 
 .message-list {
@@ -703,22 +764,25 @@ onUnmounted(() => {
 
 .message-item {
   padding: 12px;
-  border-radius: 8px;
+  border-radius: 16px;
   cursor: pointer;
-  transition: background-color 0.3s;
+  transition: all 0.3s;
   margin-bottom: 8px;
+  background: #EBE5DF;
+  box-shadow: 4px 4px 8px #cdc7c0, -4px -4px 8px #ffffff;
 }
 
 .message-item:hover {
-  background-color: #f5f7fa;
+  transform: translateY(-2px);
 }
 
 .message-item.unread {
-  background-color: #ecf5ff;
+  background: #E29578;
+  background: rgba(226, 149, 120, 0.1);
 }
 
 .message-item.unread:hover {
-  background-color: #d9ecff;
+  background: rgba(226, 149, 120, 0.15);
 }
 
 .message-item-header {
@@ -729,12 +793,12 @@ onUnmounted(() => {
 }
 
 .message-time {
-  color: #909399;
+  color: #A6A09A;
   font-size: 12px;
 }
 
 .message-content {
-  color: #606266;
+  color: #4A4238;
   font-size: 14px;
   line-height: 1.5;
   overflow: hidden;
@@ -747,38 +811,73 @@ onUnmounted(() => {
 .message-load-more {
   padding: 16px 0;
   text-align: center;
-  border-top: 1px solid #eee;
+  border-top: 1px solid rgba(205, 199, 192, 0.3);
 }
 
 .message-footer {
   padding: 16px 0;
-  border-top: 1px solid #eee;
+  border-top: 1px solid rgba(205, 199, 192, 0.3);
   display: flex;
   justify-content: space-between;
   align-items: center;
 }
 
 /* 响应式设计 */
-@media (max-width: 768px) {
-  .navbar-container {
-    padding: 0 16px;
-  }
-
+@media (max-width: 900px) {
   .navbar-nav {
-    gap: 16px;
+    display: none;
   }
-
-  .nav-item {
+  
+  .btn-login,
+  .btn-register {
     font-size: 12px;
+    padding: 6px 12px;
   }
+  
+  .menu-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+}
 
+@media (max-width: 576px) {
+  .navbar {
+    top: 8px;
+    width: calc(100% - 16px);
+  }
+  
+  .navbar-container {
+    padding: 8px 16px;
+  }
+  
+  .navbar-right {
+    gap: 4px;
+  }
+  
+  .logo-text {
+    display: none;
+  }
+  
+  .btn-login,
+  .btn-register {
+    font-size: 11px;
+    padding: 5px 10px;
+  }
+  
   .main {
-    padding: 16px 16px;
+    padding: 90px 16px 24px;
   }
-
+  
   .footer-links {
     flex-wrap: wrap;
     gap: 16px;
+  }
+}
+
+.hidden-sm {
+  @media (max-width: 576px) {
+    display: none;
   }
 }
 </style>

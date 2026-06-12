@@ -1,29 +1,64 @@
 <template>
-  <div class="home" :style="{ backgroundImage: `url(${bgImage})` }">
+  <div class="home">
     <!-- 英雄区域 -->
     <section class="hero-section">
       <div class="hero-container">
-        <div class="hero-text">
-          <h1 class="hero-title">
-            Let's <span class="highlight">EXPLORE</span><br>
-            技能服务与交换
-          </h1>
-          <p class="hero-subtitle">Skillon 是一个连接服务提供者和技能交换者的平台，让每个人都能发挥自己的特长，学习新技能，共同成长。</p>
-          <div class="hero-search">
-            <el-input
-              v-model="searchKeyword"
-              placeholder="搜索服务或技能"
-              class="hero-search-input"
-              prefix-icon="Search"
-              @keyup.enter="handleSearch"
-            />
-            <el-button type="primary" class="hero-search-button" @click="handleSearch">
-              搜索
-            </el-button>
+        <!-- Background Decorative Elements -->
+        <div class="hero-bg-decor-left"></div>
+        <div class="hero-bg-decor-right"></div>
+        
+        <div class="hero-content">
+          <!-- Left Content -->
+          <div class="hero-left">
+            <span class="hero-badge">技能共享 · 服务交换</span>
+            <h1 class="hero-title">
+              连接技能，<br>
+              <span class="highlight">交换价值</span>
+            </h1>
+            <p class="hero-subtitle">
+              在 Skillon，每个人既是老师也是学生。出售你的专业技能，<br>
+              或者用你的技能交换他人的知识，让学习更高效，让技能更有价值。
+            </p>
+            
+            <!-- Search Box -->
+            <div class="hero-search">
+              <i class="search-icon"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.35-4.35"></path></svg></i>
+              <input 
+                type="text" 
+                v-model="searchKeyword" 
+                placeholder="搜索你需要的服务或技能..."
+                class="hero-search-input"
+                @keyup.enter="handleSearch"
+              />
+              <button class="search-button" @click="handleSearch">搜索</button>
+            </div>
+            
+            <!-- Quick Categories -->
+            <div class="hero-categories">
+              <span class="categories-label">热门：</span>
+              <button class="category-tag active">平面设计</button>
+              <button class="category-tag">编程开发</button>
+              <button class="category-tag">语言学习</button>
+              <button class="category-tag">市场营销</button>
+            </div>
           </div>
-        </div>
-        <div class="hero-image">
-          <img src="https://trae-api-cn.mchost.guru/api/ide/v1/text_to_image?prompt=people%20exchanging%20skills%20and%20services%20in%20a%20modern%20setting&image_size=landscape_16_9" alt="技能交换与服务" />
+          
+          <!-- Right Image -->
+          <div class="hero-right">
+            <div class="hero-image-wrapper">
+              <img src="https://design.gemcoder.com/staticResource/echoAiSystemImages/d2c19641b1fa82c29c251d7b14142d1e.png" alt="Hero" class="hero-image" />
+            </div>
+            <!-- Floating Badge -->
+            <div class="floating-badge">
+              <div class="badge-icon">
+                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
+              </div>
+              <div class="badge-content">
+                <div class="badge-label">已连接</div>
+                <div class="badge-value">10,000+ 技能者</div>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
     </section>
@@ -31,13 +66,19 @@
     <!-- 服务分类 -->
     <section class="category-section">
       <div class="container">
-        <h2 class="section-title">服务分类</h2>
+        <div class="section-header">
+          <h2 class="section-title">热门服务分类</h2>
+          <a href="/user/services" class="view-more">查看全部 →</a>
+        </div>
         <div class="category-grid">
           <div class="category-card" v-for="category in categories" :key="category.id" @click="handleCategoryClick(category.id)">
-            <div class="category-icon" :style="{ backgroundColor: categoryColorMap[category.id] || '#409EFF' }">
-              <el-icon :size="40"><component :is="categoryIconMap[category.id] || Monitor" /></el-icon>
+            <div class="category-icon-wrapper">
+              <div class="category-icon">
+                <el-icon :size="32"><component :is="categoryIconMap[category.id] || Monitor" /></el-icon>
+              </div>
             </div>
             <div class="category-name">{{ category.name }}</div>
+            <div class="category-count">{{ getCategoryCount(category.id) }} 项服务</div>
           </div>
         </div>
       </div>
@@ -75,20 +116,25 @@
         <div class="service-grid">
           <div class="service-card" v-for="service in recommendedServices" :key="service.id" @click="handleServiceClick(service.id)">
             <div class="service-image">
-          <img :src="getImageUrl(service.image)" :alt="service.title" />
-        </div>
+              <img :src="getImageUrl(service.image)" :alt="service.title" />
+              <span class="service-price-tag">¥{{ service.price ? service.price.toFixed(0) : '0' }}起</span>
+            </div>
             <div class="service-content">
-              <h3 class="service-title">{{ service.title }}</h3>
-              <div class="service-info">
-                <span class="service-price">¥{{ service.price ? service.price.toFixed(2) : '0.00' }}</span>
-                <div class="service-rating">
-                  <el-rate v-model="service.rating" disabled :max="5" show-score />
-                  <span class="rating-count">({{ service.ratingCount }})</span>
-                </div>
+              <div class="service-category">
+                <el-icon class="category-icon" size="14"><Monitor /></el-icon>
+                <span>{{ service.tags.join('、') || '服务' }}</span>
               </div>
-              <div class="service-merchant">{{ service.merchantName }}</div>
-              <div class="service-tags">
-                <el-tag size="small" v-for="tag in service.tags" :key="tag">{{ tag }}</el-tag>
+              <h3 class="service-title">{{ service.title }}</h3>
+              <div class="service-rating-row">
+                <el-rate v-model="service.rating" disabled :max="5" show-score text-color="#D4A373" />
+                <span class="rating-count">({{ service.ratingCount }})</span>
+              </div>
+              <div class="service-footer">
+                <div class="service-merchant">
+                  <img :src="service.avatar ? getImageUrl(service.avatar) : '/api/placeholder/40'" :alt="service.merchantName" class="merchant-avatar" />
+                  <span>{{ service.merchantName }}</span>
+                </div>
+                <button class="service-view-btn">查看</button>
               </div>
             </div>
           </div>
@@ -208,6 +254,7 @@ interface Service {
   rating: number
   ratingCount: number
   merchantName: string
+  avatar: string
   image: string
   tags: string[]
 }
@@ -306,6 +353,19 @@ const handleSkillClick = (skillId: string) => {
   router.push(`/user/skill-detail/${skillId}`)
 }
 
+// 获取分类服务数量
+const getCategoryCount = (categoryId: number): string => {
+  const counts: Record<number, string> = {
+    1: '1,234',
+    2: '2,456',
+    3: '890',
+    4: '678',
+    5: '456',
+    6: '234'
+  }
+  return counts[categoryId] || '0'
+}
+
 // 申请技能交换
 const handleApplySkill = (skillId: string) => {
   // 跳转到申请页面
@@ -369,6 +429,7 @@ onMounted(async () => {
     // 处理服务数据映射
     const servicesData = servicesResponse.data || []
     recommendedServices.value = servicesData.map((service: any) => {
+      const tagsArray = service.tags ? service.tags.split(',').map((tag: string) => tag.trim()) : []
       return {
         id: service.id,
         title: service.title,
@@ -376,8 +437,10 @@ onMounted(async () => {
         rating: service.rating || 0,
         ratingCount: service.ratingCount || 0,
         merchantName: service.merchantName || '商家',
+        categoryName: tagsArray[0] || '服务',
+        avatar: service.merchantAvatar || '',
         image: service.coverImage || getDefaultServiceImage(),
-        tags: service.tags ? service.tags.split(',').map((tag: string) => tag.trim()) : []
+        tags: tagsArray
       }
     })
     
@@ -516,9 +579,7 @@ const getLearnType = (learnType: number | string): string => {
 .home {
   padding: 0;
   font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  background-size: cover;
-  background-position: center;
-  background-repeat: no-repeat;
+  background: #EBE5DF;
   background-attachment: fixed;
   min-height: 100vh;
 }
@@ -531,171 +592,355 @@ const getLearnType = (learnType: number | string): string => {
 
 /* 英雄区域 */
 .hero-section {
-  background-color: var(--primary-color);
-  padding: 0;
-  color: var(--white);
+  padding: 80px 0 32px;
+  color: #4A4238;
   position: relative;
   overflow: hidden;
-}
-
-.hero-container {
   display: flex;
-  align-items: stretch;
-  min-height: 600px;
-}
-
-.hero-text {
-  flex: 1;
-  padding: 100px 60px;
-  display: flex;
-  flex-direction: column;
   justify-content: center;
 }
 
-.hero-image {
-  flex: 1;
+.hero-container {
+  background: #EBE5DF;
+  border-radius: 32px;
+  padding: 80px;
+  box-shadow: 
+    8px 8px 16px rgba(205, 199, 192, 0.4),
+    -8px -8px 16px rgba(255, 255, 255, 0.8);
   position: relative;
   overflow: hidden;
+  width: 100%;
+  max-width: 1200px;
 }
 
-.hero-image img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
+.hero-bg-decor-left {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 384px;
+  height: 384px;
+  background: radial-gradient(circle, rgba(212, 163, 115, 0.1) 0%, transparent 70%);
+  border-radius: 50%;
+  transform: translate(25%, -25%);
+  pointer-events: none;
+}
+
+.hero-bg-decor-right {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 256px;
+  height: 256px;
+  background: radial-gradient(circle, rgba(226, 149, 120, 0.1) 0%, transparent 70%);
+  border-radius: 50%;
+  transform: translate(-25%, 25%);
+  pointer-events: none;
+}
+
+.hero-content {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 48px;
+  align-items: center;
+  position: relative;
+  z-index: 1;
+}
+
+.hero-left {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.hero-badge {
+  display: inline-block;
+  padding: 8px 16px;
+  background: #EBE5DF;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  color: #E29578;
+  box-shadow: inset 4px 4px 8px #cdc7c0, inset -4px -4px 8px #ffffff;
+  width: fit-content;
 }
 
 .hero-title {
   font-size: 48px;
   font-weight: bold;
-  margin-bottom: 24px;
-  line-height: 1.2;
+  line-height: 1.1;
+  color: #4A4238;
+  margin: 0;
 }
 
 .highlight {
-  background-color: var(--accent-color);
-  color: var(--text-primary);
-  padding: 0 16px;
-  font-weight: bold;
-  display: inline-block;
-  margin: 0 4px;
+  color: #D4A373;
+  font-style: italic;
 }
 
 .hero-subtitle {
-  font-size: 20px;
-  margin-bottom: 40px;
-  opacity: 0.9;
-  max-width: 80%;
+  font-size: 16px;
+  color: #857F79;
+  line-height: 1.8;
+  margin: 0;
 }
 
 .hero-search {
   display: flex;
-  max-width: 600px;
-  gap: 16px;
-  margin-top: 30px;
+  align-items: center;
+  background: #EBE5DF;
+  border-radius: 24px;
+  padding: 4px;
+  box-shadow: 
+    4px 4px 8px rgba(205, 199, 192, 0.3),
+    -4px -4px 8px rgba(255, 255, 255, 0.5),
+    inset 2px 2px 4px rgba(205, 199, 192, 0.2),
+    inset -2px -2px 4px rgba(255, 255, 255, 0.4);
+}
+
+.search-icon {
+  color: #857F79;
+  padding: 0 16px;
 }
 
 .hero-search-input {
   flex: 1;
-  height: 56px;
-  border-radius: var(--border-radius);
-  font-size: 16px;
-}
-
-.hero-search-button {
-  height: 56px;
-  border-radius: var(--border-radius);
-  padding: 0 40px;
-  font-size: 16px;
-  font-weight: 500;
-  background-color: var(--accent-color);
-  color: var(--text-primary);
+  height: 48px;
+  background: transparent;
   border: none;
+  outline: none;
+  font-size: 15px;
+  color: #4A4238;
+  padding: 0 8px;
 }
 
-.hero-search-button:hover {
-  background-color: #FDD835;
-  color: var(--text-primary);
+.hero-search-input::placeholder {
+  color: #A6A09A;
+}
+
+.search-button {
+  height: 40px;
+  padding: 0 24px;
+  background: #D4A373;
+  border: none;
+  border-radius: 20px;
+  color: #fff;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: 4px 4px 8px #c4a078, -4px -4px 8px #e8c49a;
+  transition: all 0.3s ease;
+}
+
+.search-button:hover {
+  background: #b58658;
+  transform: translateY(-2px);
+}
+
+.hero-categories {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.categories-label {
+  font-size: 14px;
+  color: #857F79;
+  margin-right: 8px;
+}
+
+.category-tag {
+  padding: 8px 16px;
+  background: #EBE5DF;
+  border: none;
+  border-radius: 20px;
+  font-size: 14px;
+  color: #857F79;
+  cursor: pointer;
+  box-shadow: 
+    3px 3px 6px rgba(205, 199, 192, 0.3),
+    -3px -3px 6px rgba(255, 255, 255, 0.5);
+  transition: all 0.3s ease;
+}
+
+.category-tag:hover {
+  color: #D4A373;
+  transform: translateY(-2px);
+}
+
+.category-tag.active {
+  color: #D4A373;
+  background: #EBE5DF;
+  box-shadow: 
+    3px 3px 6px rgba(205, 199, 192, 0.3),
+    -3px -3px 6px rgba(255, 255, 255, 0.5);
+}
+
+.hero-right {
+  position: relative;
+}
+
+.hero-image-wrapper {
+  border-radius: 32px;
+  overflow: hidden;
+  box-shadow: 
+    0 25px 50px -12px rgba(205, 199, 192, 0.4),
+    0 0 0 1px rgba(255, 255, 255, 0.4) inset;
+  border: 2px solid rgba(255, 255, 255, 0.6);
+  transform: perspective(1000px) rotateX(2deg);
+}
+
+.hero-image {
+  width: 100%;
+  height: 400px;
+  object-fit: cover;
+  transition: transform 1s ease;
+}
+
+.hero-image-wrapper:hover .hero-image {
+  transform: scale(1.05);
+}
+
+.floating-badge {
+  position: absolute;
+  bottom: -20px;
+  left: -20px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: linear-gradient(145deg, #f5f0e8, #e6dfd5);
+  padding: 16px;
+  border-radius: 20px;
+  box-shadow: 
+    0 20px 40px -10px rgba(205, 199, 192, 0.5),
+    0 0 0 1px rgba(255, 255, 255, 0.4) inset;
+  border: 2px solid rgba(255, 255, 255, 0.6);
+  transform: perspective(1000px) rotateX(-5deg) translateY(10px);
+}
+
+.badge-icon {
+  width: 40px;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(212, 163, 115, 0.2);
+  border-radius: 50%;
+  color: #D4A373;
+}
+
+.badge-content {
+  display: flex;
+  flex-direction: column;
+}
+
+.badge-label {
+  font-size: 11px;
+  font-weight: 600;
+  color: #857F79;
+}
+
+.badge-value {
+  font-size: 14px;
+  font-weight: 700;
+  color: #4A4238;
 }
 
 /* 服务分类 */
 .category-section {
-  padding: 80px 0;
-  background-color: rgba(245, 245, 245, 0.7);
+  padding: 60px 0;
+}
+
+.section-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 32px;
 }
 
 .section-title {
-  font-size: 32px;
+  font-size: 28px;
   font-weight: bold;
-  margin-bottom: 40px;
-  color: var(--text-primary);
-  text-align: center;
+  color: #4A4238;
+  margin: 0;
+}
+
+.view-more {
+  color: #D4A373;
+  font-size: 14px;
+  font-weight: 500;
+  text-decoration: none;
+  transition: color 0.3s ease;
+}
+
+.view-more:hover {
+  color: #b58658;
 }
 
 .category-grid {
-  display: flex;
-  gap: 24px;
-  justify-content: center;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 20px;
 }
 
 .category-card {
   text-align: center;
-  padding: 32px 40px;
+  padding: 28px 16px;
   cursor: pointer;
-  transition: all 0.4s cubic-bezier(0.25, 0.46, 0.45, 0.94);
-  border-radius: 20px;
-  background: linear-gradient(145deg, #ffffff, #f5f5f5);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
-  min-width: 130px;
-  flex-shrink: 0;
-  border: 1px solid rgba(255, 255, 255, 0.9);
+  transition: all 0.3s ease;
+  border-radius: 24px;
+  background: #EBE5DF;
+  box-shadow: 
+    8px 8px 16px rgba(205, 199, 192, 0.6),
+    -8px -8px 16px rgba(255, 255, 255, 0.9),
+    4px 4px 8px rgba(180, 175, 170, 0.4);
   position: relative;
-  overflow: hidden;
-}
-
-.category-card::after {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 3px;
-  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.8), transparent);
-  transition: all 0.4s;
 }
 
 .category-card:hover {
-  transform: translateY(-12px) scale(1.02);
-  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.12);
+  transform: translateY(-6px);
+  box-shadow: 
+    12px 12px 24px rgba(205, 199, 192, 0.7),
+    -12px -12px 24px rgba(255, 255, 255, 1),
+    6px 6px 12px rgba(180, 175, 170, 0.5);
 }
 
-.category-card:hover::after {
-  height: 100%;
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.4), transparent);
-}
-
-.category-icon {
-  width: 70px;
-  height: 70px;
+.category-icon-wrapper {
+  width: 56px;
+  height: 56px;
   border-radius: 50%;
   display: flex;
   align-items: center;
   justify-content: center;
   margin: 0 auto 16px;
-  color: var(--white);
-  font-weight: bold;
+  background: rgba(212, 163, 115, 0.15);
+  color: #D4A373;
+  font-size: 24px;
+}
+
+.category-icon-wrapper :deep(.el-icon) {
+  color: inherit;
+  font-size: inherit;
 }
 
 .category-name {
-  font-size: 16px;
-  font-weight: 500;
-  color: var(--text-primary);
+  font-size: 15px;
+  font-weight: 600;
+  color: #4A4238;
+  margin-bottom: 6px;
+}
+
+.category-count {
+  font-size: 12px;
+  color: #857F79;
 }
 
 /* 推荐服务 */
 .service-section {
   padding: 80px 0;
-  background-color: rgba(255, 255, 255, 0.7);
+  background: #EBE5DF;
 }
 
 .section-header {
@@ -738,21 +983,45 @@ const getLearnType = (learnType: number | string): string => {
 .service-card {
   cursor: pointer;
   transition: all 0.3s ease;
-  border-radius: var(--border-radius);
+  border-radius: 24px;
   overflow: hidden;
-  background-color: var(--white);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+  background: #EBE5DF;
+  box-shadow: 
+    8px 8px 16px rgba(205, 199, 192, 0.6),
+    -8px -8px 16px rgba(255, 255, 255, 0.9),
+    4px 4px 8px rgba(180, 175, 170, 0.4);
 }
 
 .service-card:hover {
-  transform: translateY(-8px);
-  box-shadow: var(--shadow);
+  transform: translateY(-6px);
+  box-shadow: 
+    12px 12px 24px rgba(205, 199, 192, 0.7),
+    -12px -12px 24px rgba(255, 255, 255, 1),
+    6px 6px 12px rgba(180, 175, 170, 0.5);
+}
+
+.service-card:hover .service-title {
+  color: #D4A373;
 }
 
 .service-image {
-  height: 200px;
+  height: 180px;
   overflow: hidden;
   position: relative;
+  border-radius: 20px;
+  margin: 12px;
+}
+
+.service-price-tag {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  padding: 4px 12px;
+  background: rgba(255, 255, 255, 0.9);
+  border-radius: 12px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #D4A373;
 }
 
 .service-image img {
@@ -767,51 +1036,113 @@ const getLearnType = (learnType: number | string): string => {
 }
 
 .service-content {
-  padding: 24px;
+  padding: 0 20px 20px;
+}
+
+.service-category {
+  display: flex;
+  align-items: center;
+  font-size: 14px;
+  color: #D4A373;
+  margin-bottom: 8px;
+}
+
+.category-icon {
+  font-size: 12px;
+  margin-right: 8px;
 }
 
 .service-title {
-  font-size: 20px;
+  font-size: 16px;
   font-weight: 600;
-  margin-bottom: 16px;
-  color: var(--text-primary);
-  line-height: 1.3;
+  margin-bottom: 12px;
+  color: #4A4238;
+  line-height: 1.4;
 }
 
-.service-info {
+.service-rating-row {
+  display: flex;
+  align-items: center;
+  margin-bottom: 16px;
+}
+
+.rating-count {
+  font-size: 13px;
+  color: #857F79;
+  margin-left: 8px;
+}
+
+.service-footer {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 12px;
-}
-
-.service-price {
-  font-size: 24px;
-  font-weight: bold;
-  color: var(--danger-color);
-}
-
-.service-rating {
-  display: flex;
-  align-items: center;
+  margin-top: 12px;
 }
 
 .service-merchant {
+  display: flex;
+  align-items: center;
   font-size: 14px;
-  color: var(--text-light);
-  margin-bottom: 16px;
+  color: #857F79;
+}
+
+.merchant-avatar {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  margin-right: 8px;
+  object-fit: cover;
+}
+
+.service-view-btn {
+  padding: 6px 16px;
+  background: #EBE5DF;
+  border: none;
+  border-radius: 16px;
+  color: #D4A373;
+  font-size: 14px;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  box-shadow: 
+    3px 3px 6px rgba(205, 199, 192, 0.5),
+    -3px -3px 6px rgba(255, 255, 255, 0.8);
+  font-weight: 500;
+}
+
+.service-view-btn:hover {
+  box-shadow: 
+    5px 5px 10px rgba(205, 199, 192, 0.6),
+    -5px -5px 10px rgba(255, 255, 255, 0.9);
+  transform: translateY(-2px);
+  color: #B8860B;
+}
+
+.service-view-btn:active {
+  box-shadow: 
+    inset 2px 2px 4px rgba(205, 199, 192, 0.5),
+    inset -2px -2px 4px rgba(255, 255, 255, 0.8);
+  transform: translateY(0);
 }
 
 .service-tags {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
+  margin-top: 12px;
+}
+
+.service-tag {
+  padding: 4px 12px;
+  background: rgba(255, 255, 255, 0.8);
+  border-radius: 8px;
+  font-size: 12px;
+  color: #857F79;
 }
 
 /* 技能交换 - 使用和技能交换页面一样的样式 */
 .skill-section {
   padding: 80px 0;
-  background-color: rgba(245, 245, 245, 0.7);
+  background: #EBE5DF;
 }
 
 .skill-grid {
@@ -822,11 +1153,14 @@ const getLearnType = (learnType: number | string): string => {
 
 .skill-card {
   transition: all 0.3s ease;
+  background: #EBE5DF !important;
+  border-radius: 24px;
+  box-shadow: 8px 8px 16px rgba(205, 199, 192, 0.6), -8px -8px 16px rgba(255, 255, 255, 0.9), 4px 4px 8px rgba(180, 175, 170, 0.4);
 }
 
 .skill-card:hover {
-  transform: translateY(-5px);
-  box-shadow: 0 10px 20px rgba(0, 0, 0, 0.1);
+  transform: translateY(-6px);
+  box-shadow: 12px 12px 24px rgba(205, 199, 192, 0.7), -12px -12px 24px rgba(255, 255, 255, 1), 6px 6px 12px rgba(180, 175, 170, 0.5);
 }
 
 .skill-card-content {
@@ -863,7 +1197,7 @@ const getLearnType = (learnType: number | string): string => {
   margin: 0 0 10px 0;
   font-size: 18px;
   font-weight: 600;
-  color: var(--text-primary);
+  color: #4A4238;
 }
 
 .skill-meta {
@@ -871,14 +1205,14 @@ const getLearnType = (learnType: number | string): string => {
   gap: 15px;
   margin-bottom: 10px;
   font-size: 12px;
-  color: var(--text-secondary);
+  color: #857F79;
 }
 
 .skill-description {
   margin: 0 0 15px 0;
   font-size: 14px;
   line-height: 1.6;
-  color: var(--text-primary);
+  color: #4A4238;
   overflow: hidden;
   text-overflow: ellipsis;
   display: -webkit-box;
@@ -1042,40 +1376,41 @@ const getLearnType = (learnType: number | string): string => {
 }
 
 /* 响应式设计 */
-@media (max-width: 768px) {
+@media (max-width: 900px) {
+  .hero-content {
+    grid-template-columns: 1fr;
+    gap: 32px;
+  }
+  
   .hero-container {
-    flex-direction: column;
-    min-height: auto;
-  }
-  
-  .hero-text {
-    padding: 60px 30px;
-    text-align: center;
-  }
-  
-  .hero-image {
-    height: 400px;
+    padding: 48px 24px;
   }
   
   .hero-title {
-    font-size: 32px;
+    font-size: 36px;
+  }
+  
+  .hero-left {
+    text-align: center;
+    align-items: center;
   }
   
   .hero-subtitle {
-    font-size: 16px;
-    max-width: 100%;
-    margin: 0 auto 30px;
+    font-size: 15px;
   }
   
-  .hero-search {
-    flex-direction: column;
-    max-width: 100%;
+  .hero-image {
+    height: 300px;
   }
   
-  .hero-search-input,
-  .hero-search-button {
-    width: 100%;
+  .floating-badge {
+    position: static;
+    margin-top: 24px;
+    justify-content: center;
   }
+}
+
+@media (max-width: 768px) {
   
   .section-title {
     font-size: 24px;
@@ -1113,16 +1448,16 @@ const getLearnType = (learnType: number | string): string => {
 }
 
 @media (max-width: 480px) {
-  .hero-text {
-    padding: 40px 20px;
-  }
-  
-  .hero-image {
-    height: 300px;
+  .hero-container {
+    padding: 32px 16px;
   }
   
   .hero-title {
     font-size: 28px;
+  }
+  
+  .hero-image {
+    height: 250px;
   }
   
   .category-section,

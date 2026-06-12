@@ -86,8 +86,7 @@ public class ServiceController {
     public Response<Map<String, Object>> searchServices(
             @RequestParam(required = false) String keyword,
             @RequestParam(required = false) String category,
-            @RequestParam(required = false) BigDecimal minPrice,
-            @RequestParam(required = false) BigDecimal maxPrice,
+            @RequestParam(required = false) String priceRange,
             @RequestParam(required = false, defaultValue = "1") Integer page,
             @RequestParam(required = false, defaultValue = "10") Integer size,
             @RequestParam(required = false) String sort) {
@@ -101,7 +100,27 @@ public class ServiceController {
             }
         }
         
+        // 解析价格范围
+        BigDecimal minPrice = null;
+        BigDecimal maxPrice = null;
+        if (priceRange != null && !priceRange.isEmpty()) {
+            String[] parts = priceRange.split("-");
+            if (parts.length == 2) {
+                try {
+                    minPrice = new BigDecimal(parts[0]);
+                    maxPrice = new BigDecimal(parts[1]);
+                } catch (NumberFormatException e) {
+                    // 忽略无效的价格范围
+                }
+            }
+        }
+        
         List<ServiceEntity> services = serviceService.searchServices(keyword, categoryId, minPrice, maxPrice);
+        
+        // 根据sort参数排序
+        if (sort != null && !sort.isEmpty()) {
+            services = sortServices(services, sort);
+        }
         
         // 处理分页
         int total = services.size();
@@ -117,6 +136,7 @@ public class ServiceController {
                 Merchant merchant = merchantService.getById(service.getMerchantId());
                 if (merchant != null) {
                     dto.setMerchantName(merchant.getMerchantName());
+                    dto.setMerchantAvatar(merchant.getLogo());
                 }
             }
             return dto;
@@ -294,12 +314,65 @@ public class ServiceController {
      */
     @GetMapping("/hot")
     @RateLimit(window = 60, limit = 30)
-    public Response<List<ServiceEntity>> getHotServices(@RequestParam(required = false, defaultValue = "10") Integer topN) {
+    public Response<List<ServiceDTO>> getHotServices(@RequestParam(required = false, defaultValue = "10") Integer topN) {
         List<Long> ids = rankUtil.getHotServiceIds(topN);
-        List<ServiceEntity> services = ids.stream()
+        List<ServiceDTO> services = ids.stream()
                 .map(id -> serviceService.getServiceById(id))
                 .filter(service -> service != null && service.getStatus() == 1) // 只返回审核通过的服务
+                .map(service -> {
+                    ServiceDTO dto = new ServiceDTO(service);
+                    // 添加商家信息
+                    if (service.getMerchantId() != null) {
+                        Merchant merchant = merchantService.getById(service.getMerchantId());
+                        if (merchant != null) {
+                            dto.setMerchantName(merchant.getMerchantName());
+                            dto.setMerchantAvatar(merchant.getLogo());
+                        }
+                    }
+                    return dto;
+                })
                 .collect(Collectors.toList());
         return Response.success(services);
+    }
+
+    /**
+     * 根据sort参数对服务列表进行排序
+     * @param services 服务列表
+     * @param sort 排序方式
+     * @return 排序后的服务列表
+     */
+    private List<ServiceEntity> sortServices(List<ServiceEntity> services, String sort) {
+        if (services == null || services.isEmpty()) {
+            return services;
+        }
+        
+        return services.stream().sorted((s1, s2) -> {
+            switch (sort) {
+                case "price-asc":
+                    // 价格升序
+                    return s1.getPrice().compareTo(s2.getPrice());
+                case "price-desc":
+                    // 价格降序
+                    return s2.getPrice().compareTo(s1.getPrice());
+                case "sales-desc":
+                    // 销量降序
+                    Integer sales1 = s1.getOrderCount() != null ? s1.getOrderCount() : 0;
+                    Integer sales2 = s2.getOrderCount() != null ? s2.getOrderCount() : 0;
+                    return sales2.compareTo(sales1);
+                case "rating-desc":
+                    // 评分降序
+                    BigDecimal rating1 = s1.getRating() != null ? s1.getRating() : BigDecimal.ZERO;
+                    BigDecimal rating2 = s2.getRating() != null ? s2.getRating() : BigDecimal.ZERO;
+                    return rating2.compareTo(rating1);
+                case "newest":
+                    // 最新发布，按创建时间降序
+                    if (s1.getCreateTime() == null) return 1;
+                    if (s2.getCreateTime() == null) return -1;
+                    return s2.getCreateTime().compareTo(s1.getCreateTime());
+                default:
+                    // 默认排序
+                    return 0;
+            }
+        }).collect(Collectors.toList());
     }
 }

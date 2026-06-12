@@ -131,7 +131,7 @@ public class SkillExchangeMatchServiceImpl implements SkillExchangeMatchService 
             User user = userService.getById(candidate.getUserId());
             if (user != null) {
                 dto.setUsername(user.getUsername());
-                dto.setUserAvatar(user.getAvatar());
+                dto.setUserAvatar(user.getAvatar() != null ? user.getAvatar() : "https://ui-avatars.com/api/?name=" + java.net.URLEncoder.encode(user.getUsername(), java.nio.charset.StandardCharsets.UTF_8) + "&background=D4A373&color=fff&size=40");
                 dto.setUserNickname(user.getNickname());
             }
         }

@@ -1,5 +1,6 @@
 package com.skillon.entity.dto;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 import com.skillon.entity.SkillExchange;
 import lombok.Data;
 
@@ -8,7 +9,9 @@ public class SkillExchangeDTO {
     private Long id;
     private Long userId;
     private String title;
+    @JsonProperty("iCan")
     private String iCan;
+    @JsonProperty("iWant")
     private String iWant;
     private Long categoryId;
     private String tags;

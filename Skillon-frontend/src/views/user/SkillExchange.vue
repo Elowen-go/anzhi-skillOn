@@ -1,160 +1,175 @@
 <template>
   <div class="skill-exchange-container">
-    <el-card class="filter-card">
-      <div class="filter-header">
-        <h2>技能交换</h2>
-        <el-button type="primary" @click="navigateToCreateSkill">
-          <el-icon><Plus /></el-icon>
-          发布技能
-        </el-button>
-      </div>
-      <div class="search-section">
-        <el-input
-          v-model="searchQuery"
-          placeholder="搜索技能"
-          prefix-icon="el-icon-search"
-          class="search-input"
-          @keyup.enter="handleSearch"
-        />
-        <el-button type="primary" @click="handleSearch">
-          搜索
-        </el-button>
-      </div>
-      <div class="filter-section">
-        <div class="filter-item">
-          <label class="filter-label">技能分类：</label>
-          <el-select
-            v-model="selectedCategory"
-            placeholder="选择技能分类"
-            class="filter-select"
-            clearable
-            @change="handleCategoryChange"
-          >
-            <el-option label="全部" value="" />
-            <el-option
-              v-for="category in topLevelCategories"
-              :key="category.id"
-              :label="category.name"
-              :value="category.id"
-            />
-          </el-select>
-        </div>
-        <div class="filter-item">
-          <label class="filter-label">排序方式：</label>
-          <el-select
-            v-model="sortBy"
-            placeholder="选择排序方式"
-            class="filter-select"
-          >
-            <el-option label="最新发布" value="newest" />
-            <el-option label="热度最高" value="popular" />
-          </el-select>
-        </div>
-      </div>
-    </el-card>
-
-    <el-card v-if="recommendedMatches.length > 0" class="filter-card" style="margin-bottom: 20px;">
-      <div class="filter-header" style="border-bottom: 2px solid #f0f0f0; padding-bottom: 15px; margin-bottom: 15px;">
-        <h3>AI智能匹配</h3>
-        <span style="font-size: 15px; color: #999;">基于你的技能需求，为你精准推荐 （{{ recommendedMatches.length }}条）</span>
-      </div>
-      <div class="skill-list">
-        <el-card
-          v-for="match in recommendedMatches"
-          :key="match.skillExchange.id"
-          class="skill-card"
-          :body-style="{ padding: '0' }"
-        >
-          <div class="skill-card-content">
-            <div class="skill-image">
-              <img :src="getImageUrl(match.skillExchange.image)" alt="技能图片" />
+    <div class="container">
+      <h1 class="page-title">技能交换</h1>
+      
+      <div class="filter-card">
+        <div class="filter-row">
+          <div class="search-box">
+            <div class="selector-label">搜索技能</div>
+            <div class="search-input-wrapper">
+              <div class="search-icon">
+                <svg width="18" height="18" viewBox="0 0 1024 1024" fill="#857F79">
+                  <path d="M909.6 854.5L649.9 594.8C690.2 542.7 714 477.5 714 408c0-172.3-139.7-312-312-312S90 235.7 90 408s139.7 312 312 312c69.5 0 134.7-23.8 186.8-64.1l259.7 259.7c6.6 6.6 15.3 10 24 10s17.4-3.4 24-10c13.3-13.3 13.3-34.7 0-48zM402 660c-139.2 0-252-112.8-252-252s112.8-252 252-252 252 112.8 252 252-112.8 252-252 252z"></path>
+                </svg>
+              </div>
+              <input 
+                v-model="searchQuery" 
+                type="text" 
+                placeholder="搜索技能..." 
+                class="search-input" 
+                @keyup.enter="handleSearch"
+              />
             </div>
-            <div class="skill-info">
-              <h3 class="skill-title">{{ match.skillExchange.title }}</h3>
-              <div class="skill-meta" style="display: flex; align-items: center; gap: 10px;">
-                <span class="skill-category">{{ match.skillExchange.category }}</span>
-                <span class="skill-user">{{ match.skillExchange.username || '用户' }}</span>
-                <span class="skill-city">{{ match.skillExchange.city }}</span>
-                <el-tag 
-                  type="primary" 
-                  size="small" 
-                  effect="dark"
-                  color="#52c41a"
-                  style="border: none; font-weight: 500;"
-                >
-                  <el-icon><MagicStick /></el-icon>
-                  {{ Math.round(match.matchScore * 100) }}% 匹配
-                </el-tag>
+          </div>
+          
+          <div class="category-selector">
+            <div class="selector-label">技能分类</div>
+            <div class="custom-select" :class="{ active: showCategoryDropdown || selectedCategory }" @click="toggleCategoryDropdown">
+              <span class="selected-value">{{ selectedCategoryName || '全部分类' }}</span>
+              <svg class="dropdown-arrow" width="12" height="12" viewBox="0 0 1024 1024" fill="#857F79">
+                <path d="M831.872 340.864 512 652.672 192.128 340.864a30.59 30.59 0 0 0-42.752 0 29.12 29.12 0 0 0 0 41.6L489.664 714.24a32 32 0 0 0 44.672 0l340.288-331.712a29.12 29.12 0 0 0 0-41.728 30.59 30.59 0 0 0-42.752 0z"></path>
+              </svg>
+            </div>
+            <div v-if="showCategoryDropdown" class="dropdown-menu">
+              <div 
+                class="dropdown-item" 
+                :class="{ active: !selectedCategory }"
+                @click="selectCategory('')"
+              >
+                全部分类
               </div>
-              <p class="skill-description">{{ match.matchReason }}</p>
-              <div class="skill-tags">
-                <el-tag size="small" effect="plain" v-if="match.isSkillMatch">技能互补</el-tag>
-                <el-tag size="small" effect="plain" v-if="match.isLocationMatch">同城</el-tag>
-                <el-tag size="small" effect="plain" v-if="match.isCategoryMatch">同类</el-tag>
-              </div>
-              <div class="skill-actions">
-                <el-button type="primary" @click="viewSkillDetail(match.skillExchange.id)">
-                  查看详情
-                </el-button>
+              <div 
+                v-for="cat in topLevelCategories" 
+                :key="cat.id" 
+                class="dropdown-item"
+                :class="{ active: selectedCategory === cat.id }"
+                @click="selectCategory(cat.id)"
+              >
+                {{ cat.name }}
               </div>
             </div>
           </div>
-        </el-card>
+          
+          <div class="sort-selector">
+            <div class="selector-label">排序方式</div>
+            <div class="custom-select" :class="{ active: showSortDropdown || sortBy !== 'newest' }" @click="toggleSortDropdown">
+              <span class="selected-value">{{ sortByName || '默认排序' }}</span>
+              <svg class="dropdown-arrow" width="12" height="12" viewBox="0 0 1024 1024" fill="#857F79">
+                <path d="M831.872 340.864 512 652.672 192.128 340.864a30.59 30.59 0 0 0-42.752 0 29.12 29.12 0 0 0 0 41.6L489.664 714.24a32 32 0 0 0 44.672 0l340.288-331.712a29.12 29.12 0 0 0 0-41.728 30.59 30.59 0 0 0-42.752 0z"></path>
+              </svg>
+            </div>
+            <div v-if="showSortDropdown" class="dropdown-menu">
+              <div 
+                class="dropdown-item" 
+                :class="{ active: sortBy === 'newest' }"
+                @click="selectSort('newest')"
+              >
+                最新发布
+              </div>
+              <div 
+                class="dropdown-item"
+                :class="{ active: sortBy === 'popular' }"
+                @click="selectSort('popular')"
+              >
+                热度最高
+              </div>
+            </div>
+          </div>
+        </div>
+        
+        <div class="filter-footer">
+          <div class="skill-count">共 {{ totalSkills }} 个技能</div>
+          <button class="publish-btn" @click="navigateToCreateSkill">
+            <svg width="16" height="16" viewBox="0 0 1024 1024" fill="currentColor">
+              <path d="M480 480V128a32 32 0 0 1 64 0v352h352a32 32 0 1 1 0 64H544v352a32 32 0 1 1-64 0V544H128a32 32 0 0 1 0-64z"></path>
+            </svg>
+            发布技能
+          </button>
+        </div>
       </div>
-    </el-card>
+
+    <div v-if="recommendedMatches.length > 0" class="ai-match-section">
+      <div class="ai-match-header">
+        <div class="ai-match-title">
+          <svg width="20" height="20" viewBox="0 0 1024 1024" fill="#D4A373">
+            <path d="M512 64C264.6 64 64 264.6 64 512s200.6 448 448 448 448-200.6 448-448S759.4 64 512 64zm0 820c-205.4 0-372-166.6-372-372s166.6-372 372-372 372 166.6 372 372-166.6 372-372 372z"></path>
+            <path d="M512 224c-45.9 0-83.3 37.4-83.3 83.3s37.4 83.3 83.3 83.3 83.3-37.4 83.3-83.3-37.4-83.3-83.3-83.3zm0 128c-24.6 0-44.7-20.1-44.7-44.7s20.1-44.7 44.7-44.7 44.7 20.1 44.7 44.7-20.1 44.7-44.7 44.7z"></path>
+            <path d="M512 448c-79.6 0-144 64.4-144 144v224c0 13.3 10.7 24 24 24s24-10.7 24-24V640c0-44.2 35.8-80 80-80s80 35.8 80 80v192c0 13.3 10.7 24 24 24s24-10.7 24-24V592c0-79.6-64.4-144-144-144zm0 208c-35.3 0-64-28.7-64-64s28.7-64 64-64 64 28.7 64 64-28.7 64-64 64z"></path>
+          </svg>
+          <h3>AI智能匹配</h3>
+        </div>
+        <p class="ai-match-subtitle">基于你的技能标签，为你推荐最匹配的技能交换伙伴</p>
+        <button class="rematch-btn">重新匹配</button>
+      </div>
+      <div class="ai-match-list">
+        <div
+          v-for="match in recommendedMatches"
+          :key="match.skillExchange.id"
+          class="ai-match-card"
+        >
+          <div class="match-image-wrapper">
+            <img :src="getImageUrl(match.skillExchange.image)" :alt="match.skillExchange.title" />
+            <div class="match-badge">匹配度 {{ Math.round(match.matchScore * 100) }}%</div>
+          </div>
+          <div class="match-info">
+            <h4 class="match-title">{{ match.skillExchange.title }}</h4>
+            <div class="match-author">
+              <img v-if="match.skillExchange.userAvatar" :src="getImageUrl(match.skillExchange.userAvatar)" class="match-avatar" />
+              <span class="match-avatar-placeholder" v-else>{{ match.skillExchange.username?.charAt(0) || '?' }}</span>
+              <span>{{ match.skillExchange.username || '未知用户' }}</span>
+              <span v-if="match.skillExchange.city && !/^\d+$/.test(match.skillExchange.city)" class="match-city">{{ match.skillExchange.city }}</span>
+            </div>
+            <div class="match-provide">
+              <span class="match-label">提供：</span>
+              <span class="match-tag provide">{{ match.skillExchange.iCan || match.skillExchange.title }}</span>
+            </div>
+            <div class="match-want">
+              <span class="match-label">想要：</span>
+              <span class="match-tag want">{{ match.skillExchange.iWant || match.skillExchange.category }}</span>
+            </div>
+            <button class="exchange-btn">立即交换</button>
+          </div>
+        </div>
+      </div>
+    </div>
 
     <div class="skill-list">
-      <el-card
+      <div
         v-for="skill in filteredSkills"
         :key="skill.id"
         class="skill-card"
-        :body-style="{ padding: '0' }"
       >
-        <div class="skill-card-content">
-          <div class="skill-image">
-            <img :src="getImageUrl(skill.image)" alt="技能图片" />
+        <div class="skill-image-wrapper">
+          <img :src="getImageUrl(skill.image)" :alt="skill.title" />
+        </div>
+        <div class="skill-info">
+          <h4 class="skill-title">{{ skill.title }}</h4>
+          <div class="match-author">
+            <img v-if="skill.userAvatar" :src="getImageUrl(skill.userAvatar)" class="match-avatar" />
+            <span class="match-avatar-placeholder" v-else>{{ skill.username?.charAt(0) || '?' }}</span>
+            <span>{{ skill.username || '未知用户' }}</span>
+            <span v-if="skill.city && !/^\d+$/.test(skill.city)" class="match-city">{{ skill.city }}</span>
           </div>
-          <div class="skill-info">
-            <h3 class="skill-title">{{ skill.title }}</h3>
-            <div class="skill-meta">
-              <span class="skill-category">{{ skill.category }}</span>
-              <span class="skill-user">{{ skill.username }}</span>
-              <span class="skill-city">{{ skill.city }}</span>
-              <span class="skill-learn-type">{{ skill.learnType }}</span>
-              <span class="skill-time">{{ skill.createdAt }}</span>
-            </div>
-            <p class="skill-description">{{ skill.description }}</p>
-            <div class="skill-tags">
-              <el-tag
-                v-for="tag in skill.tags"
-                :key="tag"
-                size="small"
-                effect="plain"
-              >
-                {{ tag }}
-              </el-tag>
-            </div>
-            <div class="skill-actions">
-              <el-button type="primary" @click="viewSkillDetail(skill.id)">
-                查看详情
-              </el-button>
-              <template v-if="String(skill.userId) === currentUserId">
-                <el-button type="info" @click="editSkill(skill.id)">
-                  编辑
-                </el-button>
-                <el-button type="danger" @click="deleteSkill(skill.id)">
-                  删除
-                </el-button>
-              </template>
-              <template v-else>
-                <el-button @click="contactUser(skill.userId)">
-                  联系对方
-                </el-button>
-              </template>
-            </div>
+          <div class="match-provide">
+            <span class="match-label">提供：</span>
+            <span class="match-tag provide">{{ skill.iCan || skill.title }}</span>
+          </div>
+          <div class="match-want">
+            <span class="match-label">想要：</span>
+            <span class="match-tag want">{{ skill.iWant || skill.category }}</span>
+          </div>
+          <p class="skill-description">{{ skill.description }}</p>
+          <div class="skill-actions">
+            <button class="exchange-btn" @click="viewSkillDetail(skill.id)">查看详情</button>
+            <template v-if="String(skill.userId) === currentUserId">
+              <button class="exchange-btn small secondary" @click="editSkill(skill.id)">编辑</button>
+              <button class="exchange-btn small danger" @click="deleteSkill(skill.id)">删除</button>
+            </template>
+            <button v-else class="exchange-btn small secondary" @click="contactUser()">联系对方</button>
           </div>
         </div>
-      </el-card>
+      </div>
     </div>
 
     <div class="pagination-container">
@@ -168,19 +183,74 @@
         @current-change="handleCurrentChange"
       />
     </div>
+    </div>
   </div>
 </template>
 
 <script lang="ts" setup>
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
-import { Plus, MagicStick } from '@element-plus/icons-vue'
 import { skillExchangeApi } from '../../api/skillexchange'
 import { userApi } from '../../api/user'
 import { categoryApi } from '../../api/category'
 import { skillExchangeMatchApi } from '../../api/skillExchangeMatch'
 import { getImageUrl } from '../../utils/url'
+
+// 下拉菜单状态
+const showCategoryDropdown = ref(false)
+const showSortDropdown = ref(false)
+
+// 关闭所有下拉菜单
+const closeAllDropdowns = () => {
+  showCategoryDropdown.value = false
+  showSortDropdown.value = false
+}
+
+// 点击外部关闭下拉菜单
+const handleClickOutside = (event: MouseEvent) => {
+  const target = event.target as HTMLElement
+  if (!target.closest('.custom-select') && !target.closest('.dropdown-menu')) {
+    closeAllDropdowns()
+  }
+}
+
+// 分类下拉菜单
+const toggleCategoryDropdown = () => {
+  showCategoryDropdown.value = !showCategoryDropdown.value
+  showSortDropdown.value = false
+}
+
+// 排序下拉菜单
+const toggleSortDropdown = () => {
+  showSortDropdown.value = !showSortDropdown.value
+  showCategoryDropdown.value = false
+}
+
+// 选择分类
+const selectCategory = (value: string | number) => {
+  selectedCategory.value = value
+  showCategoryDropdown.value = false
+  currentPage.value = 1
+  loadSkills()
+}
+
+// 选择排序
+const selectSort = (value: string) => {
+  sortBy.value = value
+  showSortDropdown.value = false
+  currentPage.value = 1
+  loadSkills()
+}
+
+// 排序名称
+const sortByName = computed(() => {
+  const sortOptions: Record<string, string> = {
+    'newest': '最新发布',
+    'popular': '热度最高'
+  }
+  return sortOptions[sortBy.value] || '默认排序'
+})
 
 // 分类类型定义
 interface Category {
@@ -201,6 +271,9 @@ interface Skill {
   city: string
   learnType: string
   createdAt: string
+  iCan?: string
+  iWant?: string
+  userAvatar?: string
 }
 
 interface MatchDTO {
@@ -231,6 +304,13 @@ const topLevelCategories = ref<Category[]>([])
 const searchQuery = ref('')
 const selectedCategory = ref<number | string>('')
 const sortBy = ref('newest')
+
+// 选中的分类名称
+const selectedCategoryName = computed(() => {
+  if (!selectedCategory.value) return ''
+  const category = topLevelCategories.value.find(cat => cat.id == selectedCategory.value)
+  return category?.name || ''
+})
 
 // 分页
 const currentPage = ref(1)
@@ -314,63 +394,72 @@ const loadSkills = async () => {
     if (Array.isArray(response)) {
       // 后端返回的是直接的数组
 
-      skills.value = response.map((skill: any, index: number) => {
+      skills.value = response.map((skill: any) => {
 
 
         return {
           id: String(skill.id || 0),
           title: skill.title || '未知技能',
           description: skill.description || '暂无描述',
-          category: getCategoryName(skill.categoryId), // 直接传原始值
+          category: getCategoryName(skill.categoryId),
           tags: skill.tags ? skill.tags.split(',') : [],
           image: skill.coverImage || `https://trae-api-cn.mchost.guru/api/ide/v1/text_to_image?prompt=${encodeURIComponent(skill.title || 'skill')}&image_size=square`,
-          username: skill.userName || '未知用户',
+          username: skill.userName || skill.username || '未知用户',
+          userAvatar: skill.userAvatar || '',
           userId: skill.userId || 0,
           city: skill.city || '未知城市',
           learnType: getLearnType(skill.learnType || 1),
-          createdAt: formatDate(skill.createTime || '')
+          createdAt: formatDate(skill.createTime || ''),
+          iCan: skill.iCan || '',
+          iWant: skill.iWant || ''
         }
       })
       totalSkills.value = Number(response.length || 0)
     } else if (response && response.records) {
       // 后端返回的是带有records和total属性的对象
 
-      skills.value = response.records.map((skill: any, index: number) => {
+      skills.value = response.records.map((skill: any) => {
 
 
         return {
           id: String(skill.id || 0),
           title: skill.title || '未知技能',
           description: skill.description || '暂无描述',
-          category: getCategoryName(skill.categoryId), // 直接传原始值
+          category: getCategoryName(skill.categoryId),
           tags: skill.tags ? skill.tags.split(',') : [],
           image: skill.coverImage || `https://trae-api-cn.mchost.guru/api/ide/v1/text_to_image?prompt=${encodeURIComponent(skill.title || 'skill')}&image_size=square`,
-          username: skill.userName || '未知用户',
+          username: skill.userName || skill.username || '未知用户',
+          userAvatar: skill.userAvatar || '',
           userId: skill.userId || 0,
           city: skill.city || '未知城市',
           learnType: getLearnType(skill.learnType || 1),
-          createdAt: formatDate(skill.createTime || '')
+          createdAt: formatDate(skill.createTime || ''),
+          iCan: skill.iCan || '',
+          iWant: skill.iWant || ''
         }
       })
       totalSkills.value = Number(response.total || 0)
     } else if (response && response.data && response.data.records) {
       // 后端返回的是带有data.records和data.total属性的对象
 
-      skills.value = response.data.records.map((skill: any, index: number) => {
+      skills.value = response.data.records.map((skill: any) => {
 
 
         return {
           id: String(skill.id || 0),
           title: skill.title || '未知技能',
           description: skill.description || '暂无描述',
-          category: getCategoryName(skill.categoryId), // 直接传原始值
+          category: getCategoryName(skill.categoryId),
           tags: skill.tags ? skill.tags.split(',') : [],
           image: skill.coverImage || `https://trae-api-cn.mchost.guru/api/ide/v1/text_to_image?prompt=${encodeURIComponent(skill.title || 'skill')}&image_size=square`,
-          username: skill.userName || '未知用户',
+          username: skill.userName || skill.username || '未知用户',
+          userAvatar: skill.userAvatar || '',
           userId: skill.userId || 0,
           city: skill.city || '未知城市',
           learnType: getLearnType(skill.learnType || 1),
-          createdAt: formatDate(skill.createTime || '')
+          createdAt: formatDate(skill.createTime || ''),
+          iCan: skill.iCan || '',
+          iWant: skill.iWant || ''
         }
       })
       totalSkills.value = Number(response.total || 0)
@@ -387,10 +476,7 @@ const loadSkills = async () => {
         
         // 并行获取用户信息
         const userPromises = userIds.map(userId => {
-          return userApi.getUserById(userId).catch(err => {
-  
-            return null
-          })
+          return userApi.getUserById(userId).catch(() => null)
         })
         
         const userResponses = await Promise.all(userPromises)
@@ -508,12 +594,6 @@ const handleSearch = () => {
   loadSkills()
 }
 
-// 分类变更
-const handleCategoryChange = () => {
-  currentPage.value = 1
-  loadSkills()
-}
-
 // 查看技能详情
 const viewSkillDetail = (id: number | string) => {
   // 确保传递的ID是字符串类型，避免大数字精度问题
@@ -521,9 +601,7 @@ const viewSkillDetail = (id: number | string) => {
 }
 
 // 联系用户
-const contactUser = (userId: number) => {
-  // 这里可以实现联系用户的逻辑
-
+const contactUser = () => {
   ElMessage.success('已发送联系请求')
 }
 
@@ -541,9 +619,8 @@ const deleteSkill = (id: string | number) => {
         // 重新加载技能列表
         loadSkills()
       })
-      .catch(err => {
+      .catch(() => {
         ElMessage.error('技能删除失败，请稍后重试')
-  
       })
   }
 }
@@ -579,7 +656,10 @@ const loadAIMatches = async () => {
           userId: match.skillExchange.userId || 0,
           city: match.skillExchange.city || '未知城市',
           learnType: getLearnType(match.skillExchange.learnType || 1),
-          createdAt: formatDate(match.skillExchange.createTime || '')
+          createdAt: formatDate(match.skillExchange.createTime || ''),
+          iCan: match.skillExchange.iCan || '',
+          iWant: match.skillExchange.iWant || '',
+          userAvatar: match.skillExchange.userAvatar || ''
         }
       }))
     }
@@ -592,152 +672,588 @@ onMounted(async () => {
   await loadCategories()
   loadSkills()
   loadAIMatches()
+  document.addEventListener('click', handleClickOutside)
+})
+
+onUnmounted(() => {
+  document.removeEventListener('click', handleClickOutside)
 })
 </script>
 
 <style scoped>
 .skill-exchange-container {
-  padding: 20px;
   min-height: 100vh;
-  background: linear-gradient(135deg, #f5f7fa 0%, #e8ecf1 50%, #f0f4f8 100%);
+  background: #EBE5DF;
+}
+
+.container {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 20px;
+}
+
+.page-title {
+  font-size: 28px;
+  font-weight: 600;
+  color: #333;
+  margin-bottom: 20px;
 }
 
 .filter-card {
+  background: #EBE5DF;
+  border-radius: 20px;
+  padding: 24px;
   margin-bottom: 20px;
+  box-shadow: 
+    8px 8px 16px rgba(0, 0, 0, 0.08),
+    -8px -8px 16px rgba(255, 255, 255, 0.8);
 }
 
-.filter-header {
+.filter-row {
   display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 20px;
+  gap: 24px;
+  align-items: flex-end;
+  flex-wrap: wrap;
 }
 
-.filter-header h2 {
-  margin: 0;
-  font-size: 24px;
-  color: var(--el-color-primary);
+.search-box,
+.category-selector,
+.provide-selector,
+.sort-selector {
+  flex: 1;
+  min-width: 200px;
 }
 
-.search-section {
+.selector-label {
+  font-size: 12px;
+  color: #857F79;
+  margin-bottom: 8px;
+  display: block;
+}
+
+.search-input-wrapper {
   display: flex;
-  gap: 12px;
-  margin-bottom: 20px;
   align-items: center;
+  background: #EBE5DF;
+  border-radius: 12px;
+  padding: 0 16px;
+  box-shadow: 
+    inset 4px 4px 8px rgba(0, 0, 0, 0.08),
+    inset -4px -4px 8px rgba(255, 255, 255, 0.6);
+}
+
+.search-icon {
+  margin-right: 12px;
 }
 
 .search-input {
   flex: 1;
-  min-width: 300px;
+  border: none;
+  background: transparent;
+  padding: 12px 0;
+  font-size: 14px;
+  color: #333;
+  outline: none;
 }
 
-.filter-section {
+.search-input::placeholder {
+  color: #BBB5B0;
+}
+
+.custom-select {
   display: flex;
-  gap: 24px;
   align-items: center;
+  justify-content: space-between;
+  background: #EBE5DF;
+  border-radius: 12px;
+  padding: 12px 16px;
+  cursor: pointer;
+  box-shadow: 
+    inset 4px 4px 8px rgba(0, 0, 0, 0.08),
+    inset -4px -4px 8px rgba(255, 255, 255, 0.6);
+  transition: all 0.3s ease;
 }
 
-.filter-item {
+.custom-select:hover {
+  box-shadow: 
+    inset 2px 2px 4px rgba(0, 0, 0, 0.08),
+    inset -2px -2px 4px rgba(255, 255, 255, 0.6);
+}
+
+.custom-select.active {
+  box-shadow: 
+    inset 2px 2px 4px rgba(0, 0, 0, 0.1),
+    inset -2px -2px 4px rgba(255, 255, 255, 0.4);
+}
+
+.selected-value {
+  font-size: 14px;
+  color: #333;
+}
+
+.dropdown-arrow {
+  transition: transform 0.3s ease;
+}
+
+.custom-select.active .dropdown-arrow {
+  transform: rotate(180deg);
+}
+
+.dropdown-menu {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  right: 0;
+  background: #EBE5DF;
+  border-radius: 12px;
+  box-shadow: 
+    8px 8px 16px rgba(0, 0, 0, 0.12),
+    -4px -4px 12px rgba(255, 255, 255, 0.6);
+  overflow: hidden;
+  z-index: 100;
+}
+
+.dropdown-item {
+  padding: 12px 16px;
+  font-size: 14px;
+  color: #333;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.dropdown-item:hover {
+  background: #D4A373;
+  color: #fff;
+}
+
+.dropdown-item.active {
+  background: #D4A373;
+  color: #fff;
+}
+
+.category-selector,
+.provide-selector,
+.sort-selector {
+  position: relative;
+}
+
+.filter-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid rgba(0, 0, 0, 0.06);
+}
+
+.skill-count {
+  font-size: 14px;
+  color: #857F79;
+}
+
+.publish-btn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 20px;
+  background: linear-gradient(135deg, #D4A373 0%, #C9945C 100%);
+  border: none;
+  border-radius: 12px;
+  color: #fff;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  box-shadow: 
+    4px 4px 8px rgba(212, 163, 115, 0.3),
+    -2px -2px 6px rgba(255, 255, 255, 0.5);
+  transition: all 0.3s ease;
+}
+
+.publish-btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 
+    6px 6px 12px rgba(212, 163, 115, 0.4),
+    -3px -3px 8px rgba(255, 255, 255, 0.4);
+}
+
+.publish-btn:active {
+  transform: translateY(0);
+  box-shadow: 
+    2px 2px 4px rgba(212, 163, 115, 0.3),
+    -1px -1px 2px rgba(255, 255, 255, 0.3);
+}
+
+.ai-match-section {
+  margin-bottom: 24px;
+  background: #EBE5DF;
+  border-radius: 20px;
+  padding: 24px;
+  box-shadow: 
+    8px 8px 16px rgba(0, 0, 0, 0.08),
+    -8px -8px 16px rgba(255, 255, 255, 0.8);
+}
+
+.ai-match-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 24px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.06);
+}
+
+.ai-match-title {
   display: flex;
   align-items: center;
   gap: 8px;
 }
 
-.filter-label {
-  font-size: 14px;
-  color: var(--el-text-color-primary);
-  white-space: nowrap;
+.ai-match-title h3 {
+  font-size: 18px;
+  font-weight: 600;
+  color: #333;
+  margin: 0;
 }
 
-.filter-select {
-  width: 200px;
+.ai-match-subtitle {
+  font-size: 14px;
+  color: #857F79;
+  margin: 0;
+}
+
+.rematch-btn {
+  padding: 10px 24px;
+  background: linear-gradient(135deg, #D4A373 0%, #C9945C 100%);
+  border: none;
+  border-radius: 20px;
+  color: #fff;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  box-shadow: 
+    4px 4px 8px rgba(212, 163, 115, 0.3),
+    -2px -2px 6px rgba(255, 255, 255, 0.5);
+  transition: all 0.3s ease;
+}
+
+.rematch-btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 
+    6px 6px 12px rgba(212, 163, 115, 0.4),
+    -3px -3px 8px rgba(255, 255, 255, 0.4);
+}
+
+.ai-match-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 20px;
+}
+
+.ai-match-card {
+  background: #EBE5DF;
+  border-radius: 16px;
+  padding: 16px;
+  box-shadow: 
+    inset 4px 4px 8px rgba(0, 0, 0, 0.06),
+    inset -4px -4px 8px rgba(255, 255, 255, 0.6);
+  transition: all 0.3s ease;
+}
+
+.ai-match-card:hover {
+  box-shadow: 
+    inset 2px 2px 4px rgba(0, 0, 0, 0.06),
+    inset -2px -2px 4px rgba(255, 255, 255, 0.8);
+}
+
+.match-image-wrapper {
+  position: relative;
+  width: 100%;
+  height: 120px;
+  border-radius: 12px;
+  overflow: hidden;
+  margin-bottom: 12px;
+}
+
+.match-image-wrapper img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.match-badge {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  background: rgba(212, 163, 115, 0.9);
+  color: #fff;
+  padding: 4px 10px;
+  border-radius: 12px;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.match-info {
+  display: flex;
+  flex-direction: column;
+}
+
+.match-title {
+  font-size: 16px;
+  font-weight: 600;
+  color: #333;
+  margin: 0 0 8px 0;
+}
+
+.match-author {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: #857F79;
+  margin-bottom: 10px;
+}
+
+.match-city {
+  margin-left: auto;
+  padding: 2px 8px;
+  background: rgba(133, 127, 121, 0.15);
+  border-radius: 8px;
+}
+
+.match-avatar {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.match-avatar-placeholder {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #D4A373;
+  color: #fff;
+  font-size: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.match-provide,
+.match-want {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+  flex-wrap: wrap;
+}
+
+.match-label {
+  font-size: 13px;
+  color: #857F79;
+}
+
+.match-tag {
+  padding: 3px 10px;
+  border-radius: 12px;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.match-tag.provide {
+  background: rgba(212, 163, 115, 0.15);
+  color: #D4A373;
+}
+
+.match-tag.want {
+  background: rgba(239, 118, 118, 0.15);
+  color: #EF7676;
+}
+
+.exchange-btn {
+  flex: 1;
+  padding: 10px;
+  background: #EBE5DF;
+  border: none;
+  border-radius: 12px;
+  color: #333;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  box-shadow: 
+    4px 4px 8px rgba(0, 0, 0, 0.08),
+    -4px -4px 8px rgba(255, 255, 255, 0.8);
+  transition: all 0.3s ease;
+}
+
+.exchange-btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 
+    6px 6px 12px rgba(0, 0, 0, 0.1),
+    -4px -4px 12px rgba(255, 255, 255, 0.6);
+}
+
+.exchange-btn:active {
+  transform: translateY(0);
+  box-shadow: 
+    2px 2px 4px rgba(0, 0, 0, 0.08),
+    -2px -2px 4px rgba(255, 255, 255, 0.4);
+}
+
+.match-meta {
+  display: flex;
+  gap: 12px;
+  font-size: 12px;
+  color: #857F79;
+  margin-bottom: 10px;
+}
+
+.match-reason {
+  font-size: 13px;
+  color: #666;
+  line-height: 1.5;
+  margin: 0 0 12px 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+}
+
+.match-tags {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.match-tag {
+  padding: 4px 10px;
+  background: rgba(212, 163, 115, 0.15);
+  color: #D4A373;
+  border-radius: 12px;
+  font-size: 12px;
+  font-weight: 500;
 }
 
 .skill-list {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
   gap: 20px;
   margin-bottom: 30px;
 }
 
 .skill-card {
+  background: #EBE5DF;
+  border-radius: 16px;
+  padding: 16px;
+  box-shadow:
+    inset 4px 4px 8px rgba(0, 0, 0, 0.06),
+    inset -4px -4px 8px rgba(255, 255, 255, 0.6);
   transition: all 0.3s ease;
 }
 
 .skill-card:hover {
-  transform: translateY(-5px);
-  box-shadow: 0 10px 20px rgba(0, 0, 0, 0.1);
+  box-shadow:
+    inset 2px 2px 4px rgba(0, 0, 0, 0.06),
+    inset -2px -2px 4px rgba(255, 255, 255, 0.8);
 }
 
-.skill-card-content {
-  display: flex;
-  flex-direction: column;
-  height: 100%;
-}
-
-.skill-image {
+.skill-image-wrapper {
+  position: relative;
   width: 100%;
-  height: 200px;
+  height: 120px;
+  border-radius: 12px;
   overflow: hidden;
+  margin-bottom: 12px;
 }
 
-.skill-image img {
+.skill-image-wrapper img {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  transition: transform 0.3s ease;
 }
 
-.skill-card:hover .skill-image img {
-  transform: scale(1.05);
+.icon-btn {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  border: none;
+  background: rgba(255, 255, 255, 0.9);
+  backdrop-filter: blur(4px);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
+  transition: all 0.2s ease;
+}
+
+.icon-btn:hover {
+  transform: scale(1.1);
+}
+
+.icon-btn.edit {
+  color: #D4A373;
+}
+
+.icon-btn.edit:hover {
+  background: rgba(212, 163, 115, 0.15);
+}
+
+.icon-btn.delete {
+  color: #EF7676;
+}
+
+.icon-btn.delete:hover {
+  background: rgba(239, 118, 118, 0.15);
 }
 
 .skill-info {
-  padding: 15px;
-  flex: 1;
   display: flex;
   flex-direction: column;
 }
 
 .skill-title {
-  margin: 0 0 10px 0;
-  font-size: 18px;
+  font-size: 16px;
   font-weight: 600;
-  color: var(--el-text-color-primary);
-}
-
-.skill-meta {
-  display: flex;
-  gap: 15px;
-  margin-bottom: 10px;
-  font-size: 12px;
-  color: var(--el-text-color-secondary);
-}
-
-.skill-description {
-  margin: 0 0 15px 0;
-  font-size: 14px;
-  line-height: 1.5;
-  color: var(--el-text-color-primary);
-  flex: 1;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  display: -webkit-box;
-  line-clamp: 3;
-  -webkit-box-orient: vertical;
-}
-
-.skill-tags {
-  margin-bottom: 15px;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 5px;
+  color: #333;
+  margin: 0 0 8px 0;
 }
 
 .skill-actions {
   display: flex;
-  gap: 10px;
-  margin-top: auto;
+  gap: 8px;
+  margin-top: 16px;
+  flex-wrap: wrap;
+}
+
+.exchange-btn.secondary {
+  background: #EBE5DF;
+  color: #666;
+}
+
+.exchange-btn.danger {
+  background: rgba(239, 118, 118, 0.15);
+  color: #EF7676;
+}
+
+.exchange-btn.small {
+  flex: 0 0 auto;
+  padding: 10px 16px;
+  font-size: 13px;
+}
+
+.skill-description {
+  font-size: 13px;
+  color: #666;
+  line-height: 1.5;
+  margin: 8px 0 0 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
 }
 
 .pagination-container {

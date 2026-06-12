@@ -13,6 +13,8 @@ import com.skillon.service.ViewCountService;
 import com.skillon.utils.RankUtil;
 import org.springframework.web.bind.annotation.*;
 
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -96,7 +98,7 @@ public class SkillExchangeController {
                 User user = userService.getById(skill.getUserId());
                 if (user != null) {
                     dto.setUsername(user.getUsername());
-                    dto.setUserAvatar(user.getAvatar());
+                    dto.setUserAvatar(user.getAvatar() != null ? user.getAvatar() : "https://ui-avatars.com/api/?name=" + java.net.URLEncoder.encode(user.getUsername(), java.nio.charset.StandardCharsets.UTF_8) + "&background=D4A373&color=fff&size=40");
                     dto.setUserNickname(user.getNickname());
                 }
             }

@@ -150,75 +150,35 @@
           <a href="/user/skill-exchanges" class="view-more">查看更多</a>
         </div>
         <div class="skill-grid">
-          <el-card
+          <div
             v-for="skill in skillExchanges"
             :key="skill.id"
-            class="skill-card"
-            :body-style="{ padding: '0' }"
+            class="hot-skill-card"
             @click="handleSkillClick(skill.id)"
           >
-            <div class="skill-card-content">
-              <div class="skill-image">
-                <img :src="getImageUrl(skill.image)" alt="技能图片" />
+            <div class="skill-image-wrapper">
+              <img :src="getImageUrl(skill.image)" :alt="skill.title" />
+            </div>
+            <div class="skill-info">
+              <h4 class="skill-title">{{ skill.title }}</h4>
+              <div class="match-author">
+                <img v-if="skill.userAvatar" :src="getImageUrl(skill.userAvatar)" class="match-avatar" />
+                <span class="match-avatar-placeholder" v-else>{{ skill.username?.charAt(0) || '?' }}</span>
+                <span>{{ skill.username || '未知用户' }}</span>
+                <span v-if="skill.city && !/^\d+$/.test(skill.city)" class="match-city">{{ skill.city }}</span>
               </div>
-              <div class="skill-info">
-                <h3 class="skill-title">{{ skill.title }}</h3>
-                <div class="skill-meta">
-                  <span class="skill-category">{{ skill.category }}</span>
-                  <span class="skill-user">{{ skill.username }}</span>
-                  <span class="skill-city">{{ skill.city }}</span>
-                  <span class="skill-learn-type">{{ skill.learnType }}</span>
-                </div>
-                <p class="skill-description">{{ skill.description }}</p>
-                <div class="skill-tags">
-                  <el-tag
-                    v-for="tag in skill.tags"
-                    :key="tag"
-                    size="small"
-                    effect="plain"
-                  >
-                    {{ tag }}
-                  </el-tag>
-                </div>
-                <div class="skill-actions">
-                  <el-button type="primary" size="small" @click.stop="handleSkillClick(skill.id)">
-                    查看详情
-                  </el-button>
-                </div>
+              <div class="match-provide">
+                <span class="match-label">提供：</span>
+                <span class="match-tag provide">{{ skill.iCan || skill.title }}</span>
               </div>
-            </div>
-          </el-card>
-        </div>
-      </div>
-    </section>
-    
-    <!-- 行动号召 -->
-    <section class="cta-section">
-      <div class="container">
-        <div class="cta-content">
-          <!-- 环绕图标 -->
-          <div class="cta-icons">
-            <div class="cta-icon icon-1">
-              <el-icon :size="24"><Opportunity /></el-icon>
-            </div>
-            <div class="cta-icon icon-2">
-              <el-icon :size="24"><Share /></el-icon>
-            </div>
-            <div class="cta-icon icon-3">
-              <el-icon :size="24"><Star /></el-icon>
-            </div>
-            <div class="cta-icon icon-4">
-              <el-icon :size="24"><ChatDotRound /></el-icon>
-            </div>
-          </div>
-          
-          <!-- 中心内容 -->
-          <div class="cta-center">
-            <h2 class="cta-title">准备好开始你的技能之旅了吗？</h2>
-            <p class="cta-subtitle">加入 Skillon 社区，发现无限可能</p>
-            <div class="cta-buttons">
-              <el-button type="primary" size="large" @click="goToServices">浏览服务</el-button>
-              <el-button type="info" size="large" @click="goToSkillExchanges">技能交换</el-button>
+              <div class="match-want">
+                <span class="match-label">想要：</span>
+                <span class="match-tag want">{{ skill.iWant || skill.category }}</span>
+              </div>
+              <p class="skill-description">{{ skill.description }}</p>
+              <div class="skill-actions">
+                <button class="exchange-btn" @click.stop="handleSkillClick(skill.id)">查看详情</button>
+              </div>
             </div>
           </div>
         </div>
@@ -236,14 +196,10 @@ import { categoryApi, type Category } from '../../api/category'
 import { getImageUrl } from '../../utils/url'
 import bgImage from '../../assets/bg.jpg'
 import { 
-  Opportunity, 
-  Share, 
   Trophy, 
   UserFilled, 
-  Star, 
   Connection, 
   MagicStick,
-  ChatDotRound
 } from '@element-plus/icons-vue'
 
 // 服务类型定义
@@ -272,6 +228,9 @@ interface SkillExchange {
   city: string
   learnType: string
   createdAt: string
+  iCan?: string
+  iWant?: string
+  userAvatar?: string
 }
 import {
   Monitor,
@@ -457,14 +416,17 @@ onMounted(async () => {
         id: String(skill.id || 0),
         title: skill.title || '未知技能',
         description: skill.description || '暂无描述',
-        category: getCategoryName(skill.categoryId), // 直接传原始值
+        category: skill.categoryName || getCategoryName(skill.categoryId),
         tags: skill.tags ? skill.tags.split(',') : [],
         image: skill.coverImage || `https://trae-api-cn.mchost.guru/api/ide/v1/text_to_image?prompt=${encodeURIComponent(skill.title || 'skill')}&amp;image_size=square`,
         username: skill.username || skill.userName || '未知用户',
         userId: skill.userId || 0,
         city: skill.city || '未知城市',
         learnType: getLearnType(skill.learnType || 1),
-        createdAt: formatDate(skill.createTime || '')
+        createdAt: formatDate(skill.createTime || ''),
+        iCan: skill.iCan || '',
+        iWant: skill.iWant || '',
+        userAvatar: skill.userAvatar || ''
       }
     })
     
@@ -1147,232 +1109,170 @@ const getLearnType = (learnType: number | string): string => {
 
 .skill-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
   gap: 20px;
 }
 
-.skill-card {
+.hot-skill-card {
+  background: #EBE5DF;
+  border-radius: 16px;
+  padding: 16px;
+  box-shadow:
+    8px 8px 16px rgba(0, 0, 0, 0.12),
+    -8px -8px 16px rgba(255, 255, 255, 0.8);
   transition: all 0.3s ease;
-  background: #EBE5DF !important;
-  border-radius: 24px;
-  box-shadow: 8px 8px 16px rgba(205, 199, 192, 0.6), -8px -8px 16px rgba(255, 255, 255, 0.9), 4px 4px 8px rgba(180, 175, 170, 0.4);
+  cursor: pointer;
 }
 
-.skill-card:hover {
-  transform: translateY(-6px);
-  box-shadow: 12px 12px 24px rgba(205, 199, 192, 0.7), -12px -12px 24px rgba(255, 255, 255, 1), 6px 6px 12px rgba(180, 175, 170, 0.5);
+.hot-skill-card:hover {
+  box-shadow:
+    4px 4px 8px rgba(0, 0, 0, 0.08),
+    -4px -4px 8px rgba(255, 255, 255, 0.9);
+  transform: translateY(-2px);
 }
 
-.skill-card-content {
-  display: flex;
-  flex-direction: column;
-  height: 100%;
-}
-
-.skill-image {
+.skill-image-wrapper {
+  position: relative;
   width: 100%;
-  height: 200px;
+  height: 120px;
+  border-radius: 12px;
   overflow: hidden;
+  margin-bottom: 12px;
 }
 
-.skill-image img {
+.skill-image-wrapper img {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  transition: transform 0.3s ease;
-}
-
-.skill-card:hover .skill-image img {
-  transform: scale(1.05);
 }
 
 .skill-info {
-  padding: 15px;
-  flex: 1;
   display: flex;
   flex-direction: column;
 }
 
 .skill-title {
-  margin: 0 0 10px 0;
-  font-size: 18px;
+  font-size: 16px;
   font-weight: 600;
-  color: #4A4238;
+  color: #333;
+  margin: 0 0 8px 0;
 }
 
-.skill-meta {
+.match-author {
   display: flex;
-  gap: 15px;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: #857F79;
   margin-bottom: 10px;
+}
+
+.match-avatar {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.match-avatar-placeholder {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #D4A373;
+  color: #fff;
   font-size: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.match-city {
+  margin-left: auto;
+  padding: 2px 8px;
+  background: rgba(133, 127, 121, 0.15);
+  border-radius: 8px;
+}
+
+.match-provide,
+.match-want {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+  flex-wrap: wrap;
+}
+
+.match-label {
+  font-size: 13px;
   color: #857F79;
 }
 
+.match-tag {
+  padding: 3px 10px;
+  border-radius: 12px;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.match-tag.provide {
+  background: rgba(212, 163, 115, 0.15);
+  color: #D4A373;
+}
+
+.match-tag.want {
+  background: rgba(239, 118, 118, 0.15);
+  color: #EF7676;
+}
+
 .skill-description {
-  margin: 0 0 15px 0;
-  font-size: 14px;
-  line-height: 1.6;
-  color: #4A4238;
+  font-size: 13px;
+  color: #666;
+  line-height: 1.5;
+  margin: 8px 0 0 0;
+  height: 60px;
   overflow: hidden;
   text-overflow: ellipsis;
   display: -webkit-box;
   -webkit-line-clamp: 3;
   -webkit-box-orient: vertical;
-  max-height: 67px; /* 3行 * 22px(line-height) */
-}
-
-.skill-tags {
-  margin-bottom: 15px;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 5px;
 }
 
 .skill-actions {
   display: flex;
-  gap: 10px;
-  margin-top: auto;
-}
-
-/* 行动号召 */
-.cta-section {
-  padding: 120px 0;
-  background: transparent;
-  text-align: center;
-  position: relative;
-  overflow: hidden;
-}
-
-.cta-content {
-  max-width: 900px;
-  margin: 0 auto;
-  position: relative;
-  min-height: 450px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-/* 环绕图标 */
-.cta-icons {
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  pointer-events: none;
-}
-
-.cta-icon {
-  position: absolute;
-  width: 50px;
-  height: 50px;
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.9);
-  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: #666;
-  animation: float 6s ease-in-out infinite;
-}
-
-.icon-1 {
-  top: 5%;
-  left: 5%;
-  animation-delay: 0s;
-}
-
-.icon-2 {
-  top: 10%;
-  right: 10%;
-  animation-delay: 1s;
-}
-
-.icon-3 {
-  bottom: 15%;
-  right: 5%;
-  animation-delay: 2s;
-}
-
-.icon-4 {
-  bottom: 5%;
-  left: 10%;
-  animation-delay: 3s;
-}
-
-@keyframes float {
-  0%, 100% {
-    transform: translateY(0) scale(1);
-  }
-  50% {
-    transform: translateY(-8px) scale(1.05);
-  }
-}
-
-/* 中心内容 */
-.cta-center {
-  background: rgba(255, 255, 255, 0.95);
-  padding: 60px 80px;
-  border-radius: 24px;
-  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.12);
-  position: relative;
-  z-index: 10;
-  border: 1px solid rgba(0, 0, 0, 0.08);
-  backdrop-filter: blur(10px);
-  min-width: 500px;
-}
-
-.cta-title {
-  font-size: 38px;
-  font-weight: bold;
-  margin-bottom: 16px;
-  color: #333;
-  line-height: 1.3;
-}
-
-.cta-subtitle {
-  font-size: 18px;
-  margin-bottom: 40px;
-  color: #888;
-}
-
-.cta-buttons {
-  display: flex;
-  gap: 20px;
-  justify-content: center;
+  gap: 8px;
+  margin-top: 16px;
   flex-wrap: wrap;
 }
 
-.cta-buttons .el-button {
-  padding: 14px 44px;
-  font-size: 16px;
-  font-weight: 500;
+.exchange-btn {
+  flex: 1;
+  padding: 10px;
+  background: #EBE5DF;
+  border: none;
   border-radius: 12px;
+  color: #333;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  box-shadow:
+    4px 4px 8px rgba(0, 0, 0, 0.08),
+    -4px -4px 8px rgba(255, 255, 255, 0.8);
   transition: all 0.3s ease;
 }
 
-.cta-buttons .el-button--primary {
-  background: linear-gradient(135deg, #5f6c7b, #6c7a89);
-  color: white;
-  border: none;
-  box-shadow: 0 4px 12px rgba(95, 108, 123, 0.25);
-}
-
-.cta-buttons .el-button--primary:hover {
+.exchange-btn:hover {
   transform: translateY(-2px);
-  box-shadow: 0 6px 18px rgba(95, 108, 123, 0.35);
+  box-shadow:
+    6px 6px 12px rgba(0, 0, 0, 0.1),
+    -4px -4px 12px rgba(255, 255, 255, 0.6);
 }
 
-.cta-buttons .el-button--info {
-  background: white;
-  color: #5f6c7b;
-  border: 2px solid #5f6c7b;
-}
-
-.cta-buttons .el-button--info:hover {
-  background: #f5f7fa;
-  transform: translateY(-2px);
+.exchange-btn:active {
+  transform: translateY(0);
+  box-shadow:
+    2px 2px 4px rgba(0, 0, 0, 0.08),
+    -2px -2px 4px rgba(255, 255, 255, 0.4);
 }
 
 /* 响应式设计 */
@@ -1429,11 +1329,6 @@ const getLearnType = (learnType: number | string): string => {
   .skill-grid {
     grid-template-columns: 1fr;
     gap: 20px;
-  }
-  
-  .cta-buttons {
-    flex-direction: column;
-    align-items: center;
   }
   
   .section-header {

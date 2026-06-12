@@ -2,6 +2,51 @@
   <div class="skill-exchange-container">
     <div class="container">
       <h1 class="page-title">技能交换</h1>
+
+    <div v-if="recommendedMatches.length > 0" class="ai-match-section">
+      <div class="ai-match-header">
+        <div class="ai-match-title">
+          <svg width="20" height="20" viewBox="0 0 1024 1024" fill="#D4A373">
+            <path d="M512 64C264.6 64 64 264.6 64 512s200.6 448 448 448 448-200.6 448-448S759.4 64 512 64zm0 820c-205.4 0-372-166.6-372-372s166.6-372 372-372 372 166.6 372 372-166.6 372-372 372z"></path>
+            <path d="M512 224c-45.9 0-83.3 37.4-83.3 83.3s37.4 83.3 83.3 83.3 83.3-37.4 83.3-83.3-37.4-83.3-83.3-83.3zm0 128c-24.6 0-44.7-20.1-44.7-44.7s20.1-44.7 44.7-44.7 44.7 20.1 44.7 44.7-20.1 44.7-44.7 44.7z"></path>
+            <path d="M512 448c-79.6 0-144 64.4-144 144v224c0 13.3 10.7 24 24 24s24-10.7 24-24V640c0-44.2 35.8-80 80-80s80 35.8 80 80v192c0 13.3 10.7 24 24 24s24-10.7 24-24V592c0-79.6-64.4-144-144-144zm0 208c-35.3 0-64-28.7-64-64s28.7-64 64-64 64 28.7 64 64-28.7 64-64 64z"></path>
+          </svg>
+          <h3>AI智能匹配</h3>
+        </div>
+        <p class="ai-match-subtitle">基于你的技能标签，为你推荐最匹配的技能交换伙伴</p>
+        <button class="rematch-btn" @click="loadAIMatches">重新匹配</button>
+      </div>
+      <div class="ai-match-list">
+        <div
+          v-for="match in recommendedMatches"
+          :key="match.skillExchange.id"
+          class="ai-match-card"
+        >
+          <div class="match-image-wrapper">
+            <img :src="getImageUrl(match.skillExchange.image)" :alt="match.skillExchange.title" />
+            <div class="match-badge">匹配度 {{ Math.round(match.matchScore * 100) }}%</div>
+          </div>
+          <div class="match-info">
+            <h4 class="match-title">{{ match.skillExchange.title }}</h4>
+            <div class="match-author">
+              <img v-if="match.skillExchange.userAvatar" :src="getImageUrl(match.skillExchange.userAvatar)" class="match-avatar" />
+              <span class="match-avatar-placeholder" v-else>{{ match.skillExchange.username?.charAt(0) || '?' }}</span>
+              <span>{{ match.skillExchange.username || '未知用户' }}</span>
+              <span v-if="match.skillExchange.city && !/^\d+$/.test(match.skillExchange.city)" class="match-city">{{ match.skillExchange.city }}</span>
+            </div>
+            <div class="match-provide">
+              <span class="match-label">提供：</span>
+              <span class="match-tag provide">{{ match.skillExchange.iCan || match.skillExchange.title }}</span>
+            </div>
+            <div class="match-want">
+              <span class="match-label">想要：</span>
+              <span class="match-tag want">{{ match.skillExchange.iWant || match.skillExchange.category }}</span>
+            </div>
+            <button class="exchange-btn" style="margin-top: 20px;" @click="viewSkillDetail(match.skillExchange.id)">立即查看</button>
+          </div>
+        </div>
+      </div>
+    </div>
       
       <div class="filter-card">
         <div class="filter-row">
@@ -89,84 +134,41 @@
         </div>
       </div>
 
-    <div v-if="recommendedMatches.length > 0" class="ai-match-section">
-      <div class="ai-match-header">
-        <div class="ai-match-title">
-          <svg width="20" height="20" viewBox="0 0 1024 1024" fill="#D4A373">
-            <path d="M512 64C264.6 64 64 264.6 64 512s200.6 448 448 448 448-200.6 448-448S759.4 64 512 64zm0 820c-205.4 0-372-166.6-372-372s166.6-372 372-372 372 166.6 372 372-166.6 372-372 372z"></path>
-            <path d="M512 224c-45.9 0-83.3 37.4-83.3 83.3s37.4 83.3 83.3 83.3 83.3-37.4 83.3-83.3-37.4-83.3-83.3-83.3zm0 128c-24.6 0-44.7-20.1-44.7-44.7s20.1-44.7 44.7-44.7 44.7 20.1 44.7 44.7-20.1 44.7-44.7 44.7z"></path>
-            <path d="M512 448c-79.6 0-144 64.4-144 144v224c0 13.3 10.7 24 24 24s24-10.7 24-24V640c0-44.2 35.8-80 80-80s80 35.8 80 80v192c0 13.3 10.7 24 24 24s24-10.7 24-24V592c0-79.6-64.4-144-144-144zm0 208c-35.3 0-64-28.7-64-64s28.7-64 64-64 64 28.7 64 64-28.7 64-64 64z"></path>
-          </svg>
-          <h3>AI智能匹配</h3>
-        </div>
-        <p class="ai-match-subtitle">基于你的技能标签，为你推荐最匹配的技能交换伙伴</p>
-        <button class="rematch-btn">重新匹配</button>
-      </div>
-      <div class="ai-match-list">
+    <div class="skill-section">
+      <div class="skill-list">
         <div
-          v-for="match in recommendedMatches"
-          :key="match.skillExchange.id"
-          class="ai-match-card"
+          v-for="skill in filteredSkills"
+          :key="skill.id"
+          class="skill-card"
         >
-          <div class="match-image-wrapper">
-            <img :src="getImageUrl(match.skillExchange.image)" :alt="match.skillExchange.title" />
-            <div class="match-badge">匹配度 {{ Math.round(match.matchScore * 100) }}%</div>
+          <div class="skill-image-wrapper">
+            <img :src="getImageUrl(skill.image)" :alt="skill.title" />
           </div>
-          <div class="match-info">
-            <h4 class="match-title">{{ match.skillExchange.title }}</h4>
+          <div class="skill-info">
+            <h4 class="skill-title">{{ skill.title }}</h4>
             <div class="match-author">
-              <img v-if="match.skillExchange.userAvatar" :src="getImageUrl(match.skillExchange.userAvatar)" class="match-avatar" />
-              <span class="match-avatar-placeholder" v-else>{{ match.skillExchange.username?.charAt(0) || '?' }}</span>
-              <span>{{ match.skillExchange.username || '未知用户' }}</span>
-              <span v-if="match.skillExchange.city && !/^\d+$/.test(match.skillExchange.city)" class="match-city">{{ match.skillExchange.city }}</span>
+              <img v-if="skill.userAvatar" :src="getImageUrl(skill.userAvatar)" class="match-avatar" />
+              <span class="match-avatar-placeholder" v-else>{{ skill.username?.charAt(0) || '?' }}</span>
+              <span>{{ skill.username || '未知用户' }}</span>
+              <span v-if="skill.city && !/^\d+$/.test(skill.city)" class="match-city">{{ skill.city }}</span>
             </div>
             <div class="match-provide">
               <span class="match-label">提供：</span>
-              <span class="match-tag provide">{{ match.skillExchange.iCan || match.skillExchange.title }}</span>
+              <span class="match-tag provide">{{ skill.iCan || skill.title }}</span>
             </div>
             <div class="match-want">
               <span class="match-label">想要：</span>
-              <span class="match-tag want">{{ match.skillExchange.iWant || match.skillExchange.category }}</span>
+              <span class="match-tag want">{{ skill.iWant || skill.category }}</span>
             </div>
-            <button class="exchange-btn">立即交换</button>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <div class="skill-list">
-      <div
-        v-for="skill in filteredSkills"
-        :key="skill.id"
-        class="skill-card"
-      >
-        <div class="skill-image-wrapper">
-          <img :src="getImageUrl(skill.image)" :alt="skill.title" />
-        </div>
-        <div class="skill-info">
-          <h4 class="skill-title">{{ skill.title }}</h4>
-          <div class="match-author">
-            <img v-if="skill.userAvatar" :src="getImageUrl(skill.userAvatar)" class="match-avatar" />
-            <span class="match-avatar-placeholder" v-else>{{ skill.username?.charAt(0) || '?' }}</span>
-            <span>{{ skill.username || '未知用户' }}</span>
-            <span v-if="skill.city && !/^\d+$/.test(skill.city)" class="match-city">{{ skill.city }}</span>
-          </div>
-          <div class="match-provide">
-            <span class="match-label">提供：</span>
-            <span class="match-tag provide">{{ skill.iCan || skill.title }}</span>
-          </div>
-          <div class="match-want">
-            <span class="match-label">想要：</span>
-            <span class="match-tag want">{{ skill.iWant || skill.category }}</span>
-          </div>
-          <p class="skill-description">{{ skill.description }}</p>
-          <div class="skill-actions">
-            <button class="exchange-btn" @click="viewSkillDetail(skill.id)">查看详情</button>
-            <template v-if="String(skill.userId) === currentUserId">
-              <button class="exchange-btn small secondary" @click="editSkill(skill.id)">编辑</button>
-              <button class="exchange-btn small danger" @click="deleteSkill(skill.id)">删除</button>
-            </template>
-            <button v-else class="exchange-btn small secondary" @click="contactUser()">联系对方</button>
+            <p class="skill-description">{{ skill.description }}</p>
+            <div class="skill-actions">
+              <button class="exchange-btn" @click="viewSkillDetail(skill.id)">查看详情</button>
+              <template v-if="String(skill.userId) === currentUserId">
+                <button class="exchange-btn small secondary" @click="editSkill(skill.id)">编辑</button>
+                <button class="exchange-btn small danger" @click="deleteSkill(skill.id)">删除</button>
+              </template>
+              <button v-else class="exchange-btn small secondary" @click="contactUser()">联系对方</button>
+            </div>
           </div>
         </div>
       </div>
@@ -893,6 +895,15 @@ onUnmounted(() => {
     -8px -8px 16px rgba(255, 255, 255, 0.8);
 }
 
+.skill-section {
+  background: #EBE5DF;
+  border-radius: 20px;
+  padding: 24px;
+  box-shadow: 
+    8px 8px 16px rgba(0, 0, 0, 0.08),
+    -8px -8px 16px rgba(255, 255, 255, 0.8);
+}
+
 .ai-match-header {
   display: flex;
   align-items: center;
@@ -953,16 +964,17 @@ onUnmounted(() => {
   background: #EBE5DF;
   border-radius: 16px;
   padding: 16px;
-  box-shadow: 
-    inset 4px 4px 8px rgba(0, 0, 0, 0.06),
-    inset -4px -4px 8px rgba(255, 255, 255, 0.6);
+  box-shadow:
+    8px 8px 16px rgba(0, 0, 0, 0.12),
+    -8px -8px 16px rgba(255, 255, 255, 0.8);
   transition: all 0.3s ease;
 }
 
 .ai-match-card:hover {
-  box-shadow: 
-    inset 2px 2px 4px rgba(0, 0, 0, 0.06),
-    inset -2px -2px 4px rgba(255, 255, 255, 0.8);
+  box-shadow:
+    4px 4px 8px rgba(0, 0, 0, 0.08),
+    -4px -4px 8px rgba(255, 255, 255, 0.9);
+  transform: translateY(-2px);
 }
 
 .match-image-wrapper {
@@ -1140,7 +1152,6 @@ onUnmounted(() => {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
   gap: 20px;
-  margin-bottom: 30px;
 }
 
 .skill-card {
@@ -1148,15 +1159,16 @@ onUnmounted(() => {
   border-radius: 16px;
   padding: 16px;
   box-shadow:
-    inset 4px 4px 8px rgba(0, 0, 0, 0.06),
-    inset -4px -4px 8px rgba(255, 255, 255, 0.6);
+    8px 8px 16px rgba(0, 0, 0, 0.12),
+    -8px -8px 16px rgba(255, 255, 255, 0.8);
   transition: all 0.3s ease;
 }
 
 .skill-card:hover {
   box-shadow:
-    inset 2px 2px 4px rgba(0, 0, 0, 0.06),
-    inset -2px -2px 4px rgba(255, 255, 255, 0.8);
+    4px 4px 8px rgba(0, 0, 0, 0.08),
+    -4px -4px 8px rgba(255, 255, 255, 0.9);
+  transform: translateY(-2px);
 }
 
 .skill-image-wrapper {
@@ -1249,6 +1261,7 @@ onUnmounted(() => {
   color: #666;
   line-height: 1.5;
   margin: 8px 0 0 0;
+  height: 60px;
   overflow: hidden;
   text-overflow: ellipsis;
   display: -webkit-box;
@@ -1260,6 +1273,99 @@ onUnmounted(() => {
   display: flex;
   justify-content: center;
   margin-top: 30px;
+}
+
+.pagination-container :deep(.el-pagination) {
+  --el-pagination-bg-color: transparent;
+  --el-pagination-button-bg-color: transparent;
+  --el-pagination-hover-color: #D4A373;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.pagination-container :deep(.el-pagination .el-pagination__total) {
+  color: #857F79;
+  font-size: 13px;
+}
+
+.pagination-container :deep(.el-pagination .el-pagination__sizes) {
+  margin: 0;
+}
+
+.pagination-container :deep(.el-pagination .el-select__wrapper) {
+  background: #EBE5DF;
+  border-radius: 20px;
+  box-shadow:
+    4px 4px 8px rgba(0, 0, 0, 0.08),
+    -4px -4px 8px rgba(255, 255, 255, 0.8);
+  border: none;
+  padding: 6px 12px;
+}
+
+.pagination-container :deep(.el-pagination .el-pager) {
+  background: #EBE5DF;
+  border-radius: 24px;
+  padding: 6px 12px;
+  box-shadow:
+    4px 4px 8px rgba(0, 0, 0, 0.08),
+    -4px -4px 8px rgba(255, 255, 255, 0.8);
+  display: flex;
+  gap: 4px;
+}
+
+.pagination-container :deep(.el-pagination .btn-prev),
+.pagination-container :deep(.el-pagination .btn-next) {
+  background: transparent;
+  border: none;
+  color: #857F79;
+  font-size: 14px;
+  padding: 0 4px;
+}
+
+.pagination-container :deep(.el-pagination .number) {
+  background: transparent;
+  border-radius: 50%;
+  min-width: 32px;
+  height: 32px;
+  line-height: 32px;
+  color: #666;
+  font-size: 14px;
+  transition: all 0.2s ease;
+}
+
+.pagination-container :deep(.el-pagination .number:hover) {
+  color: #D4A373;
+}
+
+.pagination-container :deep(.el-pagination .number.active) {
+  background: #D4A373;
+  color: #fff;
+  box-shadow:
+    2px 2px 4px rgba(212, 163, 115, 0.3),
+    -2px -2px 4px rgba(255, 255, 255, 0.5);
+}
+
+.pagination-container :deep(.el-pagination .el-pagination__jump) {
+  color: #857F79;
+  font-size: 13px;
+  margin: 0;
+}
+
+.pagination-container :deep(.el-pagination .el-pagination__jump .el-input__wrapper) {
+  background: #EBE5DF;
+  border-radius: 20px;
+  box-shadow:
+    4px 4px 8px rgba(0, 0, 0, 0.08),
+    -4px -4px 8px rgba(255, 255, 255, 0.8);
+  border: none;
+  padding: 4px 12px;
+}
+
+.pagination-container :deep(.el-pagination .el-input__inner) {
+  background: transparent;
+  color: #666;
+  text-align: center;
 }
 
 @media (max-width: 768px) {

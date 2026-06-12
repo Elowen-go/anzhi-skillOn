@@ -1,11 +1,13 @@
 package com.skillon.controller;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.skillon.entity.Category;
 import com.skillon.entity.Response;
 import com.skillon.entity.SkillExchange;
 import com.skillon.entity.SkillExchangeApply;
 import com.skillon.entity.User;
 import com.skillon.entity.dto.SkillExchangeDTO;
+import com.skillon.service.CategoryService;
 import com.skillon.service.SkillExchangeService;
 import com.skillon.service.UserService;
 import com.skillon.annotation.RateLimit;
@@ -28,12 +30,14 @@ public class SkillExchangeController {
 
     private final SkillExchangeService skillExchangeService;
     private final UserService userService;
+    private final CategoryService categoryService;
     private final ViewCountService viewCountService;
     private final RankUtil rankUtil;
 
-    public SkillExchangeController(SkillExchangeService skillExchangeService, UserService userService, ViewCountService viewCountService, RankUtil rankUtil) {
+    public SkillExchangeController(SkillExchangeService skillExchangeService, UserService userService, CategoryService categoryService, ViewCountService viewCountService, RankUtil rankUtil) {
         this.skillExchangeService = skillExchangeService;
         this.userService = userService;
+        this.categoryService = categoryService;
         this.viewCountService = viewCountService;
         this.rankUtil = rankUtil;
     }
@@ -434,12 +438,32 @@ public class SkillExchangeController {
      */
     @GetMapping("/hot")
     @RateLimit(window = 60, limit = 30)
-    public Response<List<SkillExchange>> getHotSkillExchanges(@RequestParam(required = false, defaultValue = "10") Integer topN) {
+    public Response<List<SkillExchangeDTO>> getHotSkillExchanges(@RequestParam(required = false, defaultValue = "10") Integer topN) {
         List<Long> ids = rankUtil.getHotSkillExchangeIds(topN);
-        List<SkillExchange> skillExchanges = ids.stream()
+        List<SkillExchangeDTO> skillDTOs = ids.stream()
                 .map(id -> skillExchangeService.getById(id))
                 .filter(skill -> skill != null)
+                .map(skill -> {
+                    SkillExchangeDTO dto = new SkillExchangeDTO(skill);
+                    // 补充用户信息
+                    if (skill.getUserId() != null) {
+                        User user = userService.getById(skill.getUserId());
+                        if (user != null) {
+                            dto.setUsername(user.getUsername());
+                            dto.setUserAvatar(user.getAvatar() != null ? user.getAvatar() : "https://ui-avatars.com/api/?name=" + java.net.URLEncoder.encode(user.getUsername(), java.nio.charset.StandardCharsets.UTF_8) + "&background=D4A373&color=fff&size=40");
+                            dto.setUserNickname(user.getNickname());
+                        }
+                    }
+                    // 补充分类信息
+                    if (skill.getCategoryId() != null) {
+                        Category category = categoryService.getById(skill.getCategoryId());
+                        if (category != null) {
+                            dto.setCategoryName(category.getName());
+                        }
+                    }
+                    return dto;
+                })
                 .collect(Collectors.toList());
-        return Response.success(skillExchanges);
+        return Response.success(skillDTOs);
     }
 }

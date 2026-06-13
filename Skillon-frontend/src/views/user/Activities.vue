@@ -10,7 +10,7 @@
         <span class="icon">🌟</span>
         精选活动
       </h2>
-      <div class="hot-card" @click="handleActivityClick(hotActivities[0])">
+      <div class="hot-card">
         <div class="hot-card-image">
           <img 
             :src="getCoverImage(hotActivities[0])" 
@@ -31,13 +31,14 @@
             {{ formatDate(hotActivities[0].startTime) }} - {{ formatDate(hotActivities[0].endTime) }}
           </div>
           <div class="hot-card-actions" v-if="hotActivities[0].type === 'coupon'">
-            <el-button 
-              type="primary" 
+            <button 
+              class="neumorphic-btn"
+              :class="{ 'disabled': hasClaimedCoupons.has(hotActivities[0].id) }"
               @click.stop="handleClaimCoupon(hotActivities[0])"
               :disabled="hasClaimedCoupons.has(hotActivities[0].id)"
             >
               {{ hasClaimedCoupons.has(hotActivities[0].id) ? '已领取' : '立即领取' }}
-            </el-button>
+            </button>
           </div>
         </div>
       </div>
@@ -53,10 +54,11 @@
           v-for="activity in activities" 
           :key="`${activity.type}-${activity.id}`"
           class="activity-card"
-          @click="handleActivityClick(activity)"
         >
           <div class="card-image">
-            <img :src="getCoverImage(activity)" :alt="activity.name" />
+            <div class="image-wrapper">
+              <img :src="getCoverImage(activity)" :alt="activity.name" />
+            </div>
             <div class="badge" :class="activity.type">
               {{ activity.type === 'promotion' ? '促销' : '优惠券' }}
             </div>
@@ -72,13 +74,14 @@
               {{ formatDate(activity.startTime) }} - {{ formatDate(activity.endTime) }}
             </div>
             <div class="card-actions" v-if="activity.type === 'coupon'">
-              <el-button 
-                type="primary" 
+              <button 
+                class="neumorphic-btn small"
+                :class="{ 'disabled': hasClaimedCoupons.has(activity.id) }"
                 @click.stop="handleClaimCoupon(activity)"
                 :disabled="hasClaimedCoupons.has(activity.id)"
               >
                 {{ hasClaimedCoupons.has(activity.id) ? '已领取' : '立即领取' }}
-              </el-button>
+              </button>
             </div>
           </div>
         </div>
@@ -232,6 +235,7 @@ onMounted(() => {
   margin: 0 auto;
   padding: 40px 20px;
   min-height: 100vh;
+  background: #EBE5DF;
 }
 
 .header {
@@ -241,22 +245,24 @@ onMounted(() => {
 
 .header h1 {
   font-size: 36px;
-  color: #1a1a1a;
+  color: #4A4238;
   margin-bottom: 10px;
+  font-weight: 600;
 }
 
 .header p {
   font-size: 16px;
-  color: #888;
+  color: #857F79;
 }
 
 .section-title {
   font-size: 24px;
-  color: #1a1a1a;
+  color: #4A4238;
   margin-bottom: 30px;
   display: flex;
   align-items: center;
   gap: 10px;
+  font-weight: 600;
 }
 
 .section-title .icon {
@@ -270,17 +276,18 @@ onMounted(() => {
 .hot-card {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  background: white;
-  border-radius: 16px;
+  background: #EBE5DF;
+  border-radius: 20px;
   overflow: hidden;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+  box-shadow: 6px 6px 12px #cdc7c0, -6px -6px 12px #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.3);
   cursor: pointer;
-  transition: transform 0.3s ease, box-shadow 0.3s ease;
+  transition: all 0.3s ease;
 }
 
 .hot-card:hover {
   transform: translateY(-4px);
-  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.12);
+  box-shadow: 8px 8px 16px #cdc7c0, -8px -8px 16px #ffffff;
 }
 
 .hot-card-image {
@@ -315,27 +322,29 @@ onMounted(() => {
   font-weight: 500;
   margin-bottom: 20px;
   width: fit-content;
+  box-shadow: 2px 2px 4px #cdc7c0, -2px -2px 4px #ffffff;
 }
 
 .hot-card-content .badge.promotion {
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  background: linear-gradient(135deg, #D4A373 0%, #b58658 100%);
   color: white;
 }
 
 .hot-card-content .badge.coupon {
-  background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+  background: linear-gradient(135deg, #E29578 0%, #c97a5f 100%);
   color: white;
 }
 
 .hot-card-content h3 {
   font-size: 28px;
-  color: #1a1a1a;
+  color: #4A4238;
   margin-bottom: 16px;
+  font-weight: 600;
 }
 
 .hot-card-content .description {
   font-size: 16px;
-  color: #666;
+  color: #857F79;
   margin-bottom: 24px;
   line-height: 1.6;
 }
@@ -352,16 +361,17 @@ onMounted(() => {
   height: 36px;
   border-radius: 50%;
   object-fit: cover;
+  box-shadow: 2px 2px 4px #cdc7c0, -2px -2px 4px #ffffff;
 }
 
 .hot-card-content .merchant-info span {
   font-size: 14px;
-  color: #666;
+  color: #857F79;
 }
 
 .hot-card-content .time-info {
   font-size: 14px;
-  color: #999;
+  color: #A6A09A;
   margin-bottom: 24px;
 }
 
@@ -376,33 +386,43 @@ onMounted(() => {
 }
 
 .activity-card {
-  background: white;
-  border-radius: 12px;
+  background: #EBE5DF;
+  border-radius: 16px;
   overflow: hidden;
-  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.06);
+  box-shadow: 4px 4px 8px #cdc7c0, -4px -4px 8px #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.3);
   cursor: pointer;
-  transition: transform 0.3s ease, box-shadow 0.3s ease;
+  transition: all 0.3s ease;
 }
 
 .activity-card:hover {
   transform: translateY(-4px);
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.1);
+  box-shadow: 6px 6px 12px #cdc7c0, -6px -6px 12px #ffffff;
 }
 
 .card-image {
   position: relative;
   height: 220px;
   overflow: hidden;
+  padding: 12px;
 }
 
-.card-image img {
+.card-image .image-wrapper {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  border-radius: 16px;
+  box-shadow: inset 2px 2px 4px #d1ccc5, inset -2px -2px 4px #ffffff;
+}
+
+.card-image .image-wrapper img {
   width: 100%;
   height: 100%;
   object-fit: cover;
   transition: transform 0.4s ease;
 }
 
-.activity-card:hover .card-image img {
+.activity-card:hover .card-image .image-wrapper img {
   transform: scale(1.05);
 }
 
@@ -414,15 +434,16 @@ onMounted(() => {
   border-radius: 20px;
   font-size: 13px;
   font-weight: 500;
+  box-shadow: 2px 2px 4px rgba(0,0,0,0.2);
 }
 
 .card-image .badge.promotion {
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  background: linear-gradient(135deg, #D4A373 0%, #b58658 100%);
   color: white;
 }
 
 .card-image .badge.coupon {
-  background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+  background: linear-gradient(135deg, #E29578 0%, #c97a5f 100%);
   color: white;
 }
 
@@ -432,13 +453,14 @@ onMounted(() => {
 
 .card-content h3 {
   font-size: 18px;
-  color: #1a1a1a;
+  color: #4A4238;
   margin-bottom: 10px;
+  font-weight: 600;
 }
 
 .card-content .description {
   font-size: 14px;
-  color: #666;
+  color: #857F79;
   margin-bottom: 16px;
   line-height: 1.5;
   overflow: hidden;
@@ -460,17 +482,54 @@ onMounted(() => {
   height: 28px;
   border-radius: 50%;
   object-fit: cover;
+  box-shadow: 2px 2px 4px #cdc7c0, -2px -2px 4px #ffffff;
 }
 
 .card-content .merchant-info span {
   font-size: 13px;
-  color: #666;
+  color: #857F79;
 }
 
 .card-content .time-info {
   font-size: 13px;
-  color: #999;
+  color: #A6A09A;
   margin-bottom: 16px;
+}
+
+/* 新拟态按钮 */
+.neumorphic-btn {
+  background: #EBE5DF;
+  border: none;
+  border-radius: 12px;
+  color: #4A4238;
+  box-shadow: 3px 3px 6px #cdc7c0, -3px -3px 6px #ffffff;
+  transition: all 0.3s ease;
+  padding: 12px 28px;
+  font-size: 15px;
+  cursor: pointer;
+  font-weight: 500;
+}
+
+.neumorphic-btn:hover {
+  color: #D4A373;
+  box-shadow: 4px 4px 8px #cdc7c0, -4px -4px 8px #ffffff;
+}
+
+.neumorphic-btn:active {
+  box-shadow: inset 2px 2px 4px #cdc7c0, inset -2px -2px 4px #ffffff;
+}
+
+.neumorphic-btn.small {
+  padding: 8px 20px;
+  font-size: 14px;
+  border-radius: 10px;
+}
+
+.neumorphic-btn.disabled {
+  background: #EBE5DF;
+  color: #A6A09A;
+  box-shadow: inset 2px 2px 4px #cdc7c0, inset -2px -2px 4px #ffffff;
+  cursor: not-allowed;
 }
 
 @media (max-width: 768px) {

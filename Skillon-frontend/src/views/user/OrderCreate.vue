@@ -57,12 +57,12 @@
       <template #header>
         <div class="card-header">
           <span>选择优惠券</span>
-          <el-button link type="primary" @click="showCouponDialog = true" v-if="availableCoupons.length > 0">
+          <el-button link type="primary" @click="showCouponDialog = true">
             {{ selectedCoupon ? '更换优惠券' : '选择优惠券' }}
           </el-button>
         </div>
       </template>
-      <div class="coupon-selection">
+      <div class="coupon-selection" @click="showCouponDialog = true" style="cursor: pointer;">
         <div v-if="selectedCoupon" class="selected-coupon">
           <div class="coupon-info">
             <span class="coupon-name">{{ selectedCoupon.coupon?.name || '优惠券' }}</span>
@@ -70,13 +70,11 @@
               {{ selectedCoupon.coupon?.type === 1 ? '减¥' + selectedCoupon.coupon.value : (selectedCoupon.coupon?.value * 10).toFixed(1) + '折' }}
             </span>
           </div>
-          <el-button type="danger" size="small" @click="removeCoupon">不使用</el-button>
+          <button class="neumorphic-btn small" @click.stop="removeCoupon">不使用</button>
         </div>
         <div v-else class="no-coupon">
           <span>暂未选择优惠券</span>
-          <el-button link type="primary" @click="showCouponDialog = true" v-if="availableCoupons.length > 0">
-            点击选择
-          </el-button>
+          <el-icon><ArrowRight /></el-icon>
         </div>
       </div>
     </el-card>
@@ -110,50 +108,84 @@
     
     <!-- 优惠券选择对话框 -->
     <el-dialog v-model="showCouponDialog" title="选择优惠券" width="600px">
-      <div v-loading="loadingCoupons" class="coupon-dialog">
-        <el-empty v-if="availableCoupons.length === 0" description="暂无可用优惠券"></el-empty>
-        
-        <div v-else class="coupon-list">
-          <div 
-            v-for="userCoupon in availableCoupons" 
-            :key="userCoupon.id"
-            class="coupon-item"
-            :class="{ selected: selectedCouponId === userCoupon.id }"
-            @click="selectCoupon(userCoupon)"
-          >
-            <div class="coupon-left">
-              <div class="coupon-value">
-                <span class="coupon-type">{{ userCoupon.coupon?.type === 1 ? '¥' : '' }}</span>
-                <span class="coupon-amount">{{ userCoupon.coupon?.type === 1 ? userCoupon.coupon?.value : ((userCoupon.coupon?.value || 0) * 10).toFixed(1) }}</span>
-                <span class="coupon-unit">{{ userCoupon.coupon?.type === 1 ? '满减券' : '折' }}</span>
+      <div v-loading="loadingCoupons || loadingMerchantCoupons" class="coupon-dialog">
+        <!-- 已领取的优惠券（可选择） -->
+        <template v-if="availableCoupons.length > 0">
+          <div class="coupon-section-label">已领取的优惠券</div>
+          <div class="coupon-list">
+            <div 
+              v-for="userCoupon in availableCoupons" 
+              :key="userCoupon.id"
+              class="coupon-item"
+              :class="{ selected: selectedCouponId === userCoupon.id }"
+              @click="selectCoupon(userCoupon)"
+            >
+              <div class="coupon-left">
+                <div class="coupon-value">
+                  <span class="coupon-type">{{ userCoupon.coupon?.type === 1 ? '¥' : '' }}</span>
+                  <span class="coupon-amount">{{ userCoupon.coupon?.type === 1 ? userCoupon.coupon?.value : ((userCoupon.coupon?.value || 0) * 10).toFixed(1) }}</span>
+                  <span class="coupon-unit">{{ userCoupon.coupon?.type === 1 ? '满减券' : '折' }}</span>
+                </div>
+                <div class="coupon-condition">
+                  满{{ userCoupon.coupon?.minOrderAmount || 0 }}可用
+                </div>
               </div>
-              <div class="coupon-condition">
-                满{{ userCoupon.coupon?.minOrderAmount || 0 }}可用
+              <div class="coupon-right">
+                <div class="coupon-name">{{ userCoupon.coupon?.name || '优惠券' }}</div>
+                <div class="coupon-merchant">
+                  来自: {{ userCoupon.coupon?.merchantName || '平台优惠券' }}
+                </div>
               </div>
+              <el-icon v-if="selectedCouponId === userCoupon.id" class="check-icon"><Check /></el-icon>
             </div>
-            <div class="coupon-right">
-              <div class="coupon-name">{{ userCoupon.coupon?.name || '优惠券' }}</div>
-              <div class="coupon-merchant">
-                来自: {{ userCoupon.coupon?.merchantName || '平台优惠券' }}
-              </div>
-            </div>
-            <el-icon v-if="selectedCouponId === userCoupon.id" class="check-icon"><Check /></el-icon>
           </div>
-        </div>
+        </template>
+        
+        <!-- 商家可领取的优惠券 -->
+        <template v-if="merchantCoupons.length > 0">
+          <div class="coupon-section-label" :class="{ 'section-margin': availableCoupons.length > 0 }">可领取的优惠券</div>
+          <div class="coupon-list">
+            <div 
+              v-for="coupon in merchantCoupons" 
+              :key="coupon.id"
+              class="coupon-item"
+            >
+              <div class="coupon-left">
+                <div class="coupon-value">
+                  <span class="coupon-type">{{ coupon.type === 1 ? '¥' : '' }}</span>
+                  <span class="coupon-amount">{{ coupon.type === 1 ? coupon.value : ((coupon.value || 0) * 10).toFixed(1) }}</span>
+                  <span class="coupon-unit">{{ coupon.type === 1 ? '满减券' : '折' }}</span>
+                </div>
+                <div class="coupon-condition">
+                  满{{ coupon.minOrderAmount || 0 }}可用
+                </div>
+              </div>
+              <div class="coupon-right">
+                <div class="coupon-name">{{ coupon.name || '优惠券' }}</div>
+              </div>
+              <el-button size="small" class="claim-btn" @click="handleClaimCoupon(coupon)" :loading="claimingId === coupon.id">
+                领取
+              </el-button>
+            </div>
+          </div>
+        </template>
+        
+        <!-- 完全没有优惠券 -->
+        <el-empty v-if="availableCoupons.length === 0 && merchantCoupons.length === 0" description="暂无可用优惠券"></el-empty>
       </div>
       <template #footer>
         <el-button @click="showCouponDialog = false">取消</el-button>
-        <el-button type="primary" @click="confirmCoupon">确定</el-button>
+        <el-button type="primary" @click="confirmCoupon" :disabled="availableCoupons.length === 0 && !selectedCouponId">确定</el-button>
       </template>
     </el-dialog>
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, watch, onMounted } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { ElMessage } from 'element-plus'
-import { Check } from '@element-plus/icons-vue'
+import { Check, ArrowRight } from '@element-plus/icons-vue'
 import { serviceApi } from '../../api/service'
 import { orderApi } from '../../api/order'
 import { userCouponApi } from '../../api/userCoupon'
@@ -163,7 +195,11 @@ import { getImageUrl } from '../../utils/url'
 const router = useRouter()
 const route = useRoute()
 
-// 服务信息
+const loading = ref(false)
+const showCouponDialog = ref(false)
+const loadingCoupons = ref(false)
+
+// 服务数据
 const service = ref({
   id: '',
   title: '',
@@ -181,16 +217,21 @@ const orderForm = ref({
   remark: ''
 })
 
-// 加载状态
-const loading = ref(false)
-const loadingCoupons = ref(false)
-
 // 优惠券相关
-const showCouponDialog = ref(false)
-const availableCoupons = ref<any[]>([])
-const selectedCouponId = ref<number | null>(null)
-const selectedCoupon = ref<any>(null)
+interface UserCoupon {
+  id: number
+  userId: number
+  couponId: number
+  coupon?: any
+}
+
+const availableCoupons = ref<UserCoupon[]>([])
 const allCoupons = ref<Map<number, any>>(new Map())
+const selectedCoupon = ref<any>(null)
+const selectedCouponId = ref<number | null>(null)
+const merchantCoupons = ref<any[]>([])
+const loadingMerchantCoupons = ref(false)
+const claimingId = ref<number | null>(null)
 
 // 计算优惠金额
 const discountAmount = computed(() => {
@@ -302,6 +343,57 @@ const loadAvailableCoupons = async () => {
   }
 }
 
+// 加载商家可领取的优惠券
+const loadMerchantCoupons = async () => {
+  loadingMerchantCoupons.value = true
+  try {
+    const response = await marketingApi.coupon.getAvailableCouponsByMerchantId(service.value.merchantId) as any
+    if (response?.data) {
+      let data = response.data.data || response.data
+      if (Array.isArray(data)) {
+        const now = new Date()
+        merchantCoupons.value = data.filter((coupon: any) => {
+          // 过滤已过期的优惠券
+          if (coupon.endTime) {
+            return new Date(coupon.endTime) > now
+          }
+          return true
+        })
+      }
+    }
+  } catch (error) {
+  } finally {
+    loadingMerchantCoupons.value = false
+  }
+}
+
+// 领取优惠券
+const handleClaimCoupon = async (coupon: any) => {
+  const userId = getUserId()
+  if (!userId) {
+    ElMessage.warning('请先登录')
+    return
+  }
+  
+  claimingId.value = coupon.id
+  try {
+    const response = await userCouponApi.claimCoupon(userId, coupon.id) as any
+    if (response?.data) {
+      ElMessage.success('领取成功')
+      // 从可领取列表中移除
+      merchantCoupons.value = merchantCoupons.value.filter((c: any) => c.id !== coupon.id)
+      // 重新加载用户优惠券，这样刚领取的会出现在已领取列表
+      await loadAvailableCoupons()
+    } else {
+      ElMessage.error('领取失败')
+    }
+  } catch (error) {
+    ElMessage.error('领取失败')
+  } finally {
+    claimingId.value = null
+  }
+}
+
 // 加载优惠券详情
 const loadCouponDetail = async (userCoupon: any) => {
   try {
@@ -395,44 +487,37 @@ const handleSubmit = async () => {
 
     const orderData = {
       serviceId: Number(service.value.id),
-      price: actualPrice.value, // 使用优惠后的价格
+      price: service.value.price,
       userId: userId,
-      merchantId: service.value.merchantId || 1,
+      merchantId: service.value.merchantId,
       contactName: orderForm.value.contactName,
       contactPhone: orderForm.value.contactPhone,
       serviceAddress: orderForm.value.serviceAddress,
       serviceTime: serviceTime,
-      remark: orderForm.value.remark
+      remark: orderForm.value.remark,
+      couponId: selectedCoupon.value?.couponId || null
     }
     
-    const order = await orderApi.createOrder(orderData) as any
+    const response = await orderApi.createOrder(orderData) as any
     
-    let orderId = null
-    if (order && order.data) {
-      if (order.data.data && order.data.data.id) {
-        orderId = order.data.data.id
-      } else if (order.data.id) {
-        orderId = order.data.id
-      }
-    }
-    
-    if (orderId) {
-      // 如果使用了优惠券，标记优惠券已使用
-      if (selectedCoupon.value) {
-        try {
-          await userCouponApi.useCoupon(selectedCoupon.value.id, orderId)
-        } catch (error) {
-        }
+    if (response?.data) {
+      let result = response.data
+      if (result.data) {
+        result = result.data
       }
       
-      ElMessage.success('订单创建成功')
-      // 跳转到支付页面
-      router.push(`/user/payment?orderId=${orderId}`)
+      if (result.id) {
+        ElMessage.success('订单创建成功')
+        router.push(`/user/orders`)
+      } else {
+        ElMessage.success('订单创建成功')
+        router.push('/user/orders')
+      }
     } else {
       ElMessage.error('订单创建失败')
     }
   } catch (error) {
-    ElMessage.error('创建订单失败，请稍后重试')
+    ElMessage.error('订单创建失败')
   } finally {
     loading.value = false
   }
@@ -440,30 +525,72 @@ const handleSubmit = async () => {
 
 // 取消
 const handleCancel = () => {
-  router.push('/user/services')
+  router.back()
 }
 
+// 打开优惠券对话框时，加载商家可领取的优惠券
+watch(showCouponDialog, (val) => {
+  if (val) {
+    loadMerchantCoupons()
+  }
+})
+
 onMounted(() => {
-  loadServiceDetail().then(() => {
-    loadAvailableCoupons()
-  })
+  loadServiceDetail()
+  loadAvailableCoupons()
 })
 </script>
 
 <style scoped>
 .order-create {
-  padding: 0;
+  padding: 20px;
+  background: #EBE5DF;
+  min-height: 100vh;
+  max-width: 1200px;
+  margin: 0 auto;
 }
 
 .page-title {
   font-size: 24px;
-  font-weight: bold;
+  font-weight: 600;
   margin-bottom: 24px;
-  color: #303133;
+  color: #4A4238;
 }
 
 .order-card {
   margin-bottom: 24px;
+  background: #EBE5DF !important;
+  border-radius: 20px !important;
+  box-shadow: 6px 6px 12px #cdc7c0, -6px -6px 12px #ffffff !important;
+  border: 1px solid rgba(255, 255, 255, 0.3) !important;
+}
+
+.order-card :deep(.el-card__header) {
+  background: #EBE5DF !important;
+  padding: 20px 24px !important;
+  border-bottom: 2px dashed rgba(205, 199, 192, 0.5) !important;
+}
+
+.order-card :deep(.el-card__body) {
+  background: #EBE5DF !important;
+  padding: 24px !important;
+}
+
+.card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.card-header span {
+  color: #4A4238;
+  font-weight: 600;
+  font-size: 16px;
+}
+
+.card-header .el-button {
+  color: #D4A373 !important;
+  font-weight: 500;
 }
 
 .service-info {
@@ -474,7 +601,8 @@ onMounted(() => {
 .service-image {
   width: 200px;
   height: 150px;
-  border-radius: 8px;
+  border-radius: 16px;
+  box-shadow: 4px 4px 8px #cdc7c0, -4px -4px 8px #ffffff;
 }
 
 .service-details {
@@ -483,21 +611,64 @@ onMounted(() => {
 
 .service-title {
   font-size: 20px;
-  font-weight: 500;
+  font-weight: 600;
   margin-bottom: 12px;
-  color: #303133;
+  color: #4A4238;
 }
 
 .service-price {
   font-size: 24px;
   font-weight: bold;
-  color: #F56C6C;
+  color: #D4A373;
 }
 
+/* 表单样式 */
+.order-card :deep(.el-form-item__label) {
+  color: #4A4238 !important;
+  font-weight: 500;
+}
+
+.order-card :deep(.el-input__wrapper),
+.order-card :deep(.el-textarea__inner) {
+  background: #EBE5DF !important;
+  box-shadow: inset 3px 3px 6px #cdc7c0, inset -3px -3px 6px #ffffff !important;
+  border: none !important;
+  border-radius: 12px !important;
+  color: #4A4238 !important;
+}
+
+.order-card :deep(.el-input__inner) {
+  background: transparent !important;
+  color: #4A4238 !important;
+}
+
+.order-card :deep(.el-textarea__inner) {
+  min-height: 80px !important;
+}
+
+.order-card :deep(.el-date-editor) {
+  background: #EBE5DF !important;
+  border-radius: 12px !important;
+  box-shadow: inset 3px 3px 6px #cdc7c0, inset -3px -3px 6px #ffffff !important;
+  border: none !important;
+}
+
+/* 优惠券选择 */
 .coupon-selection {
   padding: 16px;
-  border: 1px dashed #d9d9d9;
-  border-radius: 8px;
+  background: #EBE5DF;
+  border-radius: 16px;
+  box-shadow: inset 3px 3px 6px #cdc7c0, inset -3px -3px 6px #ffffff;
+  transition: all 0.3s ease;
+}
+
+.coupon-selection:hover {
+  box-shadow: inset 4px 4px 8px #cdc7c0, inset -4px -4px 8px #ffffff;
+}
+
+.no-coupon .el-icon {
+  font-size: 18px;
+  color: #857F79;
 }
 
 .selected-coupon {
@@ -515,7 +686,7 @@ onMounted(() => {
 .coupon-name {
   font-size: 14px;
   font-weight: 500;
-  color: #303133;
+  color: #4A4238;
 }
 
 .coupon-value {
@@ -528,11 +699,16 @@ onMounted(() => {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  color: #909399;
+  color: #857F79;
 }
 
+.no-coupon .el-button {
+  color: #D4A373 !important;
+}
+
+/* 支付信息 */
 .payment-info {
-  padding: 16px;
+  padding: 0;
 }
 
 .payment-item {
@@ -540,28 +716,30 @@ onMounted(() => {
   justify-content: space-between;
   align-items: center;
   padding: 12px 0;
-  border-bottom: 1px solid #f0f0f0;
+  border-bottom: 1px dashed rgba(205, 199, 192, 0.5);
 }
 
-.payment-item:last-child {
+.payment-item:last-child,
+.payment-item:nth-last-child(2) {
   border-bottom: none;
 }
 
 .payment-item.total {
-  border-top: 2px solid #303133;
+  border-top: 2px dashed rgba(205, 199, 192, 0.5);
+  border-bottom: none !important;
   margin-top: 12px;
   padding-top: 16px;
 }
 
 .payment-label {
   font-size: 14px;
-  color: #606266;
+  color: #857F79;
 }
 
 .payment-value {
   font-size: 16px;
   font-weight: 500;
-  color: #303133;
+  color: #4A4238;
 }
 
 .payment-value.discount {
@@ -571,9 +749,10 @@ onMounted(() => {
 .payment-value.total-value {
   font-size: 20px;
   font-weight: bold;
-  color: #F56C6C;
+  color: #D4A373;
 }
 
+/* 操作按钮 */
 .action-buttons {
   display: flex;
   justify-content: flex-end;
@@ -581,8 +760,89 @@ onMounted(() => {
   margin-top: 24px;
 }
 
+.action-buttons .el-button {
+  background: #EBE5DF !important;
+  border: none !important;
+  border-radius: 12px !important;
+  color: #4A4238 !important;
+  box-shadow: 3px 3px 6px #cdc7c0, -3px -3px 6px #ffffff !important;
+  transition: all 0.3s ease !important;
+  padding: 12px 28px !important;
+  font-size: 15px !important;
+}
+
+.action-buttons .el-button:hover {
+  color: #D4A373 !important;
+  box-shadow: 4px 4px 8px #cdc7c0, -4px -4px 8px #ffffff !important;
+}
+
+.action-buttons .el-button:active {
+  box-shadow: inset 2px 2px 4px #cdc7c0, inset -2px -2px 4px #ffffff !important;
+}
+
+.action-buttons .el-button--primary {
+  background: #D4A373 !important;
+  color: #fff !important;
+  box-shadow: 4px 4px 8px #c4a078, -4px -4px 8px #e8c49a !important;
+}
+
+.action-buttons .el-button--primary:hover {
+  background: #b58658 !important;
+  box-shadow: 6px 6px 12px #bba693, -6px -6px 12px #f5dbb5 !important;
+}
+
+/* 优惠券对话框 */
 .coupon-dialog {
   min-height: 300px;
+}
+
+:deep(.el-dialog) {
+  background: #EBE5DF !important;
+  border-radius: 20px !important;
+  box-shadow: 10px 10px 30px #b8b2ac, -10px -10px 30px #ffffff !important;
+}
+
+:deep(.el-dialog__header) {
+  background: #EBE5DF !important;
+  border-bottom: 1px solid rgba(205, 199, 192, 0.3) !important;
+  padding: 20px 24px !important;
+  margin-right: 0 !important;
+}
+
+:deep(.el-dialog__title) {
+  color: #4A4238 !important;
+  font-weight: 600 !important;
+}
+
+:deep(.el-dialog__body) {
+  background: #EBE5DF !important;
+  padding: 20px 24px !important;
+}
+
+:deep(.el-dialog__footer) {
+  background: #EBE5DF !important;
+  border-top: 1px solid rgba(205, 199, 192, 0.3) !important;
+  padding: 16px 24px 24px !important;
+}
+
+:deep(.el-dialog__footer .el-button) {
+  background: #EBE5DF !important;
+  border: none !important;
+  border-radius: 12px !important;
+  color: #4A4238 !important;
+  box-shadow: 3px 3px 6px #cdc7c0, -3px -3px 6px #ffffff !important;
+  padding: 10px 24px !important;
+}
+
+:deep(.el-dialog__footer .el-button:hover) {
+  color: #D4A373 !important;
+  box-shadow: 4px 4px 8px #cdc7c0, -4px -4px 8px #ffffff !important;
+}
+
+:deep(.el-dialog__footer .el-button--primary) {
+  background: #D4A373 !important;
+  color: #fff !important;
+  box-shadow: 4px 4px 8px #c4a078, -4px -4px 8px #e8c49a !important;
 }
 
 .coupon-list {
@@ -596,20 +856,23 @@ onMounted(() => {
   align-items: center;
   gap: 16px;
   padding: 16px;
-  border: 2px solid #e8e8e8;
-  border-radius: 8px;
+  background: #EBE5DF;
+  border-radius: 16px;
   cursor: pointer;
-  transition: all 0.3s;
+  transition: all 0.3s ease;
   position: relative;
+  box-shadow: 4px 4px 8px #cdc7c0, -4px -4px 8px #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.3);
 }
 
 .coupon-item:hover {
-  border-color: #409EFF;
+  transform: translateY(-2px);
+  box-shadow: 6px 6px 12px #cdc7c0, -6px -6px 12px #ffffff;
 }
 
 .coupon-item.selected {
-  border-color: #409EFF;
-  background-color: #ecf5ff;
+  box-shadow: inset 3px 3px 6px #cdc7c0, inset -3px -3px 6px #ffffff;
+  border-color: #D4A373;
 }
 
 .coupon-left {
@@ -618,7 +881,7 @@ onMounted(() => {
   flex-direction: column;
   align-items: center;
   padding-right: 16px;
-  border-right: 1px dashed #d9d9d9;
+  border-right: 2px dashed rgba(205, 199, 192, 0.5);
 }
 
 .coupon-value {
@@ -630,24 +893,24 @@ onMounted(() => {
 .coupon-type {
   font-size: 14px;
   font-weight: bold;
-  color: #67C23A;
+  color: #D4A373;
 }
 
 .coupon-amount {
   font-size: 24px;
   font-weight: bold;
-  color: #67C23A;
+  color: #D4A373;
   margin: 0 2px;
 }
 
 .coupon-unit {
   font-size: 12px;
-  color: #67C23A;
+  color: #D4A373;
 }
 
 .coupon-condition {
   font-size: 11px;
-  color: #909399;
+  color: #857F79;
 }
 
 .coupon-right {
@@ -657,45 +920,81 @@ onMounted(() => {
 .coupon-name {
   font-size: 14px;
   font-weight: 500;
-  color: #303133;
+  color: #4A4238;
   margin-bottom: 4px;
 }
 
 .coupon-merchant {
   font-size: 12px;
-  color: #909399;
+  color: #857F79;
+}
+
+.coupon-section-label {
+  font-size: 14px;
+  font-weight: 600;
+  color: #4A4238;
+  margin-bottom: 12px;
+  padding: 8px 12px;
+  background: rgba(212, 163, 115, 0.08);
+  border-radius: 10px;
+}
+
+.coupon-section-label.section-margin {
+  margin-top: 20px;
+}
+
+.claim-btn {
+  background: #D4A373 !important;
+  border: none !important;
+  border-radius: 10px !important;
+  color: #fff !important;
+  box-shadow: 3px 3px 6px #c4a078, -3px -3px 6px #e8c49a !important;
+  font-size: 13px !important;
+  padding: 8px 16px !important;
+  flex-shrink: 0;
+}
+
+.claim-btn:hover {
+  background: #b58658 !important;
+  box-shadow: 4px 4px 8px #bba693, -4px -4px 8px #f5dbb5 !important;
 }
 
 .check-icon {
-  position: absolute;
-  top: 8px;
-  right: 8px;
   font-size: 20px;
-  color: #409EFF;
+  color: #D4A373;
 }
 
-@media (max-width: 768px) {
-  .service-info {
-    flex-direction: column;
-  }
-  
-  .service-image {
-    width: 100%;
-    height: 200px;
-  }
-  
-  .coupon-item {
-    flex-direction: column;
-    align-items: flex-start;
-  }
-  
-  .coupon-left {
-    border-right: none;
-    border-bottom: 1px dashed #d9d9d9;
-    padding-right: 0;
-    padding-bottom: 12px;
-    margin-bottom: 12px;
-    width: 100%;
-  }
+:deep(.el-empty__description) {
+  color: #857F79;
 }
+
+/* 新拟态按钮 */
+.neumorphic-btn {
+  background: #EBE5DF;
+  border: none;
+  border-radius: 12px;
+  color: #4A4238;
+  box-shadow: 3px 3px 6px #cdc7c0, -3px -3px 6px #ffffff;
+  transition: all 0.3s ease;
+  padding: 12px 28px;
+  font-size: 15px;
+  cursor: pointer;
+}
+
+.neumorphic-btn:hover {
+  color: #D4A373;
+  box-shadow: 4px 4px 8px #cdc7c0, -4px -4px 8px #ffffff;
+}
+
+.neumorphic-btn:active {
+  box-shadow: inset 2px 2px 4px #cdc7c0, inset -2px -2px 4px #ffffff;
+}
+
+.neumorphic-btn.small {
+  padding: 6px 14px;
+  font-size: 13px;
+  border-radius: 10px;
+}
+
+
 </style>

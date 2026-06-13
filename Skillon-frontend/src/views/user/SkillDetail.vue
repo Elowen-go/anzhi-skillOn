@@ -1,7 +1,11 @@
 <template>
   <div class="skill-detail-container">
     <!-- 主卡片 -->
-    <div class="neumorphic-card">
+    <div class="neumorphic-card" style="position: relative;">
+      <button class="back-btn-top" @click="$router.back()">
+        <el-icon><ArrowLeft /></el-icon>
+        返回
+      </button>
       <div class="skill-detail-header">
         <h1 class="skill-title">{{ skill.title }}</h1>
         <div class="skill-meta">
@@ -218,9 +222,9 @@
 </template>
 
 <script lang="ts" setup>
-import { ref, onMounted } from 'vue'
+import { ref, onMounted, watch } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
-import { ChatDotRound, RefreshLeft, User, Clock } from '@element-plus/icons-vue'
+import { ChatDotRound, RefreshLeft, User, Clock, ArrowLeft } from '@element-plus/icons-vue'
 import { ElMessage } from 'element-plus'
 import { skillExchangeApi } from '../../api/skillexchange'
 import { userApi } from '../../api/user'
@@ -558,6 +562,14 @@ const viewSkillDetail = (id: number) => {
   router.push(`/user/skill-detail/${id}`)
 }
 
+// 监听路由参数变化，重新加载数据
+watch(() => route.params.id, (newId) => {
+  if (newId) {
+    loadSkillDetail()
+    loadRelatedSkills()
+  }
+})
+
 // 联系用户
 const contactUser = async () => {
   if (!skill.value.userId) {
@@ -762,6 +774,34 @@ const getLearnType = (learnType: number | string): string => {
   margin-bottom: 20px;
   box-shadow: 8px 8px 16px #cdc7c0, -8px -8px 16px #ffffff;
   border: 1px solid rgba(255, 255, 255, 0.3);
+}
+
+.back-btn-top {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  background: #EBE5DF;
+  border: none;
+  border-radius: 12px;
+  color: #4A4238;
+  box-shadow: 3px 3px 6px #cdc7c0, -3px -3px 6px #ffffff;
+  transition: all 0.3s ease;
+  padding: 8px 16px;
+  font-size: 14px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  z-index: 10;
+}
+
+.back-btn-top:hover {
+  color: #D4A373;
+  box-shadow: 4px 4px 8px #cdc7c0, -4px -4px 8px #ffffff;
+}
+
+.back-btn-top:active {
+  box-shadow: inset 2px 2px 4px #cdc7c0, inset -2px -2px 4px #ffffff;
 }
 
 .card-header {

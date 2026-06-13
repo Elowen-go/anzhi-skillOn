@@ -125,7 +125,7 @@
     </el-drawer>
 
     <!-- 页脚 - 聊天页面不显示 -->
-    <footer v-if="!isChatPage" class="footer">
+    <footer v-if="!isChatPage && !isProfilePage" class="footer">
       <div class="footer-container">
         <div class="footer-links">
           <router-link to="/about" class="footer-link">关于我们</router-link>
@@ -387,13 +387,17 @@ const activeNav = computed(() => {
   if (path.includes('/activities')) return 'activities'
   if (path.includes('/skill-exchange')) return 'skill-exchange'
   if (path.includes('/orders')) return 'orders'
-  if (path.includes('/profile')) return 'profile'
-  return 'home'
+  return ''
 })
 
 // 判断是否在聊天页面
 const isChatPage = computed(() => {
   return route.path.includes('/chat')
+})
+
+// 判断是否在个人中心页面
+const isProfilePage = computed(() => {
+  return route.path.includes('/profile') || route.path.includes('/my-coupons') || route.path.includes('/payment')
 })
 
 // 处理个人中心
@@ -621,6 +625,7 @@ onUnmounted(() => {
 .el-overlay {
   background-color: rgba(205, 199, 192, 0.4) !important;
 }
+
 </style>
 
 <style scoped>
@@ -884,10 +889,33 @@ onUnmounted(() => {
   border-bottom: 1px solid rgba(205, 199, 192, 0.3);
 }
 
+.message-tabs :deep(.el-radio-group) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.message-tabs :deep(.el-radio-button__inner) {
+  background: #EBE5DF !important;
+  border: none !important;
+  border-radius: 10px !important;
+  box-shadow: 2px 2px 4px #cdc7c0, -2px -2px 4px #ffffff !important;
+  color: #857F79 !important;
+  font-size: 13px !important;
+  padding: 8px 16px !important;
+}
+
+.message-tabs :deep(.el-radio-button.is-active .el-radio-button__inner) {
+  background: #D4A373 !important;
+  color: #fff !important;
+  box-shadow: inset 2px 2px 4px #b58658, inset -2px -2px 4px #e8c49a !important;
+}
+
 .message-list {
   flex: 1;
   overflow-y: auto;
-  padding: 16px 0;
+  padding: 16px 4px;
+  margin: 0 -4px;
 }
 
 .message-empty {
@@ -895,11 +923,11 @@ onUnmounted(() => {
 }
 
 .message-item {
-  padding: 12px;
+  padding: 16px;
   border-radius: 16px;
   cursor: pointer;
   transition: all 0.3s;
-  margin-bottom: 8px;
+  margin-bottom: 16px;
   background: #EBE5DF;
   box-shadow: 4px 4px 8px #cdc7c0, -4px -4px 8px #ffffff;
 }
@@ -948,10 +976,34 @@ onUnmounted(() => {
 
 .message-footer {
   padding: 16px 0;
-  border-top: 1px solid rgba(205, 199, 192, 0.3);
+  border-top: 1px dashed rgba(205, 199, 192, 0.5);
   display: flex;
   justify-content: space-between;
   align-items: center;
+}
+
+/* 查看全部消息 - 保持 link 样式 */
+.message-footer :deep(.el-button--primary.is-link) {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  color: #D4A373 !important;
+}
+
+/* 全部标为已读 - 新拟态立体感 */
+.message-footer :deep(.el-button:not(.el-button--primary)) {
+  background: #EBE5DF !important;
+  border: none !important;
+  border-radius: 10px !important;
+  color: #A69B8D !important;
+  box-shadow: 2px 2px 4px #cdc7c0, -2px -2px 4px #ffffff !important;
+  padding: 8px 16px !important;
+  transition: all 0.3s ease !important;
+}
+
+.message-footer :deep(.el-button:not(.el-button--primary):hover) {
+  color: #D4A373 !important;
+  box-shadow: 3px 3px 6px #cdc7c0, -3px -3px 6px #ffffff !important;
 }
 
 /* 响应式设计 */

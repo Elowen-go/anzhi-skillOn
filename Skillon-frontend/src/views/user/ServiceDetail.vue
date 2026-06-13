@@ -9,7 +9,11 @@
     
     <template v-else>
       <!-- 服务信息 -->
-      <div class="neumorphic-card">
+      <div class="neumorphic-card" style="position: relative;">
+        <button class="back-btn-top" @click="$router.back()">
+          <el-icon><ArrowLeft /></el-icon>
+          返回
+        </button>
         <div class="service-header">
           <div class="service-images">
             <el-image :src="getImageUrl(service.image)" fit="cover" class="main-image"></el-image>
@@ -132,7 +136,8 @@ import { useRouter, useRoute } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import {
   Star,
-  Message
+  Message,
+  ArrowLeft
 } from '@element-plus/icons-vue'
 import { serviceApi } from '../../api/service'
 import { merchantApi } from '../../api/merchant'
@@ -461,6 +466,34 @@ onMounted(() => {
   margin-bottom: 20px;
   box-shadow: 8px 8px 16px #cdc7c0, -8px -8px 16px #ffffff;
   border: 1px solid rgba(255, 255, 255, 0.3);
+}
+
+.back-btn-top {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  background: #EBE5DF;
+  border: none;
+  border-radius: 12px;
+  color: #4A4238;
+  box-shadow: 3px 3px 6px #cdc7c0, -3px -3px 6px #ffffff;
+  transition: all 0.3s ease;
+  padding: 8px 16px;
+  font-size: 14px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  z-index: 10;
+}
+
+.back-btn-top:hover {
+  color: #D4A373;
+  box-shadow: 4px 4px 8px #cdc7c0, -4px -4px 8px #ffffff;
+}
+
+.back-btn-top:active {
+  box-shadow: inset 2px 2px 4px #cdc7c0, inset -2px -2px 4px #ffffff;
 }
 
 .card-header {

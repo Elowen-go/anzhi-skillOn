@@ -1,45 +1,46 @@
 <template>
   <div class="my-coupons-page">
-    <el-card class="page-header">
-      <h2>我的优惠券</h2>
-    </el-card>
-    
     <!-- 优惠券统计 -->
-    <el-row :gutter="20" class="stats-row">
-      <el-col :span="8">
-        <el-card class="stat-card">
-          <div class="stat-content">
-            <el-icon class="stat-icon" color="#409EFF"><Tickets /></el-icon>
+    <el-card class="stats-container">
+      <template #header>
+        <div class="stats-header">
+          <h2>我的优惠券</h2>
+          <el-button class="back-btn" @click="$router.back()">
+            <el-icon><ArrowLeft /></el-icon>
+            返回
+          </el-button>
+        </div>
+      </template>
+      <el-row :gutter="20" class="stats-row">
+        <el-col :span="8">
+          <div class="stat-item">
+            <el-icon class="stat-icon" color="#D4A373"><Tickets /></el-icon>
             <div class="stat-info">
               <div class="stat-value">{{ stats.total }}</div>
               <div class="stat-label">全部优惠券</div>
             </div>
           </div>
-        </el-card>
-      </el-col>
-      <el-col :span="8">
-        <el-card class="stat-card">
-          <div class="stat-content">
+        </el-col>
+        <el-col :span="8">
+          <div class="stat-item">
             <el-icon class="stat-icon" color="#67C23A"><SuccessFilled /></el-icon>
             <div class="stat-info">
               <div class="stat-value">{{ stats.unused }}</div>
               <div class="stat-label">未使用</div>
             </div>
           </div>
-        </el-card>
-      </el-col>
-      <el-col :span="8">
-        <el-card class="stat-card">
-          <div class="stat-content">
+        </el-col>
+        <el-col :span="8">
+          <div class="stat-item">
             <el-icon class="stat-icon" color="#E6A23C"><Clock /></el-icon>
             <div class="stat-info">
               <div class="stat-value">{{ stats.expired }}</div>
               <div class="stat-label">已使用/已过期</div>
             </div>
           </div>
-        </el-card>
-      </el-col>
-    </el-row>
+        </el-col>
+      </el-row>
+    </el-card>
     
     <!-- 优惠券列表 -->
     <el-card class="coupons-list-card">
@@ -109,7 +110,7 @@
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue'
 import { ElMessage } from 'element-plus'
-import { Tickets, SuccessFilled, Clock } from '@element-plus/icons-vue'
+import { Tickets, SuccessFilled, Clock, ArrowLeft } from '@element-plus/icons-vue'
 import { userCouponApi } from '../../api/userCoupon'
 import { marketingApi } from '../../api/marketing'
 
@@ -274,33 +275,84 @@ onMounted(() => {
 
 <style scoped>
 .my-coupons-page {
-  padding: 0;
+  padding: 20px;
+  background: #EBE5DF;
+  min-height: 100%;
+  max-width: 1200px;
+  margin: 0 auto;
 }
 
-.page-header {
+.stats-container {
   margin-bottom: 24px;
+  background: #EBE5DF !important;
+  border-radius: 20px !important;
+  box-shadow: 6px 6px 12px #cdc7c0, -6px -6px 12px #ffffff !important;
+  border: 1px solid rgba(255, 255, 255, 0.3) !important;
 }
 
-.page-header h2 {
+.stats-container :deep(.el-card__header) {
+  background: #EBE5DF !important;
+  padding: 20px 24px !important;
+  border-bottom: 2px dashed rgba(205, 199, 192, 0.5) !important;
+}
+
+.stats-container :deep(.el-card__body) {
+  background: #EBE5DF !important;
+  padding: 24px !important;
+}
+
+.stats-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.stats-header h2 {
   margin: 0;
   font-size: 20px;
-  font-weight: 500;
-  color: #303133;
+  font-weight: 600;
+  color: #4A4238;
+}
+
+.back-btn {
+  background: #EBE5DF !important;
+  border: none !important;
+  border-radius: 12px !important;
+  color: #4A4238 !important;
+  box-shadow: 3px 3px 6px #cdc7c0, -3px -3px 6px #ffffff !important;
+  transition: all 0.3s ease !important;
+  padding: 8px 16px !important;
+  font-size: 14px !important;
+}
+
+.back-btn:hover {
+  color: #D4A373 !important;
+  box-shadow: 4px 4px 8px #cdc7c0, -4px -4px 8px #ffffff !important;
+}
+
+.back-btn:active {
+  box-shadow: inset 2px 2px 4px #cdc7c0, inset -2px -2px 4px #ffffff !important;
 }
 
 .stats-row {
-  margin-bottom: 24px;
+  margin: 0;
 }
 
-.stat-card {
-  text-align: center;
-}
-
-.stat-content {
+.stat-item {
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 16px;
+  padding: 16px;
+  background: #EBE5DF;
+  border-radius: 16px;
+  box-shadow: 4px 4px 8px #cdc7c0, -4px -4px 8px #ffffff;
+  transition: all 0.3s ease;
+}
+
+.stat-item:hover {
+  transform: translateY(-2px);
+  box-shadow: 6px 6px 12px #cdc7c0, -6px -6px 12px #ffffff;
 }
 
 .stat-icon {
@@ -314,17 +366,32 @@ onMounted(() => {
 .stat-value {
   font-size: 24px;
   font-weight: bold;
-  color: #303133;
+  color: #4A4238;
 }
 
 .stat-label {
   font-size: 14px;
-  color: #909399;
+  color: #857F79;
   margin-top: 4px;
 }
 
 .coupons-list-card {
   min-height: 400px;
+  background: #EBE5DF !important;
+  border-radius: 20px !important;
+  box-shadow: 6px 6px 12px #cdc7c0, -6px -6px 12px #ffffff !important;
+  border: 1px solid rgba(255, 255, 255, 0.3) !important;
+}
+
+.coupons-list-card :deep(.el-card__header) {
+  background: #EBE5DF !important;
+  padding: 20px 24px !important;
+  border-bottom: 2px dashed rgba(205, 199, 192, 0.5) !important;
+}
+
+.coupons-list-card :deep(.el-card__body) {
+  background: #EBE5DF !important;
+  padding: 24px !important;
 }
 
 .card-header {
@@ -333,8 +400,26 @@ onMounted(() => {
   align-items: center;
 }
 
+.card-header span {
+  color: #4A4238;
+  font-weight: 600;
+  font-size: 16px;
+}
+
 .card-header .el-tabs {
   margin-bottom: 0;
+}
+
+.card-header :deep(.el-tabs__item) {
+  color: #857F79;
+}
+
+.card-header :deep(.el-tabs__item.is-active) {
+  color: #D4A373;
+}
+
+.card-header :deep(.el-tabs__active-bar) {
+  background-color: #D4A373;
 }
 
 .coupons-grid {
@@ -344,25 +429,50 @@ onMounted(() => {
 }
 
 .coupon-card {
-  border: 1px solid #e8e8e8;
-  border-radius: 8px;
+  border-radius: 16px;
   overflow: hidden;
-  transition: all 0.3s;
+  transition: all 0.3s ease;
+  background: #EBE5DF;
+  box-shadow: 4px 4px 8px #cdc7c0, -4px -4px 8px #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.3);
 }
 
 .coupon-card:hover {
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+  transform: translateY(-2px);
+  box-shadow: 6px 6px 12px #cdc7c0, -6px -6px 12px #ffffff;
 }
 
 .coupon-card.coupon-used {
-  opacity: 0.6;
+  opacity: 0.7;
 }
 
 .coupon-main {
   display: flex;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  background: linear-gradient(145deg, #D4A373 0%, #b58658 100%);
   color: white;
   padding: 16px;
+  position: relative;
+}
+
+.coupon-main::before,
+.coupon-main::after {
+  content: '';
+  position: absolute;
+  left: 40%;
+  width: 16px;
+  height: 16px;
+  background: #EBE5DF;
+  border-radius: 50%;
+  transform: translateX(-50%);
+  z-index: 1;
+}
+
+.coupon-main::before {
+  top: -8px;
+}
+
+.coupon-main::after {
+  bottom: -8px;
 }
 
 .coupon-left {
@@ -371,8 +481,9 @@ onMounted(() => {
   flex-direction: column;
   justify-content: center;
   align-items: center;
-  border-right: 1px dashed rgba(255, 255, 255, 0.3);
+  border-right: 2px dashed rgba(255, 255, 255, 0.4);
   padding-right: 16px;
+  position: relative;
 }
 
 .coupon-value {
@@ -433,14 +544,24 @@ onMounted(() => {
 .coupon-status {
   align-self: flex-start;
   margin-top: 4px;
+  border: none !important;
+  border-radius: 8px !important;
 }
 
 .coupon-description {
-  padding: 12px;
-  background-color: #f5f7fa;
+  padding: 12px 16px;
+  background: #EBE5DF;
   font-size: 12px;
-  color: #606266;
-  border-top: 1px solid #e8e8e8;
+  color: #857F79;
+  border-top: 1px dashed rgba(205, 199, 192, 0.5);
+}
+
+:deep(.el-empty) {
+  padding: 40px 0;
+}
+
+:deep(.el-empty__description) {
+  color: #857F79;
 }
 
 @media (max-width: 768px) {
@@ -454,7 +575,7 @@ onMounted(() => {
   
   .coupon-left {
     border-right: none;
-    border-bottom: 1px dashed rgba(255, 255, 255, 0.3);
+    border-bottom: 2px dashed rgba(255, 255, 255, 0.4);
     padding-right: 0;
     padding-bottom: 16px;
     margin-bottom: 16px;

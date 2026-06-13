@@ -56,8 +56,10 @@
               </el-icon>
               <div class="payment-info">
                 <span class="payment-name">{{ method.name }}</span>
-                <span class="payment-type">{{ getPaymentTypeText(method.type) }}</span>
-                <span class="bank-name" v-if="method.bankName">{{ method.bankName }}</span>
+                <div class="payment-type-row">
+                  <span class="payment-type">{{ getPaymentTypeText(method.type) }}</span>
+                  <span class="bank-name" v-if="method.bankName">{{ method.bankName }}</span>
+                </div>
               </div>
             </div>
           </el-radio>
@@ -156,6 +158,28 @@ const stopCountdown = () => {
   }
 }
 
+// 计算剩余时间
+const calculateRemainingTime = () => {
+  if (!order.value.createTime) {
+    countdown.value = 1800 // 默认30分钟
+    return
+  }
+  
+  const createTime = new Date(order.value.createTime).getTime()
+  const now = Date.now()
+  const elapsedSeconds = Math.floor((now - createTime) / 1000)
+  const totalSeconds = 1800 // 30分钟
+  const remaining = totalSeconds - elapsedSeconds
+  
+  if (remaining <= 0) {
+    countdown.value = 0
+    isExpired.value = true
+  } else {
+    countdown.value = remaining
+    isExpired.value = false
+  }
+}
+
 // 加载订单详情
 const loadOrderDetail = async () => {
   try {
@@ -187,6 +211,9 @@ const loadOrderDetail = async () => {
       createTime: actualOrderData.createTime || actualOrderData.createdAt || '',
       merchantId: actualOrderData.merchantId || 0
     }
+    
+    // 计算剩余时间
+    calculateRemainingTime()
     
     // 加载商家支付方式
     if (order.value.merchantId) {
@@ -338,18 +365,40 @@ onUnmounted(() => {
 
 <style scoped>
 .payment {
-  padding: 0;
+  padding: 20px;
+  background: #EBE5DF;
+  min-height: 100vh;
+  max-width: 1200px;
+  margin: 0 auto;
 }
 
 .page-title {
   font-size: 24px;
-  font-weight: bold;
+  font-weight: 600;
   margin-bottom: 24px;
-  color: #303133;
+  color: #4A4238;
 }
 
-.order-card {
+.order-card,
+.payment-card {
   margin-bottom: 24px;
+  background: #EBE5DF !important;
+  border-radius: 20px !important;
+  box-shadow: 6px 6px 12px #cdc7c0, -6px -6px 12px #ffffff !important;
+  border: 1px solid rgba(255, 255, 255, 0.3) !important;
+}
+
+.order-card :deep(.el-card__header),
+.payment-card :deep(.el-card__header) {
+  background: #EBE5DF !important;
+  padding: 20px 24px !important;
+  border-bottom: 2px dashed rgba(205, 199, 192, 0.5) !important;
+}
+
+.order-card :deep(.el-card__body),
+.payment-card :deep(.el-card__body) {
+  background: #EBE5DF !important;
+  padding: 24px !important;
 }
 
 .card-header {
@@ -358,18 +407,26 @@ onUnmounted(() => {
   align-items: center;
 }
 
+.card-header span {
+  color: #4A4238;
+  font-weight: 600;
+  font-size: 16px;
+}
+
 .countdown {
   font-size: 14px;
-  color: #E6A23C;
+  color: #E6A23C !important;
 }
 
 .countdown-label {
   margin-right: 4px;
+  color: #E6A23C !important;
 }
 
 .countdown-time {
   font-weight: bold;
-  color: #F56C6C;
+  color: #F56C6C !important;
+  font-size: 18px !important;
 }
 
 .countdown.expired {
@@ -378,58 +435,103 @@ onUnmounted(() => {
 }
 
 .order-info {
-  padding: 16px 0;
+  padding: 0;
 }
 
 .order-item {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 12px;
+  padding: 12px 0;
+  border-bottom: 1px dashed rgba(205, 199, 192, 0.5);
+}
+
+.order-item:last-child {
+  border-bottom: none;
 }
 
 .order-label {
   font-size: 14px;
-  color: #606266;
+  color: #857F79;
 }
 
 .order-value {
   font-size: 14px;
-  color: #303133;
+  color: #4A4238;
+  font-weight: 500;
 }
 
 .price {
-  font-size: 18px;
+  font-size: 20px;
   font-weight: bold;
-  color: #F56C6C;
-}
-
-.payment-card {
-  margin-bottom: 24px;
+  color: #D4A373;
 }
 
 .payment-methods {
-  padding: 16px 0;
+  padding: 0;
 }
 
 .payment-option {
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 12px;
-  border: 1px solid #e8e8e8;
-  border-radius: 4px;
+  padding: 14px 16px;
+  background: #EBE5DF;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  border-radius: 16px;
   cursor: pointer;
-  transition: all 0.3s;
+  transition: all 0.3s ease;
+  box-shadow: 3px 3px 6px #cdc7c0, -3px -3px 6px #ffffff;
+  min-width: 200px;
 }
 
 .payment-option:hover {
-  border-color: #409EFF;
+  box-shadow: 4px 4px 8px #cdc7c0, -4px -4px 8px #ffffff;
+}
+
+:deep(.el-radio-group) {
+  display: flex;
+  flex-direction: row;
+  width: 100%;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+:deep(.el-radio) {
+  width: auto;
+  display: flex !important;
+  align-items: center !important;
+  height: auto !important;
+  margin-right: 0 !important;
+}
+
+:deep(.el-radio__label) {
+  color: #4A4238 !important;
+  padding-left: 8px;
+  flex: 1;
+  display: flex;
+  align-items: center;
+}
+
+:deep(.el-radio.is-checked .payment-option) {
+  box-shadow: inset 2px 2px 4px #cdc7c0, inset -2px -2px 4px #ffffff;
+  border-color: #D4A373;
+}
+
+:deep(.el-radio__input.is-checked .el-radio__inner) {
+  background: #D4A373 !important;
+  border-color: #D4A373 !important;
+}
+
+:deep(.el-radio__inner) {
+  background: #EBE5DF !important;
+  border-color: #cdc7c0 !important;
+  box-shadow: inset 1px 1px 2px #cdc7c0, inset -1px -1px 2px #ffffff;
 }
 
 .payment-icon {
   font-size: 24px;
-  color: #409EFF;
+  color: #D4A373;
   flex-shrink: 0;
 }
 
@@ -443,17 +545,23 @@ onUnmounted(() => {
 .payment-name {
   font-size: 14px;
   font-weight: 500;
-  color: #303133;
+  color: #4A4238;
+}
+
+.payment-type-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
 }
 
 .payment-type {
   font-size: 12px;
-  color: #606266;
+  color: #857F79;
 }
 
 .bank-name {
   font-size: 12px;
-  color: #909399;
+  color: #857F79;
 }
 
 .action-buttons {
@@ -461,6 +569,37 @@ onUnmounted(() => {
   justify-content: flex-end;
   gap: 12px;
   margin-top: 24px;
+}
+
+.action-buttons .el-button {
+  background: #EBE5DF !important;
+  border: none !important;
+  border-radius: 12px !important;
+  color: #4A4238 !important;
+  box-shadow: 3px 3px 6px #cdc7c0, -3px -3px 6px #ffffff !important;
+  transition: all 0.3s ease !important;
+  padding: 12px 28px !important;
+  font-size: 15px !important;
+}
+
+.action-buttons .el-button:hover {
+  color: #D4A373 !important;
+  box-shadow: 4px 4px 8px #cdc7c0, -4px -4px 8px #ffffff !important;
+}
+
+.action-buttons .el-button:active {
+  box-shadow: inset 2px 2px 4px #cdc7c0, inset -2px -2px 4px #ffffff !important;
+}
+
+.action-buttons .el-button--primary {
+  background: #D4A373 !important;
+  color: #fff !important;
+  box-shadow: 4px 4px 8px #c4a078, -4px -4px 8px #e8c49a !important;
+}
+
+.action-buttons .el-button--primary:hover {
+  background: #b58658 !important;
+  box-shadow: 6px 6px 12px #bba693, -6px -6px 12px #f5dbb5 !important;
 }
 
 /* 响应式设计 */

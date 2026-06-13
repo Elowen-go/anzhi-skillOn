@@ -68,7 +68,7 @@
       <div class="container">
         <div class="section-header">
           <h2 class="section-title">热门服务分类</h2>
-          <a href="/user/services" class="view-more">查看全部 →</a>
+          <a href="/user/services" class="view-more">查看全部</a>
         </div>
         <div class="category-grid">
           <div class="category-card" v-for="category in categories" :key="category.id" @click="handleCategoryClick(category.id)">
@@ -1372,33 +1372,42 @@ const getLearnType = (learnType: number | string): string => {
 
 /* 二级分类抽屉样式 */
 .subcategory-content {
-  padding: 20px;
+  padding: 12px 0;
 }
 
 .subcategory-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  grid-template-columns: repeat(2, 1fr);
   gap: 16px;
 }
 
 .subcategory-item {
-  padding: 16px;
-  background-color: #f5f7fa;
-  border-radius: 8px;
+  padding: 20px 16px;
+  background: #EBE5DF;
+  border-radius: 16px;
   cursor: pointer;
   transition: all 0.3s ease;
   text-align: center;
+  box-shadow: 6px 6px 12px #cdc7c0, -6px -6px 12px #ffffff;
 }
 
 .subcategory-item:hover {
-  background-color: #e6a23c;
-  color: white;
-  transform: translateY(-2px);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+  transform: translateY(-3px);
+  box-shadow: 8px 8px 16px #cdc7c0, -8px -8px 16px #ffffff;
+}
+
+.subcategory-item:active {
+  transform: translateY(0);
+  box-shadow: inset 4px 4px 8px #cdc7c0, inset -4px -4px 8px #ffffff;
 }
 
 .subcategory-name {
-  font-size: 14px;
-  font-weight: 500;
+  font-size: 15px;
+  font-weight: 600;
+  color: #4A4238;
+}
+
+.subcategory-item:hover .subcategory-name {
+  color: #D4A373;
 }
 </style>

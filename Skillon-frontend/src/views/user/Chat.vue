@@ -1,5 +1,5 @@
 <template>
-  <div class="chat-container">
+  <div class="chat-container" ref="chatContainerRef">
     <!-- 左侧会话列表 -->
     <div class="chat-sidebar">
       <div class="sidebar-header">
@@ -42,25 +42,6 @@
             <h3 class="user-name">{{ chatUser.username }}</h3>
             <p class="user-status" :class="{ 'online': onlineStatus }">{{ onlineStatus ? '在线' : '离线' }}</p>
           </div>
-        </div>
-        <div class="header-actions">
-          <button class="action-btn" title="视频通话">
-            <svg width="20" height="20" viewBox="0 0 1024 1024" fill="#857F79">
-              <path d="M915.2 384H640V128c0-17.7-14.3-32-32-32H320c-17.7 0-32 14.3-32 32v256H108.8c-17.7 0-32 14.3-32 32v256c0 17.7 14.3 32 32 32h256v256c0 17.7 14.3 32 32 32h256c17.7 0 32-14.3 32-32V672h256c17.7 0 32-14.3 32-32v-256c0-17.7-14.3-32-32-32zM416 448c-26.5 0-48-21.5-48-48s21.5-48 48-48 48 21.5 48 48-21.5 48-48 48zm192 0c-26.5 0-48-21.5-48-48s21.5-48 48-48 48 21.5 48 48-21.5 48-48 48z"></path>
-            </svg>
-          </button>
-          <button class="action-btn" title="语音通话">
-            <svg width="20" height="20" viewBox="0 0 1024 1024" fill="#857F79">
-              <path d="M512 64C264.6 64 64 264.6 64 512s200.6 448 448 448 448-200.6 448-448S759.4 64 512 64zm0 820c-205.4 0-372-166.6-372-372s166.6-372 372-372 372 166.6 372 372-166.6 372-372 372z"></path>
-              <path d="M512 224c-45.9 0-83.3 37.4-83.3 83.3s37.4 83.3 83.3 83.3 83.3-37.4 83.3-83.3-37.4-83.3-83.3-83.3zm0 128c-24.6 0-44.7-20.1-44.7-44.7s20.1-44.7 44.7-44.7 44.7 20.1 44.7 44.7-20.1 44.7-44.7 44.7z"></path>
-              <path d="M512 448c-79.6 0-144 64.4-144 144v224c0 13.3 10.7 24 24 24s24-10.7 24-24V640c0-44.2 35.8-80 80-80s80 35.8 80 80v192c0 13.3 10.7 24 24 24s24-10.7 24-24V592c0-79.6-64.4-144-144-144zm0 208c-35.3 0-64-28.7-64-64s28.7-64 64-64 64 28.7 64 64-28.7 64-64 64z"></path>
-            </svg>
-          </button>
-          <button class="action-btn" title="更多">
-            <svg width="20" height="20" viewBox="0 0 1024 1024" fill="#857F79">
-              <path d="M512 512m-32 0a32 32 0 1 0 64 0 32 32 0 1 0-64 0ZM512 384m-32 0a32 32 0 1 0 64 0 32 32 0 1 0-64 0ZM512 640m-32 0a32 32 0 1 0 64 0 32 32 0 1 0-64 0Z"></path>
-            </svg>
-          </button>
         </div>
       </div>
       
@@ -130,12 +111,31 @@
               <path d="M928 128H96c-17.7 0-32 14.3-32 32v704c0 17.7 14.3 32 32 32h832c17.7 0 32-14.3 32-32V160c0-17.7-14.3-32-32-32zm-32 664c0 4.4-3.6 8-8 8H136c-4.4 0-8-3.6-8-8v-80c0-4.4 3.6-8 8-8h120v-64c0-17.7 14.3-32 32-32h160c17.7 0 32 14.3 32 32v64h120v-64c0-17.7 14.3-32 32-32h160c17.7 0 32 14.3 32 32v64h120c4.4 0 8 3.6 8 8v80zM480 400c0 44.2-35.8 80-80 80s-80-35.8-80-80 35.8-80 80-80 80 35.8 80 80zm0 128c-70.7 0-128-57.3-128-128s57.3-128 128-128 128 57.3 128 128-57.3 128-128 128zm416-288H256c-4.4 0-8-3.6-8-8v-64c0-4.4 3.6-8 8-8h640c4.4 0 8 3.6 8 8v64c0 4.4-3.6 8-8 8z"></path>
             </svg>
           </button>
-          <button class="tool-btn" title="表情">
+          <button class="tool-btn" title="表情" @click="toggleEmojiPicker">
             <svg width="20" height="20" viewBox="0 0 1024 1024" fill="#857F79">
               <path d="M512 64C264.6 64 64 264.6 64 512s200.6 448 448 448 448-200.6 448-448S759.4 64 512 64zm0 820c-205.4 0-372-166.6-372-372s166.6-372 372-372 372 166.6 372 372-166.6 372-372 372z"></path>
               <path d="M352 384c-44.2 0-80 35.8-80 80s35.8 80 80 80 80-35.8 80-80-35.8-80-80-80zm160 128c0-44.2-35.8-80-80-80s-80 35.8-80 80 35.8 80 80 80 80-35.8 80-80zm160-128c-44.2 0-80 35.8-80 80s35.8 80 80 80 80-35.8 80-80-35.8-80-80-80z"></path>
             </svg>
           </button>
+          <!-- 表情选择面板 -->
+          <div v-if="showEmojiPicker" class="emoji-picker">
+            <div class="emoji-picker-header">
+              <span class="emoji-picker-title">表情</span>
+              <button class="emoji-close-btn" @click="showEmojiPicker = false">
+                <svg width="14" height="14" viewBox="0 0 1024 1024" fill="#9B958F">
+                  <path d="M563.8 512l262.5-312.9c4.4-5.2.7-13.1-6.1-13.1h-79.8c-4.7 0-9.2 2.1-12.3 5.7L511.6 449.8 295.1 191.7c-3-3.6-7.5-5.7-12.3-5.7H203c-6.8 0-10.5 7.9-6.1 13.1L459.4 512 196.9 824.9c-4.4 5.2-.7 13.1 6.1 13.1h79.8c4.7 0 9.2-2.1 12.3-5.7l216.5-258.1 216.5 258.1c3 3.6 7.5 5.7 12.3 5.7h79.8c6.8 0 10.5-7.9 6.1-13.1L563.8 512z"></path>
+                </svg>
+              </button>
+            </div>
+            <div class="emoji-grid">
+              <span
+                v-for="(emoji, idx) in emojis"
+                :key="idx"
+                class="emoji-item"
+                @click="insertEmoji(emoji)"
+              >{{ emoji }}</span>
+            </div>
+          </div>
         </div>
         <div class="input-wrapper">
           <input
@@ -162,7 +162,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
+import { ref, onMounted, onUnmounted } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { ElMessage, ElIcon } from 'element-plus'
 import { Camera } from '@element-plus/icons-vue'
@@ -175,6 +175,42 @@ const route = useRoute()
 const router = useRouter()
 const chatMessages = ref<HTMLElement | null>(null)
 const imageInput = ref<HTMLInputElement | null>(null)
+const chatContainerRef = ref<HTMLElement | null>(null)
+const showEmojiPicker = ref(false)
+
+// 常用表情列表
+const emojis = [
+  '😊', '😂', '🤣', '❤️', '😍', '🥰', '😘', '😗', '😙', '😚',
+  '😋', '😛', '😜', '🤪', '😝', '🤑', '🤗', '🤭', '🤔', '🤐',
+  '😀', '😁', '😃', '😄', '😅', '😆', '🤩', '😏', '😒', '😞',
+  '😔', '😟', '😕', '🙃', '😣', '😥', '😮', '🤨', '😐', '😑',
+  '😶', '😏', '😬', '🙄', '😯', '😪', '😫', '😴', '😌', '😛',
+  '😜', '😝', '😒', '😓', '😔', '😕', '🙃', '🤑', '😲', '😷',
+  '🤒', '🤕', '🤢', '🤮', '🤧', '😇', '🥳', '🥺', '🤠', '😎',
+  '👍', '👎', '👊', '✊', '🤛', '🤜', '👏', '🙌', '👐', '🤝',
+  '💪', '🤳', '✌️', '🤟', '🤘', '👌', '✋', '🤚', '🖐️', '🖖',
+  '💖', '💗', '💓', '💞', '💕', '💘', '💝', '💜', '💙', '💚',
+  '💛', '🧡', '🖤', '🤍', '🤎', '💔', '❣️', '💟', '✨', '⭐',
+  '🌟', '💫', '🔥', '💯', '🎉', '🎊', '🎈', '🎁', '🎀', '🌸'
+]
+
+// 切换表情面板
+const toggleEmojiPicker = () => {
+  showEmojiPicker.value = !showEmojiPicker.value
+}
+
+// 插入表情
+const insertEmoji = (emoji: string) => {
+  inputMessage.value += emoji
+}
+
+// 点击外部关闭表情面板
+const handleClickOutside = (event: MouseEvent) => {
+  const target = event.target as HTMLElement
+  if (chatContainerRef.value && !chatContainerRef.value.contains(target)) {
+    showEmojiPicker.value = false
+  }
+}
 
 // 聊天用户信息
 const chatUser = ref({
@@ -530,6 +566,11 @@ const goBack = () => {
 onMounted(() => {
   initChat()
   scrollToBottom()
+  document.addEventListener('mousedown', handleClickOutside)
+})
+
+onUnmounted(() => {
+  document.removeEventListener('mousedown', handleClickOutside)
 })
 </script>
 
@@ -727,28 +768,6 @@ onMounted(() => {
   color: #67C23A;
 }
 
-.header-actions {
-  display: flex;
-  gap: 4px;
-}
-
-.action-btn {
-  width: 38px;
-  height: 38px;
-  border: none;
-  border-radius: 50%;
-  background: #EBE5DF;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transition: all 0.2s ease;
-  box-shadow: inset 2px 2px 4px rgba(205, 199, 192, 0.5), inset -1px -1px 2px rgba(255, 255, 255, 0.8);
-}
-
-.action-btn:hover {
-  background: #F5F1EB;
-}
 
 /* 聊天消息区域 */
 .chat-messages {
@@ -814,7 +833,7 @@ onMounted(() => {
 }
 
 .self-content .message-text {
-  background: linear-gradient(145deg, #D4A373, #C9956A);
+  background: linear-gradient(145deg, #DDAC7D, #D4A373);
   color: #FFFFFF;
   border-radius: 24px;
 }
@@ -860,11 +879,13 @@ onMounted(() => {
   padding: 12px 24px;
   background: #F5F1EB;
   border-top: 1px solid #E0DAD2;
+  position: relative;
 }
 
 .input-tools {
   display: flex;
   gap: 8px;
+  position: relative;
 }
 
 .tool-btn {
@@ -883,6 +904,77 @@ onMounted(() => {
 
 .tool-btn:hover {
   background: #E0DAD2;
+}
+
+/* 表情选择面板 */
+.emoji-picker {
+  position: absolute;
+  bottom: 80px;
+  left: 12px;
+  width: 320px;
+  background: linear-gradient(145deg, #F5F1EB, #EBE5DF);
+  border-radius: 16px;
+  box-shadow: 8px 8px 16px rgba(180, 174, 168, 0.4), -4px -4px 8px rgba(255, 255, 255, 0.8);
+  border: 1px solid #E0DAD2;
+  z-index: 100;
+  overflow: hidden;
+}
+
+.emoji-picker-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 16px;
+  border-bottom: 1px solid #E0DAD2;
+}
+
+.emoji-picker-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: #303133;
+}
+
+.emoji-close-btn {
+  width: 24px;
+  height: 24px;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s ease;
+}
+
+.emoji-close-btn:hover {
+  background: rgba(0, 0, 0, 0.05);
+}
+
+.emoji-grid {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  gap: 2px;
+  padding: 12px;
+  max-height: 200px;
+  overflow-y: auto;
+}
+
+.emoji-item {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  font-size: 22px;
+  cursor: pointer;
+  border-radius: 8px;
+  transition: all 0.15s ease;
+}
+
+.emoji-item:hover {
+  background: rgba(212, 163, 115, 0.2);
+  transform: scale(1.15);
 }
 
 .input-wrapper {
@@ -1003,7 +1095,7 @@ onMounted(() => {
 }
 
 .message-bubble-wrapper .self-text {
-  background: linear-gradient(145deg, #D4A373, #C9956A);
+  background: linear-gradient(145deg, #DDAC7D, #D4A373);
   color: #FFFFFF;
 }
 

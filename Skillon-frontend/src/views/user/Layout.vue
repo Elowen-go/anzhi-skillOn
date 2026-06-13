@@ -29,28 +29,36 @@
           
           <!-- 聊天图标 -->
           <div class="icon-btn" v-if="isLoggedIn" @click="handleChat">
-            <el-badge :value="chatUnreadCount" :hidden="chatUnreadCount === 0" type="danger" :max="99">
+            <el-badge :value="chatUnreadCount" v-if="chatUnreadCount > 0" type="danger" :max="99">
               <el-icon size="18"><ChatDotRound /></el-icon>
             </el-badge>
+            <el-icon size="18" v-else><ChatDotRound /></el-icon>
           </div>
           
           <!-- 消息图标 -->
           <div class="icon-btn" v-if="isLoggedIn" @click="toggleMessageDrawer">
-            <el-badge :value="unreadCount" :hidden="unreadCount === 0" type="danger" :max="99">
+            <el-badge :value="unreadCount" v-if="unreadCount > 0" type="danger" :max="99">
               <el-icon size="18"><BellFilled /></el-icon>
             </el-badge>
+            <el-icon size="18" v-else><BellFilled /></el-icon>
           </div>
 
           <!-- 登录状态 -->
           <template v-if="isLoggedIn">
-            <el-dropdown>
+            <el-dropdown popper-class="user-dropdown-menu">
               <span class="user-avatar">
                 <img :src="userAvatar" class="avatar-img" :alt="username" />
               </span>
               <template #dropdown>
                 <el-dropdown-menu>
-                  <el-dropdown-item @click="handleProfile">个人中心</el-dropdown-item>
-                  <el-dropdown-item @click="handleLogout">退出登录</el-dropdown-item>
+                  <el-dropdown-item @click="handleProfile">
+                    <el-icon><User /></el-icon>
+                    <span>个人中心</span>
+                  </el-dropdown-item>
+                  <el-dropdown-item divided @click="handleLogout">
+                    <el-icon><SwitchButton /></el-icon>
+                    <span>退出登录</span>
+                  </el-dropdown-item>
                 </el-dropdown-menu>
               </template>
             </el-dropdown>
@@ -140,7 +148,7 @@
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { useUserStore } from '../../stores/user'
-import { BellFilled, ChatDotRound } from '@element-plus/icons-vue'
+import { BellFilled, ChatDotRound, User, SwitchButton } from '@element-plus/icons-vue'
 import { systemApi } from '../../api/system'
 import { messageApi, type Message } from '../../api/message'
 import { chatApi } from '../../api/chat'
@@ -499,6 +507,122 @@ onUnmounted(() => {
 })
 </script>
 
+<style>
+/* 全局样式 - 用户下拉菜单新拟态风格 */
+.user-dropdown-menu {
+  background: #EBE5DF !important;
+  border: 1px solid rgba(255, 255, 255, 0.3) !important;
+  border-radius: 16px !important;
+  box-shadow: 8px 8px 16px #cdc7c0, -8px -8px 16px #ffffff !important;
+  padding: 8px !important;
+  min-width: 140px !important;
+}
+
+.user-dropdown-menu .el-dropdown-menu {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+}
+
+.user-dropdown-menu .el-dropdown-menu__item {
+  color: #4A4238 !important;
+  font-size: 14px !important;
+  padding: 12px 16px !important;
+  border-radius: 12px !important;
+  margin-bottom: 4px !important;
+  display: flex !important;
+  align-items: center !important;
+  gap: 10px !important;
+  transition: all 0.3s ease !important;
+}
+
+.user-dropdown-menu .el-dropdown-menu__item:last-child {
+  margin-bottom: 0 !important;
+}
+
+.user-dropdown-menu .el-dropdown-menu__item:hover {
+  background: #EBE5DF !important;
+  box-shadow: inset 4px 4px 8px #cdc7c0, inset -4px -4px 8px #ffffff !important;
+  color: #D4A373 !important;
+}
+
+.user-dropdown-menu .el-dropdown-menu__item .el-icon {
+  font-size: 16px !important;
+  color: #857F79 !important;
+  transition: color 0.3s ease !important;
+}
+
+.user-dropdown-menu .el-dropdown-menu__item:hover .el-icon {
+  color: #D4A373 !important;
+}
+
+.user-dropdown-menu .el-dropdown-menu__item.divided {
+  border-top: 1px solid rgba(205, 199, 192, 0.3) !important;
+  margin-top: 4px !important;
+  padding-top: 12px !important;
+}
+
+.user-dropdown-menu .el-dropdown-menu__item.divided::before {
+  display: none !important;
+}
+
+.user-dropdown-menu .el-popper__arrow::before {
+  background: #EBE5DF !important;
+  border: 1px solid rgba(255, 255, 255, 0.3) !important;
+}
+
+.user-dropdown-menu.el-popper[data-popper-placement^="bottom"] .el-popper__arrow::before {
+  box-shadow: -4px -4px 8px #cdc7c0, 4px 4px 8px #ffffff !important;
+}
+
+/* 全局样式 - 抽屉新拟态风格 */
+.el-drawer {
+  background: #EBE5DF !important;
+  border-radius: 24px 0 0 24px !important;
+  box-shadow: -8px 0 16px #cdc7c0, 8px 0 16px #ffffff !important;
+  border-left: 1px solid rgba(255, 255, 255, 0.3) !important;
+}
+
+.el-drawer__header {
+  padding: 20px 24px 16px !important;
+  margin-bottom: 0 !important;
+  border-bottom: 1px solid rgba(205, 199, 192, 0.3) !important;
+}
+
+.el-drawer__title {
+  color: #4A4238 !important;
+  font-size: 18px !important;
+  font-weight: 600 !important;
+}
+
+.el-drawer__close-btn {
+  color: #857F79 !important;
+  width: 36px !important;
+  height: 36px !important;
+  border-radius: 50% !important;
+  background: #EBE5DF !important;
+  box-shadow: 3px 3px 6px #cdc7c0, -3px -3px 6px #ffffff !important;
+  transition: all 0.3s ease !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+}
+
+.el-drawer__close-btn:hover {
+  color: #D4A373 !important;
+  box-shadow: inset 3px 3px 6px #cdc7c0, inset -3px -3px 6px #ffffff !important;
+}
+
+.el-drawer__body {
+  padding: 20px 24px !important;
+}
+
+.el-overlay {
+  background-color: rgba(205, 199, 192, 0.4) !important;
+}
+</style>
+
 <style scoped>
 .user-layout {
   display: flex;
@@ -509,6 +633,8 @@ onUnmounted(() => {
 
 :deep(.el-badge__content.is-fixed) {
   transform: translate(50%, -50%);
+  top: 2px;
+  right: 2px;
 }
 
 .navbar {
@@ -626,6 +752,7 @@ onUnmounted(() => {
   align-items: center;
   justify-content: center;
   cursor: pointer;
+  position: relative;
   color: #857F79;
   box-shadow: 4px 4px 8px #cdc7c0, -4px -4px 8px #ffffff;
   transition: all 0.3s ease;

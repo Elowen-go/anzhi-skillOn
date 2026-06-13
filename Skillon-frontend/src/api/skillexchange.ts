@@ -83,7 +83,7 @@ export const skillExchangeApi = {
   },
   
   // 根据用户ID获取技能交换列表
-  getSkillExchangesByUserId: async (userId: number) => {
+  getSkillExchangesByUserId: async (userId: number | string) => {
     return request.get(`/skill-exchange/user/${userId}`)
   },
   

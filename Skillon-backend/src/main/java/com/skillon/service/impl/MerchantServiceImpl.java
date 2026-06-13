@@ -22,7 +22,7 @@ public class MerchantServiceImpl extends ServiceImpl<MerchantMapper, Merchant> i
      * @return 商户信息
      */
     @Override
-    @Cacheable(value = "merchants", key = "'userId:' + #userId")
+    @Cacheable(value = "merchants", key = "'userId:' + #userId", unless = "#result == null")
     public Merchant getByUserId(Long userId) {
         return getOne(new LambdaQueryWrapper<Merchant>()
                 .eq(Merchant::getUserId, userId));
@@ -86,7 +86,7 @@ public class MerchantServiceImpl extends ServiceImpl<MerchantMapper, Merchant> i
      * @return 商户信息
      */
     @Override
-    @Cacheable(value = "merchants", key = "'id:' + #id")
+    @Cacheable(value = "merchants", key = "'id:' + #id", unless = "#result == null")
     public Merchant getById(Serializable id) {
         return super.getById(id);
     }

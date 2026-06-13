@@ -266,11 +266,11 @@ onMounted(() => {
 
 <style scoped>
 .messages-page {
-  max-width: 800px;
+  max-width: 1200px;
   margin: 0 auto;
   padding: 24px;
-  background: #fff;
-  border-radius: 8px;
+  background: #EBE5DF;
+  min-height: 100vh;
 }
 
 .page-header {
@@ -281,16 +281,39 @@ onMounted(() => {
   margin: 0;
   font-size: 24px;
   font-weight: 600;
-  color: #303133;
+  color: #4A4238;
 }
 
 .filter-bar {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 16px 0;
-  border-bottom: 1px solid #eee;
-  margin-bottom: 16px;
+  padding: 16px;
+  background: #EBE5DF;
+  border-radius: 16px;
+  box-shadow: 8px 8px 16px #d1ccc5, -6px -6px 12px #ffffff;
+  margin-bottom: 20px;
+}
+
+/* 新拟态单选按钮组 */
+.filter-bar :deep(.el-radio-button__inner) {
+  background: #EBE5DF !important;
+  border: none !important;
+  box-shadow: 3px 3px 6px #d1ccc5, -2px -2px 4px #ffffff !important;
+  color: #857F79 !important;
+  border-radius: 10px !important;
+  margin-right: 8px;
+}
+
+.filter-bar :deep(.el-radio-button.is-active .el-radio-button__inner) {
+  background: #D4A373 !important;
+  color: #fff !important;
+  box-shadow: inset 2px 2px 4px #b8895e, inset -2px -2px 4px #e6b585 !important;
+}
+
+/* 按钮样式 */
+.filter-bar :deep(.el-button--primary.is-link) {
+  color: #D4A373 !important;
 }
 
 .message-list {
@@ -302,20 +325,22 @@ onMounted(() => {
 }
 
 .message-card {
-  background: #fff;
-  border: 1px solid #e8e8e8;
-  border-radius: 8px;
+  background: #EBE5DF;
+  border-radius: 16px;
   margin-bottom: 16px;
   transition: all 0.3s;
+  box-shadow: 8px 8px 16px #d1ccc5, -6px -6px 12px #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.3);
 }
 
 .message-card:hover {
-  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08);
+  box-shadow: 10px 10px 20px #d1ccc5, -8px -8px 16px #ffffff;
+  transform: translateY(-2px);
 }
 
 .message-card.unread {
-  border-left: 4px solid #409EFF;
-  background: #f4f9ff;
+  border-left: 4px solid #D4A373;
+  background: linear-gradient(145deg, #EBE5DF 0%, #f5e6d8 100%);
 }
 
 .message-card-header {
@@ -323,7 +348,7 @@ onMounted(() => {
   justify-content: space-between;
   align-items: center;
   padding: 12px 16px;
-  border-bottom: 1px solid #f0f0f0;
+  border-bottom: 1px solid rgba(205, 199, 192, 0.3);
 }
 
 .message-info {
@@ -333,13 +358,21 @@ onMounted(() => {
 }
 
 .message-time {
-  color: #909399;
+  color: #a69b8d;
   font-size: 12px;
 }
 
 .message-actions {
   display: flex;
   gap: 8px;
+}
+
+.message-actions :deep(.el-button) {
+  color: #D4A373 !important;
+}
+
+.message-actions :deep(.el-button--danger) {
+  color: #EF7676 !important;
 }
 
 .message-card-body {
@@ -356,19 +389,55 @@ onMounted(() => {
 
 .sender-name {
   font-weight: 500;
-  color: #303133;
+  color: #4A4238;
 }
 
 .message-content {
-  color: #606266;
+  color: #5a5248;
   font-size: 14px;
   line-height: 1.6;
+}
+
+/* 标签样式 */
+.message-card :deep(.el-tag) {
+  border: none !important;
+  border-radius: 8px !important;
 }
 
 .pagination-container {
   margin-top: 24px;
   display: flex;
   justify-content: center;
+}
+
+/* 分页新拟态 */
+.pagination-container :deep(.el-pagination) {
+  background: #EBE5DF;
+  padding: 12px 24px;
+  border-radius: 12px;
+  box-shadow: 6px 6px 12px #d1ccc5, -4px -4px 8px #ffffff;
+}
+
+.pagination-container :deep(.el-pagination .btn-prev),
+.pagination-container :deep(.el-pagination .btn-next) {
+  background: #EBE5DF !important;
+  box-shadow: 3px 3px 6px #d1ccc5, -2px -2px 4px #ffffff !important;
+  border: none !important;
+  border-radius: 8px !important;
+}
+
+.pagination-container :deep(.el-pagination .el-pager li) {
+  background: #EBE5DF !important;
+  box-shadow: 3px 3px 6px #d1ccc5, -2px -2px 4px #ffffff !important;
+  border: none !important;
+  border-radius: 8px !important;
+  margin: 0 4px;
+}
+
+.pagination-container :deep(.el-pagination .el-pager li.is-active) {
+  background: #D4A373 !important;
+  box-shadow: inset 2px 2px 4px #b8895e, inset -2px -2px 4px #e6b585 !important;
+  color: #fff !important;
 }
 
 .message-detail {
@@ -383,7 +452,7 @@ onMounted(() => {
 }
 
 .detail-time {
-  color: #909399;
+  color: #a69b8d;
   font-size: 14px;
 }
 
@@ -393,14 +462,55 @@ onMounted(() => {
   gap: 12px;
   margin-bottom: 16px;
   font-weight: 500;
+  color: #4A4238;
 }
 
 .detail-content {
-  color: #303133;
+  color: #4A4238;
   font-size: 14px;
   line-height: 1.8;
   padding: 16px;
-  background: #f5f7fa;
-  border-radius: 8px;
+  background: #EBE5DF;
+  border-radius: 12px;
+  box-shadow: inset 3px 3px 6px #d1ccc5, inset -2px -2px 4px #ffffff;
+}
+
+/* 对话框新拟态 */
+:deep(.el-dialog) {
+  background: #EBE5DF !important;
+  border-radius: 20px !important;
+  box-shadow: 12px 12px 24px #d1ccc5, -8px -8px 16px #ffffff !important;
+}
+
+:deep(.el-dialog__header) {
+  border-bottom: 1px solid rgba(205, 199, 192, 0.3) !important;
+  margin-right: 0 !important;
+}
+
+:deep(.el-dialog__title) {
+  color: #4A4238 !important;
+  font-weight: 600 !important;
+}
+
+:deep(.el-dialog__body) {
+  background: #EBE5DF !important;
+}
+
+:deep(.el-dialog__footer) {
+  border-top: 1px solid rgba(205, 199, 192, 0.3) !important;
+  background: #EBE5DF !important;
+}
+
+:deep(.el-dialog__footer .el-button) {
+  background: #EBE5DF !important;
+  border: none !important;
+  border-radius: 12px !important;
+  color: #4A4238 !important;
+  box-shadow: 6px 6px 12px #d1ccc5, -4px -4px 8px #ffffff !important;
+}
+
+:deep(.el-dialog__footer .el-button:hover) {
+  color: #D4A373 !important;
+  box-shadow: 8px 8px 16px #d1ccc5, -6px -6px 12px #ffffff !important;
 }
 </style>

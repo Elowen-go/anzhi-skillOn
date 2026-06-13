@@ -1,9 +1,8 @@
 <template>
   <div class="transactions-container">
-    <el-card class="filter-card">
-      <div class="filter-header">
-        <h2>交易记录</h2>
-      </div>
+    <div class="page-title">交易记录</div>
+
+    <div class="neumorphic-card filter-card">
       <div class="filter-content">
         <el-select
           v-model="transactionType"
@@ -32,29 +31,29 @@
           start-placeholder="开始日期"
           end-placeholder="结束日期"
           class="date-select"
+          popper-class="neumorphic-popper"
         />
-        <el-button type="primary" @click="searchTransactions">
-          <el-icon><Search /></el-icon>
+        <button class="neumorphic-btn" @click="searchTransactions">
+          <i class="el-icon"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024"><path fill="currentColor" d="M795.904 750.72 928 882.816 882.816 928 750.72 795.904a396.8 396.8 0 1 1 45.248-45.248zM576 128a320 320 0 1 0 0 640 320 320 0 0 0 0-640"/></svg></i>
           搜索
-        </el-button>
+        </button>
       </div>
-    </el-card>
+    </div>
 
-    <el-card class="transactions-card">
-      <template #header>
-        <div class="card-header">
-          <h3>交易列表</h3>
-          <el-button type="info" @click="exportTransactions">
-            <el-icon><Download /></el-icon>
-            导出记录
-          </el-button>
-        </div>
-      </template>
+    <div class="neumorphic-card transactions-card">
+      <div class="card-header">
+        <h3>交易列表</h3>
+        <button class="neumorphic-btn small" @click="exportTransactions">
+          <i class="el-icon"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024"><path fill="currentColor" d="M544 862.528c0 17.664-14.272 32-32 32s-32-14.336-32-32V288h64zM256 320V160a32 32 0 0 1 32-32h448a32 32 0 0 1 32 32v160h64V160a96 96 0 0 0-96-96H288a96 96 0 0 0-96 96v160zm0 0v64H128V288a32 32 0 0 1 64 0m640-32v96h-64v-96a32 32 0 0 1 64 0M544 288V160h-64v128z"/></svg></i>
+          导出记录
+        </button>
+      </div>
 
       <el-table
         :data="filteredTransactions"
         style="width: 100%"
         stripe
+        class="neumorphic-table"
       >
         <el-table-column prop="id" label="交易编号" width="180" />
         <el-table-column label="交易类型" width="120">
@@ -83,21 +82,20 @@
         <el-table-column prop="createdAt" label="交易时间" width="180" />
         <el-table-column label="操作" width="150">
           <template #default="scope">
-            <el-button
-              type="primary"
-              size="small"
+            <button
+              class="neumorphic-btn small"
               @click="viewTransactionDetail(scope.row.id)"
             >
               查看详情
-            </el-button>
-            <el-button
+            </button>
+            <button
               v-if="scope.row.status === 'pending'"
-              type="danger"
-              size="small"
+              class="neumorphic-btn small danger"
+              style="margin-left: 8px;"
               @click="cancelTransaction(scope.row.id)"
             >
               取消
-            </el-button>
+            </button>
           </template>
         </el-table-column>
       </el-table>
@@ -113,16 +111,13 @@
           @current-change="handleCurrentChange"
         />
       </div>
-    </el-card>
+    </div>
   </div>
 </template>
 
 <script lang="ts" setup>
 import { ref, computed } from 'vue'
-import { Search, Download } from '@element-plus/icons-vue'
 import { ElMessage } from 'element-plus'
-
-// const router = useRouter()
 
 // 筛选条件
 const transactionType = ref('all')
@@ -182,17 +177,14 @@ const transactions = ref([
 const filteredTransactions = computed(() => {
   let result = [...transactions.value]
   
-  // 类型筛选
   if (transactionType.value !== 'all') {
     result = result.filter(transaction => transaction.type === transactionType.value)
   }
   
-  // 状态筛选
   if (transactionStatus.value !== 'all') {
     result = result.filter(transaction => transaction.status === transactionStatus.value)
   }
   
-  // 日期筛选
   if (dateRange.value) {
     const startDate = dateRange.value[0]
     const endDate = dateRange.value[1]
@@ -202,13 +194,11 @@ const filteredTransactions = computed(() => {
     })
   }
   
-  // 分页
   const start = (currentPage.value - 1) * pageSize.value
   const end = start + pageSize.value
   return result.slice(start, end)
 })
 
-// 获取状态类型
 const getStatusType = (status: string) => {
   switch (status) {
     case 'pending': return 'warning'
@@ -219,7 +209,6 @@ const getStatusType = (status: string) => {
   }
 }
 
-// 获取状态文本
 const getStatusText = (status: string) => {
   switch (status) {
     case 'pending': return '待支付'
@@ -230,34 +219,22 @@ const getStatusText = (status: string) => {
   }
 }
 
-// 搜索交易
 const searchTransactions = () => {
-  // 这里可以实现搜索交易的逻辑
-
   ElMessage.success('搜索功能开发中')
 }
 
-// 导出交易记录
 const exportTransactions = () => {
-  // 这里可以实现导出交易记录的逻辑
-
   ElMessage.success('导出功能开发中')
 }
 
-// 查看交易详情
 const viewTransactionDetail = (id: string) => {
-  // 这里可以实现查看交易详情的逻辑
-
   ElMessage.success('查看交易详情功能开发中')
 }
 
-// 取消交易
 const cancelTransaction = (id: string) => {
-  // 这里可以实现取消交易的逻辑
   ElMessage.success('交易已取消')
 }
 
-// 分页处理
 const handleSizeChange = (size: number) => {
   pageSize.value = size
 }
@@ -270,26 +247,33 @@ const handleCurrentChange = (current: number) => {
 <style scoped>
 .transactions-container {
   padding: 20px;
+  background: #EBE5DF;
+  min-height: 100vh;
 }
 
-.filter-card {
+.page-title {
+  font-size: 28px;
+  font-weight: 700;
+  color: #4A4238;
+  margin-bottom: 24px;
+  letter-spacing: 1px;
+}
+
+/* ===== 新拟态卡片 ===== */
+.neumorphic-card {
+  background: #EBE5DF;
+  border-radius: 20px;
+  box-shadow: 12px 12px 24px #d1ccc5, -8px -8px 16px #ffffff;
+  padding: 24px;
   margin-bottom: 20px;
 }
 
-.filter-header {
-  margin-bottom: 15px;
-}
-
-.filter-header h2 {
-  margin: 0;
-  font-size: 24px;
-  color: var(--el-color-primary);
-}
-
+/* ===== 筛选卡片 ===== */
 .filter-content {
   display: flex;
   gap: 15px;
   align-items: center;
+  flex-wrap: wrap;
 }
 
 .type-select,
@@ -301,29 +285,187 @@ const handleCurrentChange = (current: number) => {
   width: 300px;
 }
 
-.transactions-card {
-  margin-bottom: 30px;
+/* ===== 新拟态按钮 ===== */
+.neumorphic-btn {
+  background: #EBE5DF;
+  border: none;
+  border-radius: 12px;
+  padding: 10px 24px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #4A4238;
+  cursor: pointer;
+  box-shadow: 6px 6px 12px #d1ccc5, -4px -4px 8px #ffffff;
+  transition: all 0.2s ease;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
 }
 
+.neumorphic-btn:hover {
+  color: #D4A373;
+  box-shadow: 8px 8px 16px #d1ccc5, -6px -6px 12px #ffffff;
+}
+
+.neumorphic-btn:active {
+  box-shadow: inset 4px 4px 8px #d1ccc5, inset -2px -2px 4px #ffffff;
+  color: #D4A373;
+}
+
+.neumorphic-btn.small {
+  padding: 6px 14px;
+  font-size: 13px;
+  border-radius: 10px;
+}
+
+.neumorphic-btn .el-icon {
+  font-size: 16px;
+  display: inline-flex;
+  align-items: center;
+}
+
+.neumorphic-btn .el-icon svg {
+  width: 16px;
+  height: 16px;
+}
+
+/* ===== 卡片头部 ===== */
 .card-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  margin-bottom: 24px;
+  padding-bottom: 16px;
+  border-bottom: 2px dashed #d4cec7;
 }
 
 .card-header h3 {
   margin: 0;
   font-size: 18px;
   font-weight: 600;
-  color: var(--el-text-color-primary);
+  color: #4A4238;
 }
 
+/* ===== 表格 ===== */
+.neumorphic-table {
+  background: transparent;
+  border-radius: 16px;
+  overflow: hidden;
+}
+
+.neumorphic-table :deep(.el-table__header th) {
+  background: #e3ddd6;
+  color: #4A4238;
+  font-weight: 600;
+  border-bottom: 2px solid #d4cec7;
+}
+
+.neumorphic-table :deep(.el-table__body td) {
+  border-bottom: 1px solid #d4cec7;
+  color: #5a5248;
+  background: transparent;
+}
+
+.neumorphic-table :deep(.el-table__row--striped td) {
+  background: #e5dfd9;
+}
+
+.neumorphic-table :deep(.el-table__body tr:hover td) {
+  background: #e0d9d2;
+}
+
+.neumorphic-table :deep(.el-tag) {
+  border: none;
+  font-weight: 500;
+}
+
+/* ===== 分页 ===== */
 .pagination-container {
   display: flex;
   justify-content: center;
   margin-top: 30px;
+  padding-top: 20px;
+  border-top: 2px dashed #d4cec7;
 }
 
+.pagination-container :deep(.el-pagination) {
+  --el-pagination-button-color: #5a5248;
+  --el-pagination-hover-color: #D4A373;
+  --el-pagination-button-bg-color: transparent;
+  --el-pagination-button-hover-bg-color: transparent;
+}
+
+.pagination-container :deep(.el-pagination button) {
+  background: #EBE5DF;
+  border-radius: 8px;
+  box-shadow: 3px 3px 6px #d1ccc5, -2px -2px 4px #ffffff;
+  border: none;
+  min-width: 32px;
+  height: 32px;
+}
+
+.pagination-container :deep(.el-pagination button:hover) {
+  color: #D4A373;
+}
+
+.pagination-container :deep(.el-pager li) {
+  background: #EBE5DF;
+  border-radius: 8px;
+  box-shadow: 3px 3px 6px #d1ccc5, -2px -2px 4px #ffffff;
+  border: none;
+  min-width: 32px;
+  height: 32px;
+  margin: 0 2px;
+  font-weight: 500;
+  color: #5a5248;
+}
+
+.pagination-container :deep(.el-pager li.is-active) {
+  background: #D4A373;
+  color: #fff;
+  box-shadow: inset 2px 2px 4px #b8895e, inset -1px -1px 2px #f0d4b0;
+}
+
+.pagination-container :deep(.el-pager li:hover) {
+  color: #D4A373;
+}
+
+/* ===== 选择器 ===== */
+.filter-content :deep(.el-select),
+.filter-content :deep(.el-date-editor) {
+  --el-input-bg-color: #EBE5DF;
+  --el-input-border-color: transparent;
+  --el-input-hover-border-color: #D4A373;
+  --el-input-focus-border-color: #D4A373;
+  --el-input-text-color: #4A4238;
+  --el-input-placeholder-color: #a69b8d;
+  --el-select-input-focus-border-color: #D4A373;
+}
+
+.filter-content :deep(.el-input__wrapper) {
+  background: #EBE5DF;
+  box-shadow: inset 3px 3px 6px #d1ccc5, inset -2px -2px 4px #ffffff;
+  border-radius: 12px;
+  border: none;
+}
+
+.filter-content :deep(.el-input__wrapper.is-focus) {
+  box-shadow: inset 3px 3px 6px #d1ccc5, inset -2px -2px 4px #ffffff;
+}
+
+.filter-content :deep(.el-select .el-input__inner),
+.filter-content :deep(.el-date-editor .el-input__inner) {
+  color: #4A4238;
+  font-weight: 500;
+}
+
+.filter-content :deep(.el-input__prefix-inner),
+.filter-content :deep(.el-input__suffix-inner) {
+  color: #a69b8d;
+}
+
+/* ===== 响应式 ===== */
 @media (max-width: 768px) {
   .filter-content {
     flex-direction: column;

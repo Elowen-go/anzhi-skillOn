@@ -7,17 +7,17 @@ export const collectionApi = {
   },
   
   // 删除收藏
-  removeCollection: async (userId: number, serviceId: string | number) => {
+  removeCollection: async (userId: number | string, serviceId: string | number) => {
     return request.delete('/collections', { params: { userId, serviceId } })
   },
   
   // 检查是否收藏
-  checkCollection: async (userId: number, serviceId: string | number) => {
+  checkCollection: async (userId: number | string, serviceId: string | number) => {
     return request.get('/collections/check', { params: { userId, serviceId } })
   },
   
   // 获取用户收藏列表
-  getUserCollections: async (userId: number) => {
+  getUserCollections: async (userId: number | string) => {
     return request.get(`/collections/user/${userId}`)
   }
 }

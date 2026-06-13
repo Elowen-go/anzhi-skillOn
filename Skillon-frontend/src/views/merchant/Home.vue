@@ -292,7 +292,7 @@ const loadStatistics = async () => {
       if (merchant && merchant.id) {
         merchantId = merchant.id
       } else {
-        ElMessage.error('您还不是商家，请先申请成为商家')
+        ElMessage.error('商家信息不存在')
         return
       }
     } catch (err) {

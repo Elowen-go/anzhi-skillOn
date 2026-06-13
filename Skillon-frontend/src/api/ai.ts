@@ -27,12 +27,12 @@ export interface AIChatSessionVO {
 
 export interface AIChatSessionParams {
   sessionId?: number
-  userId?: number
+  userId?: string | number
 }
 
 export interface AIChatSendParams {
   sessionId: number
-  userId?: number
+  userId?: string | number
   message: string
 }
 

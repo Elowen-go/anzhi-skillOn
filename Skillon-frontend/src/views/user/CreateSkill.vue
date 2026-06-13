@@ -408,6 +408,8 @@ const navigateBack = () => {
 <style scoped>
 .create-skill-container {
   padding: 20px;
+  background: #EBE5DF;
+  min-height: 100vh;
 }
 
 .description-header {
@@ -434,16 +436,157 @@ const navigateBack = () => {
 .create-skill-card {
   max-width: 800px;
   margin: 0 auto;
+  background: #EBE5DF;
+  border-radius: 20px;
+  box-shadow: 12px 12px 24px #d1ccc5, -8px -8px 16px #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.3);
 }
 
 .card-header h2 {
   margin: 0;
   font-size: 20px;
-  color: var(--el-color-primary);
+  color: #4A4238;
 }
 
 .create-skill-form {
   margin-top: 20px;
+}
+
+/* 新拟态输入框样式 */
+.create-skill-form :deep(.el-input__wrapper) {
+  background: #EBE5DF !important;
+  box-shadow: inset 3px 3px 6px #d1ccc5, inset -2px -2px 4px #ffffff !important;
+  border: none !important;
+  border-radius: 12px !important;
+}
+
+.create-skill-form :deep(.el-input__inner) {
+  background: transparent !important;
+  color: #4A4238 !important;
+}
+
+.create-skill-form :deep(.el-input__inner::placeholder) {
+  color: #a69b8d !important;
+}
+
+/* 新拟态文本域样式 */
+.create-skill-form :deep(.el-textarea__inner) {
+  background: #EBE5DF !important;
+  box-shadow: inset 3px 3px 6px #d1ccc5, inset -2px -2px 4px #ffffff !important;
+  border: none !important;
+  border-radius: 12px !important;
+  color: #4A4238 !important;
+}
+
+.create-skill-form :deep(.el-textarea__inner::placeholder) {
+  color: #a69b8d !important;
+}
+
+/* 新拟态下拉选择框样式 */
+.create-skill-form :deep(.el-select__wrapper) {
+  background: #EBE5DF !important;
+  box-shadow: inset 3px 3px 6px #d1ccc5, inset -2px -2px 4px #ffffff !important;
+  border: none !important;
+  border-radius: 12px !important;
+}
+
+.create-skill-form :deep(.el-select__selection) {
+  color: #4A4238 !important;
+}
+
+.create-skill-form :deep(.el-select__placeholder) {
+  color: #a69b8d !important;
+}
+
+/* 新拟态按钮样式 */
+.create-skill-form :deep(.el-button--primary) {
+  background: linear-gradient(145deg, #D4A373, #c49363) !important;
+  border: none !important;
+  border-radius: 12px !important;
+  color: #fff !important;
+  box-shadow: 6px 6px 12px #c49363, -4px -4px 8px #e6b585 !important;
+}
+
+.create-skill-form :deep(.el-button--primary:hover) {
+  box-shadow: 8px 8px 16px #c49363, -6px -6px 12px #e6b585 !important;
+}
+
+.create-skill-form :deep(.el-button:not(.el-button--primary)) {
+  background: #EBE5DF !important;
+  border: none !important;
+  border-radius: 12px !important;
+  color: #4A4238 !important;
+  box-shadow: 6px 6px 12px #d1ccc5, -4px -4px 8px #ffffff !important;
+}
+
+.create-skill-form :deep(.el-button:not(.el-button--primary):hover) {
+  color: #D4A373 !important;
+  box-shadow: 8px 8px 16px #d1ccc5, -6px -6px 12px #ffffff !important;
+}
+
+/* 标签样式 */
+.create-skill-form :deep(.el-tag) {
+  background: rgba(212, 163, 115, 0.15) !important;
+  border: none !important;
+  color: #D4A373 !important;
+  border-radius: 8px !important;
+}
+
+/* 描述头部新拟态风格 */
+.description-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 10px;
+  padding: 12px 16px;
+  background: #EBE5DF;
+  border-radius: 12px;
+  box-shadow: inset 2px 2px 4px #d1ccc5, inset -2px -2px 4px #ffffff;
+}
+
+.description-label {
+  font-weight: 600;
+  color: #D4A373;
+  font-size: 14px;
+}
+
+.description-actions {
+  display: flex;
+  align-items: center;
+}
+
+/* 上传区域新拟态风格 */
+.cover-image-uploader :deep(.el-upload) {
+  background: #EBE5DF !important;
+  border: 2px dashed #d1ccc5 !important;
+  border-radius: 12px !important;
+  cursor: pointer;
+  position: relative;
+  overflow: hidden;
+  transition: all 0.3s ease;
+  box-shadow: inset 2px 2px 4px #d1ccc5, inset -2px -2px 4px #ffffff;
+}
+
+.cover-image-uploader :deep(.el-upload:hover) {
+  border-color: #D4A373 !important;
+  box-shadow: inset 3px 3px 6px #d1ccc5, inset -3px -3px 6px #ffffff;
+}
+
+.cover-image-uploader-icon {
+  font-size: 28px;
+  color: #D4A373;
+  width: 178px;
+  height: 178px;
+  text-align: center;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.cover-image-tip {
+  font-size: 12px;
+  color: #a69b8d;
+  margin-top: 8px;
 }
 
 .tags-container {

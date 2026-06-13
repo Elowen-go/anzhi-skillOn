@@ -48,7 +48,10 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
     @Override
     public User register(User user) {
         user.setPassword(passwordEncoder.encode(user.getPassword()));
-        user.setRole(0); // 普通用户
+        // 使用前端传入的角色，如果为null则默认为普通用户
+        if (user.getRole() == null) {
+            user.setRole(0);
+        }
         user.setStatus(1); // 正常状态
         user.setCreditScore(0);
         user.setExchangeCount(0);
@@ -61,7 +64,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
      * 根据用户名获取用户（缓存）
      */
     @Override
-    @Cacheable(value = "users", key = "'username:' + #username")
+    @Cacheable(value = "users", key = "'username:' + #username", unless = "#result == null")
     public User getByUsername(String username) {
         User user = getOne(new LambdaQueryWrapper<User>().eq(User::getUsername, username));
         if (user != null) {
@@ -75,7 +78,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
      * 根据邮箱获取用户（缓存）
      */
     @Override
-    @Cacheable(value = "users", key = "'email:' + #email")
+    @Cacheable(value = "users", key = "'email:' + #email", unless = "#result == null")
     public User getByEmail(String email) {
         User user = getOne(new LambdaQueryWrapper<User>().eq(User::getEmail, email));
         if (user != null) {
@@ -89,7 +92,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
      * 根据手机号获取用户（缓存）
      */
     @Override
-    @Cacheable(value = "users", key = "'phone:' + #phone")
+    @Cacheable(value = "users", key = "'phone:' + #phone", unless = "#result == null")
     public User getByPhone(String phone) {
         User user = getOne(new LambdaQueryWrapper<User>().eq(User::getPhone, phone));
         if (user != null) {
@@ -102,7 +105,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
      * 根据ID获取用户（缓存）
      */
     @Override
-    @Cacheable(value = "users", key = "'id:' + #id")
+    @Cacheable(value = "users", key = "'id:' + #id", unless = "#result == null")
     public User getById(Serializable id) {
         User user = super.getById(id);
         if (user != null) {

@@ -16,7 +16,7 @@ export const refundApi = {
     })
   },
 
-  getByUserId: (userId: number) => {
+  getByUserId: (userId: number | string) => {
     return request({
       url: `/api/refunds/user/${userId}`,
       method: 'get'

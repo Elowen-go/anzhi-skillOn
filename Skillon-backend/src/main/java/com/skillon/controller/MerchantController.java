@@ -5,7 +5,9 @@ import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.skillon.entity.Merchant;
 import com.skillon.entity.Response;
+import com.skillon.entity.User;
 import com.skillon.service.MerchantService;
+import com.skillon.service.UserService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 
@@ -22,6 +24,9 @@ public class MerchantController {
 
     @Autowired
     private MerchantService merchantService;
+
+    @Autowired
+    private UserService userService;
 
     /**
      * 商户申请
@@ -121,6 +126,16 @@ public class MerchantController {
         merchant.setStatus(1); // 1-已通过
         merchant.setUpdateTime(LocalDateTime.now());
         boolean result = merchantService.updateById(merchant);
+        
+        // 审核通过时同步更新用户的 role 为商家
+        if (result && merchant.getUserId() != null) {
+            User user = userService.getById(merchant.getUserId());
+            if (user != null) {
+                user.setRole(2); // 2-商家
+                userService.updateById(user);
+            }
+        }
+        
         return Response.success(result);
     }
     

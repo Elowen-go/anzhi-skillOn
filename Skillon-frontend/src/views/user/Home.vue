@@ -411,6 +411,16 @@ onMounted(async () => {
     // 处理技能交换数据映射
     let skillsData: any[] = skillsResponse.data || []
     
+    // 筛选状态为有效的技能交换（status 为 1 或 'ACTIVE' 表示有效）
+    skillsData = skillsData.filter((skill: any) => {
+      const status = skill.status
+      // 支持多种状态表示方式：1/'ACTIVE'/true 表示有效，0/'INACTIVE'/false/null/undefined 表示无效
+      if (status === undefined || status === null) {
+        return true // 如果没有状态字段，默认显示
+      }
+      return status === 1 || status === '1' || status === 'ACTIVE' || status === true
+    })
+    
     skillExchanges.value = skillsData.map((skill: any, index: number) => {
       return {
         id: String(skill.id || 0),

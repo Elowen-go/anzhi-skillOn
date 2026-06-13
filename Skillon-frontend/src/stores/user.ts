@@ -3,7 +3,7 @@ import { authApi } from '../api/auth'
 import { ElMessage } from 'element-plus'
 
 interface User {
-  id: number
+  id: number | string
   username: string
   nickname?: string
   email: string
@@ -53,15 +53,15 @@ export const useUserStore = defineStore('user', {
           throw new Error('登录响应中没有用户数据或token')
         }
         
-        // 正确处理用户ID的类型转换
+        // 后端已用 @JsonSerialize(using = ToStringSerializer.class) 将 ID 序列化为字符串
+        // 直接使用字符串 ID，避免 parseInt 导致大数精度丢失
         const userId = userData.id
-        const parsedUserId = typeof userId === 'string' ? parseInt(userId) : userId
         
         // 确保role不为null，默认为0（普通用户）
         const userRole = userData.role !== undefined ? userData.role : 0
         
         this.user = {
-          id: parsedUserId,
+          id: userId,
           username: userData.username,
           nickname: userData.nickname,
           email: userData.email,
@@ -74,7 +74,7 @@ export const useUserStore = defineStore('user', {
         
         // 同时存储到localStorage，以便页面刷新后仍然保持登录状态
         localStorage.setItem('token', token)
-        localStorage.setItem('userId', parsedUserId?.toString() || '')
+        localStorage.setItem('userId', String(userId))
         localStorage.setItem('username', userData.username || '')
         localStorage.setItem('nickname', userData.nickname || '')
         localStorage.setItem('email', userData.email || '')
@@ -118,23 +118,20 @@ export const useUserStore = defineStore('user', {
         const nickname = localStorage.getItem('nickname')
         
         if (token && userId) {
-          const parsedUserId = parseInt(userId)
-          const parsedRole = parseInt(role || '1')
-          
-          if (!isNaN(parsedUserId) && !isNaN(parsedRole)) {
-            this.token = token
-            this.user = {
-              id: parsedUserId,
-              username: username || '',
-              nickname: nickname || undefined,
-              email: email || '',
-              phone: phone || '',
-              role: parsedRole,
-              avatar: avatar || undefined
-            }
-            this.isLoggedIn = true
-            console.log('✅ 用户状态已恢复')
+          // 不从 localStorage 恢复时使用 parseInt 转换
+          // 直接保留字符串格式，避免大数精度丢失
+          this.token = token
+          this.user = {
+            id: userId,
+            username: username || '',
+            nickname: nickname || undefined,
+            email: email || '',
+            phone: phone || '',
+            role: parseInt(role || '1'),
+            avatar: avatar || undefined
           }
+          this.isLoggedIn = true
+          console.log('✅ 用户状态已恢复')
         }
       } catch (error) {
         console.error('❌ 恢复用户状态失败:', error)

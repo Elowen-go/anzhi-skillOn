@@ -397,7 +397,12 @@ const isChatPage = computed(() => {
 
 // 判断是否在个人中心页面
 const isProfilePage = computed(() => {
-  return route.path.includes('/profile') || route.path.includes('/my-coupons') || route.path.includes('/payment')
+  return route.path.includes('/profile') || 
+         route.path.includes('/my-coupons') || 
+         route.path.includes('/payment') ||
+         route.path.includes('/order-detail') ||
+         route.path.includes('/order-create') ||
+         route.path.includes('/transactions')
 })
 
 // 处理个人中心

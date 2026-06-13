@@ -82,7 +82,7 @@ export const messageApi = {
   },
 
   // 删除消息
-  deleteMessage: async (messageId: number, userId: number) => {
+  deleteMessage: async (messageId: number, userId: number | string) => {
     return request.delete(`/api/messages/${messageId}?userId=${userId}`)
   }
 }

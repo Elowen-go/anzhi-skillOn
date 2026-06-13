@@ -1,8 +1,22 @@
 import request from './request'
 
 export const merchantApi = {
+  // 商家入驻申请
+  applyForMerchant: async (data: {
+    userId: number | string
+    merchantName: string
+    contactName: string
+    contactPhone: string
+    contactEmail: string
+    businessLicense: string
+    description: string
+    address: string
+  }) => {
+    return request.post('/merchants/apply', data)
+  },
+
   // 根据用户ID获取商家信息
-  getMerchantByUserId: async (userId: number) => {
+  getMerchantByUserId: async (userId: number | string) => {
     return request.get(`/merchants/user/${userId}`)
   },
 

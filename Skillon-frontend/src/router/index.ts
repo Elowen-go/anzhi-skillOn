@@ -285,6 +285,12 @@ const router = createRouter({
       ]
     },
     {
+      path: '/merchant-entry',
+      name: 'MerchantEntry',
+      component: () => import('../views/MerchantEntry.vue'),
+      meta: { title: '商家入驻', requiresAuth: true }
+    },
+    {
       path: '/merchant',
       name: 'Merchant',
       component: () => import('../views/merchant/Layout.vue'),

@@ -1,11 +1,17 @@
 <template>
-  <div class="ai-chat-container">
+  <div>
     <div
-      class="ai-chat-button"
-      @click="toggleChat"
+      class="ai-chat-container"
+      :style="containerStyle"
+      @mousedown="startDrag"
     >
-      <el-icon :size="30"><ChatDotRound /></el-icon>
-      <span>AI客服</span>
+      <div
+        class="ai-chat-button"
+        @click="handleClick"
+      >
+        <img src="../assets/织音.png" class="ai-chat-icon" />
+        <span class="ai-chat-label">安之</span>
+      </div>
     </div>
 
     <el-drawer
@@ -80,9 +86,9 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted, nextTick } from 'vue'
+import { ref, onMounted, onUnmounted, nextTick, computed } from 'vue'
 import { ElMessage } from 'element-plus'
-import { ChatDotRound, Service, User } from '@element-plus/icons-vue'
+import { Service, User } from '@element-plus/icons-vue'
 import { useUserStore } from '../stores/user'
 import { aiApi, type AIChatMessageVO } from '../api/ai'
 
@@ -91,10 +97,71 @@ const userStore = useUserStore()
 const isChatOpen = ref(false)
 const isLoading = ref(false)
 const sessionId = ref<number | null>(null)
-const userId = ref<number | null>(null)
+const userId = ref<string | number | null>(null)
 const messageInput = ref('')
 const messages = ref<AIChatMessageVO[]>([])
 const chatMessagesRef = ref<HTMLElement | null>(null)
+
+// 拖拽相关
+const position = ref({ x: window.innerWidth - 150, y: window.innerHeight - 200 })
+const isDragging = ref(false)
+const dragOffset = ref({ x: 0, y: 0 })
+const hasDragged = ref(false)
+const dragThreshold = 5 // 拖拽阈值，超过这个距离才算拖拽
+
+const containerStyle = computed(() => ({
+  left: `${position.value.x}px`,
+  top: `${position.value.y}px`,
+  transform: 'translate(0, 0)'
+}))
+
+
+
+const startDrag = (e: MouseEvent) => {
+  e.preventDefault()
+  isDragging.value = true
+  hasDragged.value = false
+  dragOffset.value = {
+    x: e.clientX - position.value.x,
+    y: e.clientY - position.value.y
+  }
+  document.addEventListener('mousemove', onDrag, { passive: true })
+  document.addEventListener('mouseup', stopDrag, { once: true })
+}
+
+const onDrag = (e: MouseEvent) => {
+  if (!isDragging.value) return
+  
+  const newX = e.clientX - dragOffset.value.x
+  const newY = e.clientY - dragOffset.value.y
+  
+  // 检查是否超过拖拽阈值
+  const deltaX = Math.abs(newX - position.value.x)
+  const deltaY = Math.abs(newY - position.value.y)
+  if (deltaX > dragThreshold || deltaY > dragThreshold) {
+    hasDragged.value = true
+  }
+  
+  // 限制在窗口内
+  position.value = {
+    x: Math.max(0, Math.min(window.innerWidth - 120, newX)),
+    y: Math.max(0, Math.min(window.innerHeight - 150, newY))
+  }
+}
+
+const stopDrag = () => {
+  if (isDragging.value) {
+    isDragging.value = false
+    document.removeEventListener('mousemove', onDrag)
+    document.removeEventListener('mouseup', stopDrag)
+  }
+}
+
+const handleClick = () => {
+  if (!hasDragged.value) {
+    toggleChat()
+  }
+}
 
 const quickQuestions = [
   '如何发布技能？',
@@ -119,6 +186,11 @@ onMounted(() => {
   }
 })
 
+onUnmounted(() => {
+  document.removeEventListener('mousemove', onDrag)
+  document.removeEventListener('mouseup', stopDrag)
+})
+
 const loadSession = async () => {
   isLoading.value = true
   try {
@@ -131,7 +203,7 @@ const loadSession = async () => {
 
     const response: any = await aiApi.createOrGetSession({
       sessionId: currentSessionId,
-      userId: userId.value
+      userId: userId.value ?? undefined
     })
 
     if (response.code === 200 && response.data) {
@@ -182,14 +254,16 @@ const sendMessage = async (content: string) => {
   try {
     const response: any = await aiApi.sendMessage({
       sessionId: sessionId.value!,
-      userId: userId.value,
+      userId: userId.value ?? undefined,
       message: content
     })
 
     if (response.code === 200 && response.data) {
       sessionId.value = response.data.sessionId
       messages.value = response.data.messages
-      localStorage.setItem(STORAGE_KEY, sessionId.value.toString())
+      if (sessionId.value) {
+        localStorage.setItem(STORAGE_KEY, sessionId.value.toString())
+      }
       scrollToBottom()
     } else {
       ElMessage.error(response.message || '发送失败')
@@ -206,28 +280,36 @@ const sendMessage = async (content: string) => {
 <style scoped>
 .ai-chat-container {
   position: fixed;
-  bottom: 80px;
-  right: 30px;
   z-index: 2000;
+  user-select: none;
 }
 
 .ai-chat-button {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 4px;
-  background: linear-gradient(135deg, #409eff, #66b1ff);
-  color: white;
-  padding: 16px 20px;
-  border-radius: 16px;
+  justify-content: center;
   cursor: pointer;
-  box-shadow: 0 4px 12px rgba(64, 158, 255, 0.4);
   transition: all 0.3s ease;
+  gap: 4px;
 }
 
 .ai-chat-button:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 6px 16px rgba(64, 158, 255, 0.5);
+  transform: scale(1.05);
+}
+
+.ai-chat-label {
+  font-size: 20px;
+  color: #D4A373;
+  font-weight: 400;
+  font-family: 'STXingkai', 'Xingkai SC', 'KaiTi', 'STKaiti', cursive;
+}
+
+.ai-chat-icon {
+  width: 140px;
+  height: auto;
+  object-fit: contain;
+  filter: drop-shadow(0 4px 12px rgba(0, 0, 0, 0.15));
 }
 
 .chat-content {

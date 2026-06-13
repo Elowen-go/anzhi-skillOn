@@ -17,7 +17,7 @@ export const complaintApi = {
   },
   
   // 获取用户提交的投诉列表
-  getUserComplaints: (userId: number) => {
+  getUserComplaints: (userId: number | string) => {
     return request({
       url: `/complaints/user/${userId}`,
       method: 'get'

@@ -1,14 +1,18 @@
 <template>
   <div class="order-detail">
-    <h1 class="page-title">订单详情</h1>
+    <div class="page-header">
+      <h1 class="page-title">订单详情</h1>
+      <button class="neumorphic-btn small" @click="handleBack">
+        <i class="el-icon"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024"><path fill="currentColor" d="M224 480h640a32 32 0 1 1 0 64H224a32 32 0 0 1 0-64z"/><path fill="currentColor" d="m237.248 512 265.408 265.344a32 32 0 0 1-45.312 45.312l-288-288a32 32 0 0 1 0-45.312l288-288a32 32 0 1 1 45.312 45.312z"/></svg></i>
+        返回
+      </button>
+    </div>
 
-    <el-card class="order-card">
-      <template #header>
-        <div class="card-header">
-          <span>订单信息</span>
-          <el-tag :type="getStatusType(order.status)">{{ getStatusText(order.status) }}</el-tag>
-        </div>
-      </template>
+    <div class="neumorphic-card order-card">
+      <div class="card-header">
+        <span class="card-title">订单信息</span>
+        <el-tag :type="getStatusType(order.status)">{{ getStatusText(order.status) }}</el-tag>
+      </div>
       <div class="order-info">
         <div class="order-item">
           <span class="order-label">订单编号</span>
@@ -45,29 +49,27 @@
           </span>
         </div>
       </div>
-    </el-card>
+    </div>
 
-    <el-card class="service-card">
-      <template #header>
-        <div class="card-header">
-          <span>服务信息</span>
-        </div>
-      </template>
+    <div class="neumorphic-card service-card">
+      <div class="card-header">
+        <span class="card-title">服务信息</span>
+      </div>
       <div class="service-info">
-        <el-image :src="getImageUrl(order.serviceImage)" fit="cover" class="service-image" />
+        <div class="service-image-wrapper">
+          <el-image :src="getImageUrl(order.serviceImage)" fit="cover" class="service-image" />
+        </div>
         <div class="service-details">
           <h3 class="service-title">{{ order.serviceName }}</h3>
           <div class="service-price">¥{{ order.price.toFixed(2) }}</div>
         </div>
       </div>
-    </el-card>
+    </div>
 
-    <el-card class="contact-card">
-      <template #header>
-        <div class="card-header">
-          <span>联系信息</span>
-        </div>
-      </template>
+    <div class="neumorphic-card contact-card">
+      <div class="card-header">
+        <span class="card-title">联系信息</span>
+      </div>
       <div class="contact-info">
         <div class="contact-item">
           <span class="contact-label">联系人</span>
@@ -86,14 +88,12 @@
           <span class="contact-value">{{ order.remark || '无' }}</span>
         </div>
       </div>
-    </el-card>
+    </div>
 
-    <el-card class="payment-card">
-      <template #header>
-        <div class="card-header">
-          <span>支付信息</span>
-        </div>
-      </template>
+    <div class="neumorphic-card payment-card">
+      <div class="card-header">
+        <span class="card-title">支付信息</span>
+      </div>
       <div class="payment-info">
         <div class="payment-item">
           <span class="payment-label">服务金额</span>
@@ -101,7 +101,7 @@
         </div>
         <div class="payment-item">
           <span class="payment-label">优惠</span>
-          <span class="payment-value">¥0.00</span>
+          <span class="payment-value discount">-¥0.00</span>
         </div>
         <div class="payment-item total">
           <span class="payment-label">应付金额</span>
@@ -112,27 +112,30 @@
           <span class="payment-value">{{ getPaymentMethodText(order.paymentMethod) }}</span>
         </div>
       </div>
-    </el-card>
+    </div>
 
     <div class="action-buttons">
-      <el-button size="large" @click="handleBack">返回</el-button>
-      <el-button type="primary" size="large" v-if="order.status === 0" @click="handlePay">立即支付</el-button>
-      <el-button type="primary" size="large" v-if="order.status === 6 && !order.isEvaluated" @click="handleEvaluate">评价</el-button>
-      <el-button type="info" size="large" v-else-if="order.status === 6 && order.isEvaluated" disabled>已评价</el-button>
-      <el-button type="warning" size="large" v-if="order.status === 5" @click="showRefundDialog">申请退款</el-button>
-      <el-button type="danger" size="large" v-if="[1, 2, 3, 4, 5, 6].includes(order.status)" @click="showComplaintDialog">投诉</el-button>
+      <button class="neumorphic-btn" @click="handleBack">返回</button>
+      <button class="neumorphic-btn primary" v-if="order.status === 0" @click="handlePay">立即支付</button>
+      <button class="neumorphic-btn primary" v-if="order.status === 6 && !order.isEvaluated" @click="handleEvaluate">评价</button>
+      <button class="neumorphic-btn disabled" v-else-if="order.status === 6 && order.isEvaluated" disabled>已评价</button>
+      <button class="neumorphic-btn warning" v-if="order.status === 5" @click="showRefundDialog">申请退款</button>
+      <button class="neumorphic-btn danger" v-if="[1, 2, 3, 4, 5, 6].includes(order.status)" @click="showComplaintDialog">投诉</button>
     </div>
 
     <!-- 投诉对话框 -->
-    <el-dialog v-model="complaintDialogVisible" title="提交投诉" width="500px">
-      <el-form :model="complaintForm" label-width="100px">
-        <el-form-item label="订单编号">
-          <span>{{ order.orderNo }}</span>
-        </el-form-item>
-        <el-form-item label="服务名称">
-          <span>{{ order.serviceName }}</span>
-        </el-form-item>
-        <el-form-item label="投诉原因" required>
+    <el-dialog v-model="complaintDialogVisible" title="提交投诉" width="500px" class="neumorphic-dialog">
+      <div class="dialog-content">
+        <div class="dialog-form-item">
+          <span class="dialog-label">订单编号</span>
+          <span class="dialog-value">{{ order.orderNo }}</span>
+        </div>
+        <div class="dialog-form-item">
+          <span class="dialog-label">服务名称</span>
+          <span class="dialog-value">{{ order.serviceName }}</span>
+        </div>
+        <div class="dialog-form-item required">
+          <span class="dialog-label">投诉原因</span>
           <el-input
             v-model="complaintForm.content"
             type="textarea"
@@ -140,9 +143,11 @@
             placeholder="请详细描述您投诉的原因..."
             maxlength="500"
             show-word-limit
+            class="neumorphic-textarea"
           />
-        </el-form-item>
-        <el-form-item label="证据材料">
+        </div>
+        <div class="dialog-form-item">
+          <span class="dialog-label">证据材料</span>
           <div class="evidence-upload">
             <el-upload
               v-model:file-list="complaintForm.fileList"
@@ -158,27 +163,33 @@
             </el-upload>
             <div class="upload-tip">最多上传5张图片，支持JPG、PNG格式</div>
           </div>
-        </el-form-item>
-      </el-form>
+        </div>
+      </div>
       <template #footer>
-        <el-button @click="complaintDialogVisible = false">取消</el-button>
-        <el-button type="danger" @click="submitComplaint" :loading="submitting">提交投诉</el-button>
+        <div class="dialog-footer">
+          <button class="neumorphic-btn" @click="complaintDialogVisible = false">取消</button>
+          <button class="neumorphic-btn danger" @click="submitComplaint" :disabled="submitting">提交投诉</button>
+        </div>
       </template>
     </el-dialog>
 
     <!-- 退款对话框 -->
-    <el-dialog v-model="refundDialogVisible" title="申请退款" width="500px">
-      <el-form :model="refundForm" label-width="100px">
-        <el-form-item label="订单编号">
-          <span>{{ order.orderNo }}</span>
-        </el-form-item>
-        <el-form-item label="服务名称">
-          <span>{{ order.serviceName }}</span>
-        </el-form-item>
-        <el-form-item label="退款金额">
+    <el-dialog v-model="refundDialogVisible" title="申请退款" width="500px" class="neumorphic-dialog">
+      <div class="dialog-content">
+        <div class="dialog-form-item">
+          <span class="dialog-label">订单编号</span>
+          <span class="dialog-value">{{ order.orderNo }}</span>
+        </div>
+        <div class="dialog-form-item">
+          <span class="dialog-label">服务名称</span>
+          <span class="dialog-value">{{ order.serviceName }}</span>
+        </div>
+        <div class="dialog-form-item">
+          <span class="dialog-label">退款金额</span>
           <span class="refund-amount">¥{{ order.price.toFixed(2) }}</span>
-        </el-form-item>
-        <el-form-item label="退款原因" required>
+        </div>
+        <div class="dialog-form-item required">
+          <span class="dialog-label">退款原因</span>
           <el-input
             v-model="refundForm.reason"
             type="textarea"
@@ -186,24 +197,25 @@
             placeholder="请详细描述您申请退款的原因..."
             maxlength="500"
             show-word-limit
+            class="neumorphic-textarea"
           />
-        </el-form-item>
-      </el-form>
+        </div>
+      </div>
       <template #footer>
-        <el-button @click="refundDialogVisible = false">取消</el-button>
-        <el-button type="warning" @click="submitRefund" :loading="refundSubmitting">提交退款申请</el-button>
+        <div class="dialog-footer">
+          <button class="neumorphic-btn" @click="refundDialogVisible = false">取消</button>
+          <button class="neumorphic-btn warning" @click="submitRefund" :disabled="refundSubmitting">提交退款申请</button>
+        </div>
       </template>
     </el-dialog>
 
     <!-- 评价对话框 -->
-    <el-dialog v-model="evaluateDialogVisible" title="评价服务" width="500px">
-      <div class="evaluate-form">
+    <el-dialog v-model="evaluateDialogVisible" title="评价服务" width="500px" class="neumorphic-dialog">
+      <div class="dialog-content">
         <div class="evaluate-service-info">
-          <el-image 
-            :src="getImageUrl(order.serviceImage)" 
-            fit="cover" 
-            class="evaluate-service-image" 
-          />
+          <div class="evaluate-image-wrapper">
+            <el-image :src="getImageUrl(order.serviceImage)" fit="cover" class="evaluate-service-image" />
+          </div>
           <div class="evaluate-service-detail">
             <h3>{{ order.serviceName }}</h3>
             <div class="evaluate-price">¥{{ order.price.toFixed(2) }}</div>
@@ -215,7 +227,7 @@
           <el-rate
             v-model="evaluateRating"
             show-score
-            text-color="#F7BA2A"
+            text-color="#D4A373"
           />
         </div>
         
@@ -228,6 +240,7 @@
             placeholder="请输入您的评价内容..."
             maxlength="500"
             show-word-limit
+            class="neumorphic-textarea"
           />
         </div>
         
@@ -249,10 +262,11 @@
           <div class="evaluate-image-tip">最多上传3张图片，单张不超过2MB</div>
         </div>
       </div>
-      
       <template #footer>
-        <el-button @click="evaluateDialogVisible = false">取消</el-button>
-        <el-button type="primary" @click="handleSubmitEvaluate">提交评价</el-button>
+        <div class="dialog-footer">
+          <button class="neumorphic-btn" @click="evaluateDialogVisible = false">取消</button>
+          <button class="neumorphic-btn primary" @click="handleSubmitEvaluate">提交评价</button>
+        </div>
       </template>
     </el-dialog>
   </div>
@@ -794,56 +808,92 @@ watch(
 
 <style scoped>
 .order-detail {
-  padding: 0;
+  padding: 20px;
+  background: #EBE5DF;
+  min-height: 100vh;
+}
+
+.page-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 24px;
 }
 
 .page-title {
-  font-size: 24px;
-  font-weight: bold;
-  margin-bottom: 24px;
-  color: #303133;
+  font-size: 28px;
+  font-weight: 700;
+  color: #4A4238;
+  margin: 0;
+  letter-spacing: 1px;
 }
 
-.order-card {
-  margin-bottom: 24px;
+/* ===== 新拟态卡片 ===== */
+.neumorphic-card {
+  background: #EBE5DF;
+  border-radius: 20px;
+  box-shadow: 12px 12px 24px #d1ccc5, -8px -8px 16px #ffffff;
+  padding: 24px;
+  margin-bottom: 20px;
 }
 
+/* ===== 卡片头部 ===== */
 .card-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  margin-bottom: 20px;
+  padding-bottom: 16px;
+  border-bottom: 2px dashed #d4cec7;
 }
 
+.card-title {
+  font-size: 18px;
+  font-weight: 600;
+  color: #4A4238;
+}
+
+/* ===== 订单信息 ===== */
 .order-info {
-  padding: 16px 0;
+  padding: 8px 0;
 }
 
 .order-item {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 12px;
+  margin-bottom: 14px;
+  padding: 8px 0;
+  border-bottom: 1px dashed #d4cec7;
+}
+
+.order-item:last-child {
+  border-bottom: none;
+  margin-bottom: 0;
 }
 
 .order-label {
   font-size: 14px;
-  color: #606266;
+  color: #8b7f72;
+  font-weight: 500;
 }
 
 .order-value {
   font-size: 14px;
-  color: #303133;
+  color: #4A4238;
+  font-weight: 500;
 }
 
 .countdown-item {
+  background: #f5f0eb;
+  border-radius: 12px;
+  padding: 12px 16px;
   margin-top: 8px;
-  padding-top: 8px;
-  border-top: 1px solid #f0f0f0;
 }
 
 .countdown-value {
   font-size: 16px;
-  font-weight: 500;
+  font-weight: 600;
   color: #E6A23C;
 }
 
@@ -856,16 +906,27 @@ watch(
   font-weight: bold !important;
 }
 
+/* ===== 服务信息 ===== */
 .service-info {
   display: flex;
   gap: 16px;
   align-items: center;
 }
 
-.service-image {
+.service-image-wrapper {
   width: 100px;
   height: 100px;
-  border-radius: 4px;
+  border-radius: 16px;
+  overflow: hidden;
+  box-shadow: inset 2px 2px 4px #d1ccc5, inset -2px -2px 4px #ffffff;
+  padding: 4px;
+}
+
+.service-image {
+  width: 100%;
+  height: 100%;
+  border-radius: 12px;
+  object-fit: cover;
 }
 
 .service-details {
@@ -874,120 +935,310 @@ watch(
 
 .service-title {
   font-size: 16px;
-  font-weight: 500;
+  font-weight: 600;
   margin-bottom: 8px;
-  color: #303133;
+  color: #4A4238;
 }
 
 .service-price {
-  font-size: 18px;
-  font-weight: bold;
-  color: #F56C6C;
+  font-size: 20px;
+  font-weight: 700;
+  color: #D4A373;
 }
 
+/* ===== 联系信息 ===== */
 .contact-info {
-  padding: 16px 0;
+  padding: 8px 0;
 }
 
 .contact-item {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 12px;
+  margin-bottom: 14px;
+  padding: 8px 0;
+  border-bottom: 1px dashed #d4cec7;
+}
+
+.contact-item:last-child {
+  border-bottom: none;
+  margin-bottom: 0;
 }
 
 .contact-label {
   font-size: 14px;
-  color: #606266;
+  color: #8b7f72;
+  font-weight: 500;
 }
 
 .contact-value {
   font-size: 14px;
-  color: #303133;
+  color: #4A4238;
+  font-weight: 500;
 }
 
+/* ===== 支付信息 ===== */
 .payment-info {
-  padding: 16px 0;
+  padding: 8px 0;
 }
 
 .payment-item {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 12px;
+  margin-bottom: 14px;
+  padding: 8px 0;
+  border-bottom: 1px dashed #d4cec7;
+}
+
+.payment-item:last-child {
+  border-bottom: none;
+  margin-bottom: 0;
+}
+
+.payment-item.total {
+  border-top: 2px dashed #d4cec7;
+  border-bottom: none;
+  padding-top: 16px;
+  margin-top: 8px;
 }
 
 .payment-label {
   font-size: 14px;
-  color: #606266;
+  color: #8b7f72;
+  font-weight: 500;
 }
 
 .payment-value {
   font-size: 14px;
-  color: #303133;
+  color: #4A4238;
+  font-weight: 500;
 }
 
-.payment-item.total {
-  margin-top: 16px;
-  padding-top: 16px;
-  border-top: 1px solid #e8e8e8;
+.payment-value.discount {
+  color: #67C23A;
 }
 
 .total-value {
-  font-size: 18px;
-  font-weight: bold;
-  color: #F56C6C;
+  font-size: 20px;
+  font-weight: 700;
+  color: #D4A373;
 }
 
+/* ===== 新拟态按钮 ===== */
+.neumorphic-btn {
+  background: #EBE5DF;
+  border: none;
+  border-radius: 12px;
+  padding: 12px 28px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #4A4238;
+  cursor: pointer;
+  box-shadow: 6px 6px 12px #d1ccc5, -4px -4px 8px #ffffff;
+  transition: all 0.2s ease;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.neumorphic-btn:hover {
+  color: #D4A373;
+  box-shadow: 8px 8px 16px #d1ccc5, -6px -6px 12px #ffffff;
+}
+
+.neumorphic-btn:active {
+  box-shadow: inset 4px 4px 8px #d1ccc5, inset -2px -2px 4px #ffffff;
+  color: #D4A373;
+}
+
+.neumorphic-btn.small {
+  padding: 8px 16px;
+  font-size: 13px;
+  border-radius: 10px;
+}
+
+.neumorphic-btn.primary {
+  background: linear-gradient(145deg, #D4A373, #c49363);
+  color: #fff;
+  box-shadow: 6px 6px 12px #c49363, -4px -4px 8px #e6b585;
+}
+
+.neumorphic-btn.primary:hover {
+  box-shadow: 8px 8px 16px #c49363, -6px -6px 12px #e6b585;
+}
+
+.neumorphic-btn.primary:active {
+  box-shadow: inset 4px 4px 8px #b8895e, inset -2px -2px 4px #e0b080;
+}
+
+.neumorphic-btn.warning {
+  background: linear-gradient(145deg, #E6A23C, #d4912e);
+  color: #fff;
+  box-shadow: 6px 6px 12px #d4912e, -4px -4px 8px #f0b050;
+}
+
+.neumorphic-btn.warning:hover {
+  box-shadow: 8px 8px 16px #d4912e, -6px -6px 12px #f0b050;
+}
+
+.neumorphic-btn.danger {
+  background: linear-gradient(145deg, #F56C6C, #e05a5a);
+  color: #fff;
+  box-shadow: 6px 6px 12px #e05a5a, -4px -4px 8px #ff8080;
+}
+
+.neumorphic-btn.danger:hover {
+  box-shadow: 8px 8px 16px #e05a5a, -6px -6px 12px #ff8080;
+}
+
+.neumorphic-btn.disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.neumorphic-btn .el-icon {
+  font-size: 16px;
+  display: inline-flex;
+  align-items: center;
+}
+
+.neumorphic-btn .el-icon svg {
+  width: 16px;
+  height: 16px;
+}
+
+/* ===== 操作按钮 ===== */
 .action-buttons {
   display: flex;
   justify-content: flex-end;
   gap: 12px;
   margin-top: 24px;
+  padding-top: 20px;
+  border-top: 2px dashed #d4cec7;
 }
 
-.evidence-upload {
+/* ===== 对话框 ===== */
+:deep(.neumorphic-dialog) {
+  background: #EBE5DF !important;
+}
+
+:deep(.neumorphic-dialog .el-overlay-dialog) {
+  background: rgba(74, 66, 56, 0.5) !important;
+}
+
+:deep(.neumorphic-dialog .el-dialog) {
+  background: #EBE5DF !important;
+  border-radius: 20px;
+  box-shadow: 12px 12px 24px #d1ccc5, -8px -8px 16px #ffffff;
+}
+
+:deep(.neumorphic-dialog .el-dialog__header) {
+  border-bottom: 2px dashed #d4cec7;
+  margin-right: 0;
+  padding: 20px 24px;
+  background: #EBE5DF !important;
+}
+
+:deep(.neumorphic-dialog .el-dialog__title) {
+  color: #4A4238;
+  font-weight: 600;
+  font-size: 18px;
+}
+
+:deep(.neumorphic-dialog .el-dialog__body) {
+  padding: 24px;
+  background: #EBE5DF !important;
+}
+
+:deep(.neumorphic-dialog .el-dialog__footer) {
+  border-top: 2px dashed #d4cec7;
+  padding: 16px 24px;
+  background: #EBE5DF !important;
+}
+
+.dialog-content {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 16px;
 }
 
-.upload-icon {
-  font-size: 24px;
-  color: #909399;
+.dialog-form-item {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
 }
 
-.upload-tip {
-  font-size: 12px;
-  color: #909399;
+.dialog-form-item.required .dialog-label::after {
+  content: ' *';
+  color: #F56C6C;
+}
+
+.dialog-label {
+  font-size: 14px;
+  color: #8b7f72;
+  font-weight: 500;
+}
+
+.dialog-value {
+  font-size: 14px;
+  color: #4A4238;
+  font-weight: 500;
 }
 
 .refund-amount {
   font-size: 18px;
-  font-weight: bold;
-  color: #E6A23C;
+  font-weight: 700;
+  color: #D4A373;
 }
 
-/* 评价对话框样式 */
-.evaluate-form {
+.dialog-footer {
   display: flex;
-  flex-direction: column;
-  gap: 20px;
+  justify-content: flex-end;
+  gap: 12px;
 }
 
+/* ===== 文本域 ===== */
+.neumorphic-textarea :deep(.el-textarea__inner) {
+  background: #EBE5DF;
+  border: none;
+  border-radius: 12px;
+  box-shadow: inset 3px 3px 6px #d1ccc5, inset -2px -2px 4px #ffffff;
+  color: #4A4238;
+  padding: 12px;
+}
+
+.neumorphic-textarea :deep(.el-textarea__inner:focus) {
+  box-shadow: inset 3px 3px 6px #d1ccc5, inset -2px -2px 4px #ffffff;
+}
+
+.neumorphic-textarea :deep(.el-input__count) {
+  background: transparent !important;
+  color: #a69b8d;
+}
+
+/* ===== 评价服务信息 ===== */
 .evaluate-service-info {
   display: flex;
   gap: 16px;
   padding: 16px;
-  background: #f5f7fa;
-  border-radius: 8px;
+  background: #f5f0eb;
+  border-radius: 16px;
+  box-shadow: inset 2px 2px 4px #d1ccc5, inset -2px -2px 4px #ffffff;
+}
+
+.evaluate-image-wrapper {
+  width: 80px;
+  height: 80px;
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: 2px 2px 4px #d1ccc5, -2px -2px 4px #ffffff;
 }
 
 .evaluate-service-image {
-  width: 100px;
-  height: 100px;
-  border-radius: 8px;
-  background: #e8e8e8;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 
 .evaluate-service-detail {
@@ -1001,13 +1252,14 @@ watch(
 .evaluate-service-detail h3 {
   margin: 0;
   font-size: 16px;
-  color: #303133;
+  color: #4A4238;
+  font-weight: 600;
 }
 
 .evaluate-price {
   font-size: 18px;
-  font-weight: bold;
-  color: #F56C6C;
+  font-weight: 700;
+  color: #D4A373;
 }
 
 .evaluate-rating {
@@ -1018,7 +1270,8 @@ watch(
 
 .rating-label {
   font-size: 14px;
-  color: #606266;
+  color: #8b7f72;
+  font-weight: 500;
 }
 
 .evaluate-content {
@@ -1029,12 +1282,42 @@ watch(
 
 .content-label {
   font-size: 14px;
-  color: #606266;
+  color: #8b7f72;
+  font-weight: 500;
 }
 
+.evaluate-images {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.evaluate-image-tip {
+  font-size: 12px;
+  color: #a69b8d;
+}
+
+/* ===== 上传 ===== */
+.evidence-upload {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.upload-icon {
+  font-size: 24px;
+  color: #a69b8d;
+}
+
+.upload-tip {
+  font-size: 12px;
+  color: #a69b8d;
+}
+
+/* ===== 响应式 ===== */
 @media (max-width: 768px) {
   .page-title {
-    font-size: 20px;
+    font-size: 22px;
   }
 
   .service-info {
@@ -1044,6 +1327,11 @@ watch(
 
   .action-buttons {
     flex-direction: column;
+  }
+
+  .action-buttons .neumorphic-btn {
+    width: 100%;
+    justify-content: center;
   }
 }
 </style>

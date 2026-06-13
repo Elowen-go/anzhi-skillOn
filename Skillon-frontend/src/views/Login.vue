@@ -1,40 +1,13 @@
 <template>
-  <div class="login-container" :style="{ backgroundImage: `url(${bgImage})`, backgroundSize: 'cover', backgroundPosition: 'center', backgroundAttachment: 'fixed' }">
+  <div class="login-container">
     <div class="login-wrapper">
-      <!-- 左侧：图片展示区 -->
+      <!-- 左侧：品牌展示区 -->
       <div class="left-panel">
         <div class="left-content">
-          <div class="illustration">
-          <svg viewBox="0 0 400 400" class="illustration-svg">
-            <defs>
-              <linearGradient id="grad1" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" style="stop-color:#a8edea;stop-opacity:1" />
-                <stop offset="100%" style="stop-color:#fed6e3;stop-opacity:1" />
-              </linearGradient>
-            </defs>
-              <!-- 背景装饰 -->
-              <circle cx="350" cy="50" r="30" fill="#f0f0f0" opacity="0.3" />
-              <circle cx="50" cy="350" r="40" fill="#f0f0f0" opacity="0.3" />
-              <circle cx="200" cy="380" r="20" fill="#f0f0f0" opacity="0.3" />
-              
-              <!-- 连接网络节点 -->
-              <circle cx="100" cy="150" r="25" fill="url(#grad1)" />
-              <circle cx="300" cy="120" r="30" fill="url(#grad1)" />
-              <circle cx="200" cy="280" r="35" fill="url(#grad1)" />
-              <circle cx="320" cy="280" r="28" fill="url(#grad1)" />
-              
-              <!-- 连接线 -->
-              <line x1="125" y1="150" x2="270" y2="140" stroke="#fff" stroke-width="2" opacity="0.4" />
-              <line x1="100" y1="175" x2="180" y2="250" stroke="#fff" stroke-width="2" opacity="0.4" />
-              <line x1="235" y1="280" x2="292" y2="280" stroke="#fff" stroke-width="2" opacity="0.4" />
-              <line x1="300" y1="150" x2="310" y2="252" stroke="#fff" stroke-width="2" opacity="0.4" />
-              
-              <!-- 节点装饰 -->
-              <circle cx="100" cy="150" r="10" fill="#fff" />
-              <circle cx="300" cy="120" r="12" fill="#fff" />
-              <circle cx="200" cy="280" r="14" fill="#fff" />
-              <circle cx="320" cy="280" r="11" fill="#fff" />
-            </svg>
+          <div class="brand-logo">
+            <div class="logo-circle">
+              <span class="logo-text">S</span>
+            </div>
           </div>
           
           <div class="left-text">
@@ -46,10 +19,25 @@
             </p>
           </div>
           
-          <div class="decoration-dots">
-            <span class="dot active"></span>
-            <span class="dot"></span>
-            <span class="dot"></span>
+          <div class="feature-list">
+            <div class="feature-item">
+              <div class="feature-icon">
+                <el-icon><Connection /></el-icon>
+              </div>
+              <span>技能交换</span>
+            </div>
+            <div class="feature-item">
+              <div class="feature-icon">
+                <el-icon><Shop /></el-icon>
+              </div>
+              <span>服务交易</span>
+            </div>
+            <div class="feature-item">
+              <div class="feature-icon">
+                <el-icon><User /></el-icon>
+              </div>
+              <span>社区互动</span>
+            </div>
           </div>
         </div>
       </div>
@@ -67,48 +55,28 @@
               <el-input
                 v-model="loginForm.username"
                 placeholder="用户名或邮箱"
-                prefix-icon="User"
                 size="large"
-              />
+              >
+                <template #prefix>
+                  <el-icon><User /></el-icon>
+                </template>
+              </el-input>
             </el-form-item>
-            
+
             <el-form-item prop="password">
               <el-input
                 v-model="loginForm.password"
                 type="password"
                 placeholder="请输入密码"
-                prefix-icon="Lock"
                 size="large"
                 show-password
-              />
+              >
+                <template #prefix>
+                  <el-icon><Lock /></el-icon>
+                </template>
+              </el-input>
             </el-form-item>
-            
-            <el-form-item prop="role" class="role-selector">
-              <div class="role-tabs">
-                <div 
-                  class="role-tab"
-                  :class="{ active: loginForm.role === '0' }"
-                  @click="loginForm.role = '0'"
-                >
-                  用户
-                </div>
-                <div 
-                  class="role-tab"
-                  :class="{ active: loginForm.role === '1' }"
-                  @click="loginForm.role = '1'"
-                >
-                  管理员
-                </div>
-                <div 
-                  class="role-tab"
-                  :class="{ active: loginForm.role === '2' }"
-                  @click="loginForm.role = '2'"
-                >
-                  商家
-                </div>
-              </div>
-            </el-form-item>
-            
+
             <el-form-item class="form-options">
               <el-checkbox v-model="loginForm.remember">记住我</el-checkbox>
               <el-link type="primary">忘记密码？</el-link>
@@ -142,8 +110,8 @@
 import { ref, reactive } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
+import { Connection, Shop, User, Setting, Lock } from '@element-plus/icons-vue'
 import { useUserStore } from '../stores/user'
-import bgImage from '../assets/bg.jpg'
 
 const router = useRouter()
 
@@ -153,7 +121,6 @@ const loading = ref(false)
 const loginForm = reactive({
   username: '',
   password: '',
-  role: '0', // 默认普通用户
   remember: false
 })
 
@@ -163,9 +130,6 @@ const loginRules = {
   ],
   password: [
     { required: true, message: '请输入密码', trigger: 'blur' }
-  ],
-  role: [
-    { required: true, message: '请选择登录角色', trigger: 'change' }
   ]
 }
 
@@ -178,40 +142,20 @@ const handleLogin = async () => {
     if (valid) {
       loading.value = true
       try {
-        // 真实登录请求
-        console.log('登录请求:', loginForm)
-        
         const response = await userStore.login(loginForm.username, loginForm.password)
         
         loading.value = false
         
-        // 打印登录响应，用于调试
-        console.log('登录响应:', response)
-        
-        // 打印用户状态，用于调试
-        console.log('登录后用户状态:', {
-          isLoggedIn: userStore.isLoggedIn,
-          userId: userStore.userId,
-          username: userStore.username
-        })
-        
-        // 使用后端返回的角色
         const role = (response.data as any)?.user?.role?.toString() || '0'
         let redirectPath = '/user/home'
-        
-        console.log('获取到的角色:', role)
         
         if (role === '1') {
           redirectPath = '/admin/home'
         } else if (role === '2') {
-          redirectPath = '/merchant/home'
+          redirectPath = '/merchant-entry'
         }
         
-        console.log('跳转路径:', redirectPath)
-        
         ElMessage.success('登录成功')
-        
-        // 跳转到对应页面
         router.push(redirectPath)
       } catch (error) {
         loading.value = false
@@ -233,6 +177,7 @@ const navigateToRegister = () => {
   align-items: center;
   justify-content: center;
   padding: 20px;
+  background: #EBE5DF;
 }
 
 .login-wrapper {
@@ -240,80 +185,109 @@ const navigateToRegister = () => {
   width: 100%;
   max-width: 1000px;
   min-height: 600px;
-  background: rgba(255, 255, 255, 0.85);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
-  border: 1px solid rgba(255, 255, 255, 0.3);
-  border-radius: 20px;
-  box-shadow: 0 25px 80px rgba(0, 0, 0, 0.15);
+  background: #EBE5DF;
+  border-radius: 24px;
+  box-shadow: 
+    20px 20px 60px #c4bdb5,
+    -20px -20px 60px #ffffff;
   overflow: hidden;
 }
 
 /* 左侧面板 */
 .left-panel {
   flex: 1;
-  background: linear-gradient(135deg, #a8edea 0%, #fed6e3 100%);
+  background: #EBE5DF;
   display: flex;
   align-items: center;
   justify-content: center;
   padding: 40px;
   position: relative;
-  overflow: hidden;
 }
 
 .left-content {
   text-align: center;
-  color: #555;
+  color: #4A4238;
   z-index: 1;
 }
 
-.illustration {
-  margin-bottom: 40px;
+.brand-logo {
+  margin-bottom: 30px;
 }
 
-.illustration-svg {
-  width: 300px;
-  height: 300px;
+.logo-circle {
+  width: 100px;
+  height: 100px;
+  border-radius: 50%;
+  background: #EBE5DF;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0 auto;
+  box-shadow: 
+    10px 10px 20px #cdc7c0,
+    -10px -10px 20px #ffffff;
+}
+
+.logo-text {
+  font-size: 48px;
+  font-weight: bold;
+  color: #D4A373;
+  font-family: 'Quicksand', sans-serif;
 }
 
 .brand-title {
-  font-size: 48px;
+  font-size: 42px;
   font-weight: bold;
-  margin-bottom: 10px;
+  margin-bottom: 12px;
   letter-spacing: 2px;
+  color: #4A4238;
 }
 
 .brand-subtitle {
   font-size: 20px;
-  margin-bottom: 20px;
-  opacity: 0.9;
+  margin-bottom: 16px;
+  color: #D4A373;
+  font-weight: 500;
 }
 
 .brand-desc {
-  font-size: 16px;
+  font-size: 14px;
   line-height: 1.8;
-  opacity: 0.8;
+  color: #857F79;
+  margin-bottom: 40px;
 }
 
-.decoration-dots {
+.feature-list {
   display: flex;
   justify-content: center;
-  gap: 10px;
-  margin-top: 40px;
+  gap: 30px;
 }
 
-.decoration-dots .dot {
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.4);
-  cursor: pointer;
-  transition: all 0.3s;
+.feature-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
 }
 
-.decoration-dots .dot.active {
-  background: #fff;
-  transform: scale(1.3);
+.feature-icon {
+  width: 56px;
+  height: 56px;
+  border-radius: 16px;
+  background: #EBE5DF;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 
+    6px 6px 12px #cdc7c0,
+    -6px -6px 12px #ffffff;
+  color: #D4A373;
+  font-size: 24px;
+}
+
+.feature-item span {
+  font-size: 12px;
+  color: #857F79;
 }
 
 /* 右侧面板 */
@@ -323,109 +297,135 @@ const navigateToRegister = () => {
   align-items: center;
   justify-content: center;
   padding: 60px;
-  background: rgba(255, 255, 255, 0.6);
+  background: #EBE5DF;
 }
 
 .login-card {
   width: 100%;
   max-width: 400px;
+  background: #EBE5DF;
+  border-radius: 20px;
+  padding: 40px;
+  box-shadow: 
+    12px 12px 24px #cdc7c0,
+    -12px -12px 24px #ffffff;
 }
 
 .login-header {
   text-align: left;
-  margin-bottom: 40px;
+  margin-bottom: 32px;
 }
 
 .login-header h2 {
   font-size: 28px;
   font-weight: 600;
-  color: #303133;
+  color: #4A4238;
   margin-bottom: 8px;
 }
 
 .login-header p {
   font-size: 14px;
-  color: #909399;
+  color: #857F79;
 }
 
 .login-form {
-  margin-bottom: 30px;
+  margin-bottom: 24px;
 }
 
-.role-selector {
-  margin-bottom: 20px;
+/* 新拟态输入框 */
+.login-form :deep(.el-input__wrapper) {
+  background: #EBE5DF !important;
+  box-shadow:
+    inset 4px 4px 8px #cdc7c0,
+    inset -4px -4px 8px #ffffff !important;
+  border: none !important;
+  border-radius: 12px !important;
+  padding: 4px 16px 4px 12px !important;
 }
 
-.role-tabs {
+.login-form :deep(.el-input__inner) {
+  background: transparent !important;
+  color: #4A4238 !important;
+  height: 48px !important;
+}
+
+.login-form :deep(.el-input__inner::placeholder) {
+  color: #a69b8d !important;
+}
+
+.login-form :deep(.el-input__prefix) {
+  color: #D4A373 !important;
   display: flex;
-  background: rgba(255, 255, 255, 0.6);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
-  border: 1px solid rgba(255, 255, 255, 0.3);
-  border-radius: 12px;
-  padding: 4px;
-  gap: 4px;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+  align-items: center;
+  margin-right: 8px;
 }
 
-.role-tab {
-  flex: 1;
-  padding: 12px 10px;
-  border-radius: 8px;
-  background: transparent;
-  cursor: pointer;
-  transition: all 0.3s;
-  text-align: center;
-  font-size: 13px;
-  font-weight: 500;
-  color: #606266;
-  position: relative;
-  white-space: nowrap;
-}
-
-.role-tab:hover {
-  background: rgba(255, 255, 255, 0.7);
-  color: #a8edea;
-  transform: translateY(-1px);
-}
-
-.role-tab.active {
-  background: linear-gradient(135deg, rgba(168, 237, 234, 0.9) 0%, rgba(254, 214, 227, 0.9) 100%);
-  color: #fff;
-  box-shadow: 0 4px 15px rgba(168, 237, 234, 0.35);
-  transform: translateY(-1px);
+.login-form :deep(.el-input__prefix-inner) {
+  display: flex;
+  align-items: center;
 }
 
 .form-options {
   display: flex;
-  justify-content: space-between;
+  justify-content: flex-start;
   align-items: center;
+  gap: 80px;
   margin-bottom: 0;
+}
+
+.form-options :deep(.el-checkbox__label) {
+  color: #857F79 !important;
+}
+
+.form-options :deep(.el-checkbox__input.is-checked .el-checkbox__inner) {
+  background-color: #D4A373 !important;
+  border-color: #D4A373 !important;
+}
+
+.form-options :deep(.el-link--primary) {
+  color: #D4A373 !important;
 }
 
 .login-button {
   width: 100%;
   height: 48px;
   font-size: 16px;
-  border-radius: 10px;
-  background: linear-gradient(135deg, #a8edea 0%, #fed6e3 100%);
-  border: none;
+  border-radius: 12px;
+  background: linear-gradient(145deg, #D4A373, #c49363) !important;
+  border: none !important;
+  box-shadow: 
+    6px 6px 12px #c49363,
+    -6px -6px 12px #e6b585 !important;
+  transition: all 0.3s ease;
 }
 
 .login-button:hover {
-  opacity: 0.9;
+  box-shadow: 
+    8px 8px 16px #c49363,
+    -8px -8px 16px #e6b585 !important;
   transform: translateY(-2px);
-  box-shadow: 0 5px 15px rgba(168, 237, 234, 0.3);
+}
+
+.login-button:active {
+  box-shadow: 
+    inset 4px 4px 8px #b8895e,
+    inset -4px -4px 8px #e0b080 !important;
+  transform: translateY(0);
 }
 
 .login-footer {
   text-align: center;
   font-size: 14px;
-  color: #606266;
+  color: #857F79;
 }
 
 .login-footer span {
   margin-right: 5px;
+}
+
+.login-footer :deep(.el-link--primary) {
+  color: #D4A373 !important;
+  font-weight: 500;
 }
 
 /* 响应式设计 */
@@ -436,13 +436,17 @@ const navigateToRegister = () => {
   }
   
   .left-panel {
-    min-height: 300px;
+    min-height: 280px;
     padding: 30px;
   }
   
-  .illustration-svg {
-    width: 200px;
-    height: 200px;
+  .logo-circle {
+    width: 80px;
+    height: 80px;
+  }
+  
+  .logo-text {
+    font-size: 36px;
   }
   
   .brand-title {
@@ -454,54 +458,68 @@ const navigateToRegister = () => {
   }
   
   .brand-desc {
-    font-size: 14px;
+    font-size: 13px;
+  }
+  
+  .feature-list {
+    gap: 20px;
+  }
+  
+  .feature-icon {
+    width: 48px;
+    height: 48px;
+    font-size: 20px;
   }
   
   .right-panel {
-    padding: 40px 30px;
+    padding: 30px;
   }
   
-  .role-tab {
-    padding: 10px 12px;
-    font-size: 13px;
+  .login-card {
+    padding: 30px 24px;
+    box-shadow: none;
   }
 }
 
 @media (max-width: 480px) {
   .login-container {
     padding: 10px;
+    background: #EBE5DF;
   }
   
   .login-wrapper {
-    border-radius: 12px;
+    border-radius: 16px;
+    box-shadow: 
+      10px 10px 30px #c4bdb5,
+      -10px -10px 30px #ffffff;
   }
   
   .left-panel {
     padding: 20px;
+    min-height: 240px;
   }
   
-  .illustration-svg {
-    width: 150px;
-    height: 150px;
+  .logo-circle {
+    width: 64px;
+    height: 64px;
   }
   
-  .brand-title {
+  .logo-text {
     font-size: 28px;
   }
   
+  .brand-title {
+    font-size: 24px;
+  }
+  
   .right-panel {
-    padding: 30px 20px;
+    padding: 24px 20px;
   }
   
-  .role-tabs {
-    padding: 3px;
-    border-radius: 8px;
-  }
-  
-  .role-tab {
-    padding: 8px 10px;
-    font-size: 12px;
-    border-radius: 6px;
+  .login-card {
+    padding: 0;
+    box-shadow: none;
+    background: transparent;
   }
 }
 </style>

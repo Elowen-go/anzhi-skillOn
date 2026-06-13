@@ -92,7 +92,7 @@ export const serviceApi = {
   },
   
   // 根据用户ID获取服务列表
-  getServicesByUserId: async (userId: number) => {
+  getServicesByUserId: async (userId: number | string) => {
     return request.get(`/service/user/${userId}`)
   },
 

@@ -79,6 +79,10 @@
             <el-icon><Medal /></el-icon>
             <span>我的徽章</span>
           </li>
+          <li class="nav-item" @click="navigateTo('/merchant-entry')">
+            <el-icon><Shop /></el-icon>
+            <span>商家入驻</span>
+          </li>
           <li class="nav-item" :class="{ active: activeNav === 'profile' }" @click="activeNav = 'profile'">
             <el-icon><User /></el-icon>
             <span>个人资料</span>
@@ -797,7 +801,7 @@
 <script setup lang="ts">
 import { ref, onMounted, watch, computed, onUnmounted } from 'vue'
 import { useRouter } from 'vue-router'
-import { Camera, Edit, Plus, View, Star, User, Message, ShoppingCart, Setting, Medal, InfoFilled, Warning, Tickets } from '@element-plus/icons-vue'
+import { Camera, Edit, Plus, View, Star, User, Message, ShoppingCart, Setting, Medal, InfoFilled, Warning, Tickets, Shop } from '@element-plus/icons-vue'
 import { ElMessage } from 'element-plus'
 import { userApi } from '../../api/user'
 import { serviceApi } from '../../api/service'
@@ -3724,7 +3728,7 @@ watch(
 .evaluation-content {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 20px;
 }
 
 .evaluation-header {
@@ -3733,6 +3737,7 @@ watch(
   align-items: flex-start;
   flex-wrap: wrap;
   gap: 15px;
+  padding-bottom: 8px;
 }
 
 .evaluation-service {
@@ -3783,6 +3788,7 @@ watch(
 .evaluatee-info {
   font-size: 13px;
   color: #857F79;
+  padding: 8px 0;
 }
 
 .evaluation-comment {
@@ -3790,12 +3796,14 @@ watch(
   font-size: 14px;
   line-height: 1.7;
   color: #4A4238;
+  padding: 8px 0;
 }
 
 .merchant-reply {
   padding: 16px;
   background: rgba(212, 163, 115, 0.08);
   border-radius: 12px;
+  margin-top: 8px;
 }
 
 .reply-header {

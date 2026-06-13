@@ -10,37 +10,48 @@
     
     <template v-else>
       <!-- 商家信息 -->
-      <el-card class="merchant-info-card">
+      <div class="neumorphic-card merchant-info-card">
         <div class="merchant-header">
-        <el-avatar :size="128" :src="getImageUrl(merchant.avatar)" class="merchant-avatar" />
-        <div class="merchant-details">
+          <div class="merchant-avatar-wrapper">
+            <el-avatar :size="128" :src="getImageUrl(merchant.avatar)" class="merchant-avatar" />
+          </div>
+          <div class="merchant-details">
             <h1 class="merchant-name">{{ merchant.name }}</h1>
             <div class="merchant-stats">
-              <span class="stat-item">服务数: {{ merchant.serviceCount }}</span>
-              <span class="stat-item">好评率: {{ merchant.rating }}%</span>
-              <span class="stat-item">入驻时间: {{ merchant.joinTime }}</span>
+              <span class="stat-item">
+                <i class="el-icon"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024"><path fill="currentColor" d="M224 480h640a32 32 0 1 1 0 64H224a32 32 0 0 1 0-64z"/><path fill="currentColor" d="m237.248 512 265.408 265.344a32 32 0 0 1-45.312 45.312l-288-288a32 32 0 0 1 0-45.312l288-288a32 32 0 1 1 45.312 45.312z"/></svg></i>
+                服务数: {{ merchant.serviceCount }}
+              </span>
+              <span class="stat-item">
+                <i class="el-icon"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024"><path fill="currentColor" d="M283.84 867.84 512 747.776l228.16 119.936a6.4 6.4 0 0 0 9.28-6.72l-43.52-254.08 184.512-179.904a6.4 6.4 0 0 0-3.52-10.88l-255.04-37.12L517.76 147.904a6.4 6.4 0 0 0-11.52 0L392.64 379.072l-255.04 37.12a6.4 6.4 0 0 0-3.52 10.88L318.08 607.04l-43.52 254.08a6.4 6.4 0 0 0 9.28 6.72z"/></svg></i>
+                好评率: {{ merchant.rating }}%
+              </span>
+              <span class="stat-item">
+                <i class="el-icon"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024"><path fill="currentColor" d="M512 896a384 384 0 1 0 0-768 384 384 0 0 0 0 768m0 64a448 448 0 1 1 0-896 448 448 0 0 1 0 896"/><path fill="currentColor" d="M480 256a32 32 0 0 1 32 32v256a32 32 0 0 1-64 0V288a32 32 0 0 1 32-32"/><path fill="currentColor" d="M480 512h256q32 0 32 32t-32 32H480q-32 0-32-32t32-32"/></svg></i>
+                入驻时间: {{ formatDate(merchant.joinTime) }}
+              </span>
             </div>
             <div class="merchant-description">{{ merchant.description }}</div>
             
             <!-- 店铺地址 -->
             <div class="merchant-address" v-if="merchant.address">
-              <el-icon><Location /></el-icon>
+              <i class="el-icon"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024"><path fill="currentColor" d="M800 416a288 288 0 1 0-576 0c0 118.144 94.528 272.128 288 456.576C705.472 688.128 800 534.144 800 416M512 960C277.312 746.688 160 565.312 160 416a352 352 0 0 1 704 0c0 149.312-117.312 330.688-352 544"/><path fill="currentColor" d="M512 512a96 96 0 1 0 0-192 96 96 0 0 0 0 192m0 64a160 160 0 1 1 0-320 160 160 0 0 1 0 320"/></svg></i>
               <span>{{ merchant.address }}</span>
             </div>
             
             <!-- 营业时间直接放在商家信息里 -->
             <div class="merchant-business-hours" v-if="merchant.businessHours && merchant.businessHours.length > 0">
               <div class="hours-title-inline">
-                <el-icon><Clock /></el-icon>
+                <i class="el-icon"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024"><path fill="currentColor" d="M512 896a384 384 0 1 0 0-768 384 384 0 0 0 0 768m0 64a448 448 0 1 1 0-896 448 448 0 0 1 0 896"/><path fill="currentColor" d="M480 256a32 32 0 0 1 32 32v256a32 32 0 0 1-64 0V288a32 32 0 0 1 32-32"/><path fill="currentColor" d="M480 512h256q32 0 32 32t-32 32H480q-32 0-32-32t32-32"/></svg></i>
                 营业时间
               </div>
               <div class="business-hours-inline">
                 <div class="hours-item-inline" v-for="(day, index) in merchant.businessHours" :key="index">
                   <span class="day-name-inline">{{ day.name }}</span>
                   <span class="hours-content-inline">
-                    <el-tag :type="day.isOpen ? 'success' : 'info'" size="small">
+                    <span class="status-tag" :class="day.isOpen ? 'open' : 'closed'">
                       {{ day.isOpen ? '营业' : '休息' }}
-                    </el-tag>
+                    </span>
                     <span class="time-range-inline" v-if="day.isOpen">
                       {{ day.startTime }} - {{ day.endTime }}
                     </span>
@@ -48,42 +59,38 @@
                 </div>
               </div>
             </div>
-            
-            <!-- 投诉商家按钮 -->
-            <div class="merchant-actions">
-              <el-button type="danger" @click="handleComplaintMerchant" size="small">
-                <el-icon><Warning /></el-icon>
-                投诉商家
-              </el-button>
-            </div>
+          </div>
+          
+          <!-- 投诉商家按钮 - 右上角 -->
+          <div class="merchant-actions-top">
+            <button class="neumorphic-btn danger small" @click="handleComplaintMerchant">
+              <i class="el-icon"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024"><path fill="currentColor" d="M512 64a448 448 0 1 1 0 896 448 448 0 0 1 0-896m0 832a384 384 0 0 0 0-768 384 384 0 0 0 0 768m48-176a48 48 0 1 1-96 0 48 48 0 0 1 96 0m-48-464a32 32 0 0 1 32 32v288a32 32 0 0 1-64 0V288a32 32 0 0 1 32-32"/></svg></i>
+              投诉商家
+            </button>
           </div>
         </div>
-      </el-card>
+      </div>
       
       <!-- 店铺公告 -->
-      <el-card class="announcement-card" v-if="merchant.announcement">
-        <template #header>
-          <div class="card-header">
-            <span class="announcement-title">
-              <el-icon><Bell /></el-icon>
-              店铺公告
-            </span>
-          </div>
-        </template>
+      <div class="neumorphic-card announcement-card" v-if="merchant.announcement">
+        <div class="card-header">
+          <span class="announcement-title">
+            <i class="el-icon"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024"><path fill="currentColor" d="M512 64a64 64 0 0 1 64 64v64H448v-64a64 64 0 0 1 64-64"/><path fill="currentColor" d="M256 768h512V448a256 256 0 1 0-512 0zm256-640a320 320 0 0 1 320 320v384H192V448a320 320 0 0 1 320-320"/><path fill="currentColor" d="M96 768h832q32 0 32 32t-32 32H96q-32 0-32-32t32-32m352 128h128a64 64 0 0 1-128 0"/></svg></i>
+            店铺公告
+          </span>
+        </div>
         <div class="announcement-content">{{ merchant.announcement }}</div>
-      </el-card>
+      </div>
       
       <!-- 优惠券领取 -->
-      <el-card class="coupons-card" v-if="coupons.length > 0">
-        <template #header>
-          <div class="card-header">
-            <span class="coupons-title">
-              <el-icon><Tickets /></el-icon>
-              优惠券
-            </span>
-            <span class="coupons-tip">点击领取优惠券</span>
-          </div>
-        </template>
+      <div class="neumorphic-card coupons-card" v-if="coupons.length > 0">
+        <div class="card-header">
+          <span class="coupons-title">
+            <i class="el-icon"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024"><path fill="currentColor" d="M192 128v768h640V128zm-32-64h704a32 32 0 0 1 32 32v832a32 32 0 0 1-32 32H160a32 32 0 0 1-32-32V96a32 32 0 0 1 32-32m160 448h384v64H320zm0-192h192v64H320zm0 384h384v64H320z"/></svg></i>
+            优惠券
+          </span>
+          <span class="coupons-tip">点击领取优惠券</span>
+        </div>
         <div class="coupons-list">
           <div class="coupon-item" v-for="coupon in coupons" :key="coupon.id">
             <div class="coupon-left">
@@ -101,89 +108,96 @@
               <div class="coupon-time">
                 {{ formatCouponTime(coupon) }}
               </div>
-              <el-button 
-                :type="hasClaimedCoupons.has(coupon.id) ? 'info' : (isCouponAvailable(coupon) ? 'primary' : 'info')" 
-                size="small" 
+              <button 
+                class="neumorphic-btn small"
+                :class="{ 
+                  'disabled': hasClaimedCoupons.has(coupon.id) || !isCouponAvailable(coupon),
+                  'primary': !hasClaimedCoupons.has(coupon.id) && isCouponAvailable(coupon)
+                }"
                 :disabled="hasClaimedCoupons.has(coupon.id) || !isCouponAvailable(coupon)"
                 @click="handleClaimCoupon(coupon.id)"
-                :loading="claimingCouponId === coupon.id"
               >
                 {{ hasClaimedCoupons.has(coupon.id) ? '已领取' : (isCouponAvailable(coupon) ? '立即领取' : '已抢光') }}
-              </el-button>
+              </button>
             </div>
           </div>
         </div>
-      </el-card>
+      </div>
       
       <!-- 服务列表 -->
-      <el-card class="services-card">
-        <template #header>
-          <div class="card-header">
-            <span>商家服务</span>
-          </div>
-        </template>
+      <div class="neumorphic-card services-card">
+        <div class="card-header">
+          <span class="card-title">商家服务</span>
+        </div>
         <div class="services-list">
           <div class="service-item" v-for="service in services" :key="service.id">
-            <el-image :src="getImageUrl(service.coverImage)" fit="cover" class="service-image" />
+            <div class="service-image-wrapper">
+              <el-image :src="getImageUrl(service.coverImage)" fit="cover" class="service-image" />
+            </div>
             <div class="service-info">
               <h3 class="service-title">{{ service.title }}</h3>
               <div class="service-price">¥{{ service.price.toFixed(2) }}</div>
               <div class="service-tags">
-                <el-tag size="small" v-for="tag in service.tags" :key="tag">{{ tag }}</el-tag>
+                <span class="service-tag" v-for="tag in service.tags" :key="tag">{{ tag }}</span>
               </div>
               <div class="service-stats">
                 <span class="sales">销量: {{ service.orderCount }}</span>
                 <span class="rating">评分: {{ service.rating }} ({{ service.ratingCount }}条评价)</span>
               </div>
-              <el-button type="primary" class="view-service" @click="handleViewService(service.id)">
+              <button class="neumorphic-btn primary view-service" @click="handleViewService(service.id)">
                 查看详情
-              </el-button>
+              </button>
             </div>
           </div>
         </div>
-      </el-card>
+      </div>
     </template>
     
     <!-- 投诉商家弹窗 -->
-    <el-dialog v-model="complaintDialogVisible" title="投诉商家" width="500px">
-      <el-form :model="complaintForm" label-width="80px">
-        <el-form-item label="投诉内容">
+    <el-dialog v-model="complaintDialogVisible" title="投诉商家" width="500px" class="neumorphic-dialog">
+      <div class="dialog-content">
+        <div class="dialog-form-item">
+          <span class="dialog-label">投诉内容</span>
           <el-input
             v-model="complaintForm.content"
             type="textarea"
             :rows="4"
             placeholder="请详细描述您的投诉内容"
+            class="neumorphic-textarea"
           />
-        </el-form-item>
-        <el-form-item label="证据上传">
-          <el-upload
-            action="/api/files/upload"
-            :on-success="(response) => {
-              if (response.data) {
-                complaintForm.evidence = response.data
-              }
-            }"
-            :on-error="() => ElMessage.error('上传失败')"
-            :limit="1"
-            :auto-upload="true"
-            list-type="picture"
-            :preview-src-list="[complaintForm.evidence]"
-          >
-            <el-button type="primary">
-              <el-icon><Upload /></el-icon>
-              上传图片
-            </el-button>
-          </el-upload>
-          <div class="el-upload__tip">支持上传图片作为证据</div>
-        </el-form-item>
-      </el-form>
+        </div>
+        <div class="dialog-form-item">
+          <span class="dialog-label">证据上传</span>
+          <div class="evidence-upload">
+            <el-upload
+              action="/api/files/upload"
+              :on-success="(response: any) => {
+                if (response.data) {
+                  complaintForm.evidence = response.data
+                }
+              }"
+              :on-error="() => ElMessage.error('上传失败')"
+              :limit="1"
+              :auto-upload="true"
+              list-type="picture"
+              :preview-src-list="[complaintForm.evidence]"
+            >
+              <button class="neumorphic-btn small">
+                <i class="el-icon"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024"><path fill="currentColor" d="M544 862.528c0 17.664-14.272 32-32 32s-32-14.336-32-32V288h64zM256 320V160a32 32 0 0 1 32-32h448a32 32 0 0 1 32 32v160h64V160a96 96 0 0 0-96-96H288a96 96 0 0 0-96 96v160zm0 0v64H128V288a32 32 0 0 1 64 0m640-32v96h-64v-96a32 32 0 0 1 64 0M544 288V160h-64v128z"/></svg></i>
+                上传图片
+              </button>
+            </el-upload>
+            <div class="upload-tip">支持上传图片作为证据</div>
+          </div>
+        </div>
+      </div>
       <template #footer>
-        <span class="dialog-footer">
-          <el-button @click="complaintDialogVisible = false">取消</el-button>
-          <el-button type="primary" @click="submitComplaint" :loading="complaintLoading">
+        <div class="dialog-footer">
+          <button class="neumorphic-btn" @click="complaintDialogVisible = false">取消</button>
+          <button class="neumorphic-btn primary" @click="submitComplaint" :disabled="complaintLoading">
             提交投诉
-          </el-button>
-        </span>
+          </button>
+        </div>
       </template>
     </el-dialog>
   </div>
@@ -192,11 +206,9 @@
 <script setup lang="ts">
 import { ref, onMounted, reactive } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
-import { ElMessage, ElDialog, ElForm, ElFormItem, ElInput, ElUpload, ElButton, ElIcon } from 'element-plus'
-import { Bell, Clock, Location, Tickets, Warning, Upload } from '@element-plus/icons-vue'
+import { ElMessage } from 'element-plus'
 import { merchantApi } from '../../api/merchant'
 import { serviceApi } from '../../api/service'
-import { evaluationApi } from '../../api/evaluation'
 import { marketingApi } from '../../api/marketing'
 import { userCouponApi } from '../../api/userCoupon'
 import { complaintApi } from '../../api/complaint'
@@ -243,7 +255,12 @@ const complaintForm = reactive({
 })
 const complaintLoading = ref(false)
 
-
+// 格式化日期
+const formatDate = (dateStr: string) => {
+  if (!dateStr) return ''
+  const date = new Date(dateStr)
+  return date.toLocaleDateString('zh-CN')
+}
 
 // 获取用户ID
 const getUserId = () => {
@@ -311,8 +328,8 @@ const loadMerchantInfo = async () => {
             businessHours = actualMerchantData.businessHours
           }
         } catch (e) {
-          ElMessage.error('解析营业时间失败，请稍后重试')
-          }
+          console.error('解析营业时间失败', e)
+        }
       }
       
       merchant.value = {
@@ -425,14 +442,13 @@ const loadMerchantCoupons = async () => {
               hasClaimedCoupons.add(coupon.id)
             }
           } catch (error) {
-            ElMessage.error('检查领取状态失败，请稍后重试')
+            console.error('检查领取状态失败', error)
           }
         }
       }
     }
   } catch (error) {
-    ElMessage.error('加载优惠券失败，请稍后重试')
-    return
+    ElMessage.error('加载优惠券失败')
   }
 }
 
@@ -527,20 +543,34 @@ onMounted(() => {
 
 <style scoped>
 .merchant-page {
-  padding: 0;
+  padding: 20px;
+  background: #EBE5DF;
+  min-height: 100vh;
+  max-width: 1200px;
+  margin: 0 auto;
 }
 
-.merchant-info-card {
-  margin-bottom: 24px;
+/* ===== 新拟态卡片 ===== */
+.neumorphic-card {
+  background: #EBE5DF;
+  border-radius: 20px;
+  box-shadow: 12px 12px 24px #d1ccc5, -8px -8px 16px #ffffff;
+  padding: 24px;
+  margin-bottom: 20px;
 }
 
+/* ===== 商家信息 ===== */
 .merchant-header {
   display: flex;
   gap: 24px;
 }
 
-.merchant-avatar {
+.merchant-avatar-wrapper {
   flex: 0 0 128px;
+}
+
+.merchant-avatar {
+  box-shadow: 6px 6px 12px #d1ccc5, -4px -4px 8px #ffffff;
 }
 
 .merchant-details {
@@ -549,9 +579,9 @@ onMounted(() => {
 
 .merchant-name {
   font-size: 24px;
-  font-weight: bold;
+  font-weight: 700;
   margin-bottom: 16px;
-  color: #303133;
+  color: #4A4238;
 }
 
 .merchant-stats {
@@ -559,12 +589,29 @@ onMounted(() => {
   gap: 24px;
   margin-bottom: 16px;
   font-size: 14px;
-  color: #606266;
+  color: #5a5248;
+}
+
+.stat-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.stat-item .el-icon {
+  font-size: 14px;
+  color: #D4A373;
+  display: inline-flex;
+}
+
+.stat-item .el-icon svg {
+  width: 14px;
+  height: 14px;
 }
 
 .merchant-description {
   line-height: 1.6;
-  color: #303133;
+  color: #5a5248;
   margin-bottom: 12px;
 }
 
@@ -572,14 +619,107 @@ onMounted(() => {
   display: flex;
   align-items: center;
   gap: 8px;
-  color: #606266;
+  color: #8b7f72;
   font-size: 14px;
   margin-bottom: 12px;
 }
 
+.merchant-address .el-icon {
+  font-size: 16px;
+  color: #D4A373;
+  display: inline-flex;
+}
+
+.merchant-address .el-icon svg {
+  width: 16px;
+  height: 16px;
+}
+
 .merchant-business-hours {
-  border-top: 1px solid #e8e8e8;
+  border-top: 2px dashed #d4cec7;
   padding-top: 16px;
+  margin-top: 16px;
+}
+
+.hours-title-inline {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+  color: #4A4238;
+  font-size: 14px;
+  margin-bottom: 12px;
+}
+
+.hours-title-inline .el-icon {
+  font-size: 16px;
+  color: #D4A373;
+  display: inline-flex;
+}
+
+.hours-title-inline .el-icon svg {
+  width: 16px;
+  height: 16px;
+}
+
+.business-hours-inline {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+}
+
+.hours-item-inline {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  background: #f5f0eb;
+  border-radius: 8px;
+}
+
+.day-name-inline {
+  width: 40px;
+  font-weight: 500;
+  color: #4A4238;
+  font-size: 13px;
+}
+
+.hours-content-inline {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.status-tag {
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.status-tag.open {
+  background: #67C23A;
+  color: #fff;
+}
+
+.status-tag.closed {
+  background: #909399;
+  color: #fff;
+}
+
+.time-range-inline {
+  color: #8b7f72;
+  font-size: 12px;
+}
+
+.merchant-info-card {
+  position: relative;
+}
+
+.merchant-actions-top {
+  position: absolute;
+  top: 24px;
+  right: 24px;
 }
 
 .merchant-actions {
@@ -588,80 +728,134 @@ onMounted(() => {
   gap: 12px;
 }
 
-.hours-title-inline {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-weight: 500;
-  color: #303133;
+/* ===== 新拟态按钮 ===== */
+.neumorphic-btn {
+  background: #EBE5DF;
+  border: none;
+  border-radius: 12px;
+  padding: 12px 24px;
   font-size: 14px;
-  margin-bottom: 8px;
-}
-
-.business-hours-inline {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 4px;
-}
-
-.hours-item-inline {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 2px 0;
-}
-
-.day-name-inline {
-  width: 40px;
-  font-weight: 500;
-  color: #303133;
-  font-size: 13px;
-}
-
-.hours-content-inline {
-  display: flex;
+  font-weight: 600;
+  color: #4A4238;
+  cursor: pointer;
+  box-shadow: 6px 6px 12px #d1ccc5, -4px -4px 8px #ffffff;
+  transition: all 0.2s ease;
+  display: inline-flex;
   align-items: center;
   gap: 6px;
 }
 
-.time-range-inline {
-  color: #606266;
-  font-size: 12px;
+.neumorphic-btn:hover {
+  color: #D4A373;
+  box-shadow: 8px 8px 16px #d1ccc5, -6px -6px 12px #ffffff;
 }
 
-.announcement-card,
-.coupons-card {
-  margin-bottom: 24px;
+.neumorphic-btn:active {
+  box-shadow: inset 4px 4px 8px #d1ccc5, inset -2px -2px 4px #ffffff;
+  color: #D4A373;
 }
 
+.neumorphic-btn.small {
+  padding: 8px 16px;
+  font-size: 13px;
+  border-radius: 10px;
+}
+
+.neumorphic-btn.primary {
+  background: linear-gradient(145deg, #D4A373, #c49363);
+  color: #fff;
+  box-shadow: 6px 6px 12px #c49363, -4px -4px 8px #e6b585;
+}
+
+.neumorphic-btn.primary:hover {
+  box-shadow: 8px 8px 16px #c49363, -6px -6px 12px #e6b585;
+}
+
+.neumorphic-btn.primary:active {
+  box-shadow: inset 4px 4px 8px #b8895e, inset -2px -2px 4px #e0b080;
+}
+
+.neumorphic-btn.danger {
+  background: linear-gradient(145deg, #F56C6C, #e05a5a);
+  color: #fff;
+  box-shadow: 6px 6px 12px #e05a5a, -4px -4px 8px #ff8080;
+}
+
+.neumorphic-btn.danger:hover {
+  box-shadow: 8px 8px 16px #e05a5a, -6px -6px 12px #ff8080;
+}
+
+.neumorphic-btn.disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.neumorphic-btn .el-icon {
+  font-size: 14px;
+  display: inline-flex;
+  align-items: center;
+}
+
+.neumorphic-btn .el-icon svg {
+  width: 14px;
+  height: 14px;
+}
+
+/* ===== 卡片头部 ===== */
 .card-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  margin-bottom: 20px;
+  padding-bottom: 16px;
+  border-bottom: 2px dashed #d4cec7;
 }
 
+.card-title {
+  font-size: 18px;
+  font-weight: 600;
+  color: #4A4238;
+}
+
+/* ===== 店铺公告 ===== */
 .announcement-title,
 .coupons-title {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-weight: 500;
-  color: #303133;
+  font-weight: 600;
+  color: #4A4238;
+  font-size: 16px;
+}
+
+.announcement-title .el-icon,
+.coupons-title .el-icon {
+  font-size: 18px;
+  color: #D4A373;
+  display: inline-flex;
+}
+
+.announcement-title .el-icon svg,
+.coupons-title .el-icon svg {
+  width: 18px;
+  height: 18px;
 }
 
 .coupons-tip {
   font-size: 12px;
-  color: #909399;
+  color: #a69b8d;
 }
 
 .announcement-content {
-  padding: 12px;
-  background-color: #f5f7fa;
-  border-radius: 4px;
+  padding: 16px;
+  background: #f5f0eb;
+  border-radius: 12px;
   line-height: 1.6;
-  color: #606266;
+  color: #5a5248;
+  box-shadow: inset 2px 2px 4px #d1ccc5, inset -2px -2px 4px #ffffff;
 }
 
+/* ===== 优惠券 ===== */
 .coupons-list {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
@@ -670,11 +864,12 @@ onMounted(() => {
 
 .coupon-item {
   display: flex;
-  border: 1px solid #e8e8e8;
-  border-radius: 8px;
+  border-radius: 16px;
   overflow: hidden;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  background: linear-gradient(145deg, #e0c8a0, #d4b890);
   color: white;
+  box-shadow: 6px 6px 12px #d1ccc5, -4px -4px 8px #ffffff;
+  position: relative;
 }
 
 .coupon-left {
@@ -685,7 +880,27 @@ onMounted(() => {
   justify-content: center;
   align-items: center;
   background: rgba(255, 255, 255, 0.1);
-  border-right: 1px dashed rgba(255, 255, 255, 0.3);
+  position: relative;
+}
+
+.coupon-left::before,
+.coupon-left::after {
+  content: '';
+  position: absolute;
+  right: -12px;
+  width: 24px;
+  height: 24px;
+  background: #EBE5DF;
+  border-radius: 50%;
+  z-index: 1;
+}
+
+.coupon-left::before {
+  top: -12px;
+}
+
+.coupon-left::after {
+  bottom: -12px;
 }
 
 .coupon-value {
@@ -725,7 +940,7 @@ onMounted(() => {
 
 .coupon-name {
   font-size: 14px;
-  font-weight: 500;
+  font-weight: 600;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -733,41 +948,45 @@ onMounted(() => {
 
 .coupon-time {
   font-size: 11px;
-  opacity: 0.8;
+  opacity: 0.85;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.coupon-right .el-button {
-  width: 100%;
-}
-
-.services-card {
-  margin-bottom: 24px;
-}
-
+/* ===== 服务列表 ===== */
 .services-list {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
-  gap: 24px;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 20px;
 }
 
 .service-item {
-  border: 1px solid #e8e8e8;
-  border-radius: 8px;
+  border-radius: 16px;
   overflow: hidden;
-  transition: all 0.3s;
+  background: #EBE5DF;
+  box-shadow: 8px 8px 16px #d1ccc5, -6px -6px 12px #ffffff;
+  transition: all 0.3s ease;
 }
 
 .service-item:hover {
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
-  transform: translateY(-2px);
+  box-shadow: 12px 12px 24px #d1ccc5, -8px -8px 16px #ffffff;
+  transform: translateY(-4px);
+}
+
+.service-image-wrapper {
+  width: 100%;
+  height: 180px;
+  overflow: hidden;
+  box-shadow: inset 2px 2px 4px #d1ccc5, inset -2px -2px 4px #ffffff;
+  padding: 4px;
 }
 
 .service-image {
   width: 100%;
-  height: 200px;
+  height: 100%;
+  border-radius: 12px;
+  object-fit: cover;
 }
 
 .service-info {
@@ -776,35 +995,133 @@ onMounted(() => {
 
 .service-title {
   font-size: 16px;
-  font-weight: 500;
-  margin-bottom: 12px;
-  color: #303133;
+  font-weight: 600;
+  margin-bottom: 10px;
+  color: #4A4238;
 }
 
 .service-price {
   font-size: 20px;
-  font-weight: bold;
-  color: #F56C6C;
-  margin-bottom: 12px;
+  font-weight: 700;
+  color: #D4A373;
+  margin-bottom: 10px;
 }
 
 .service-tags {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: 6px;
   margin-bottom: 12px;
+}
+
+.service-tag {
+  padding: 4px 10px;
+  background: #f5f0eb;
+  border-radius: 6px;
+  font-size: 12px;
+  color: #5a5248;
+  box-shadow: inset 1px 1px 2px #d1ccc5, inset -1px -1px 2px #ffffff;
 }
 
 .service-stats {
   display: flex;
   justify-content: space-between;
-  margin-bottom: 16px;
-  font-size: 14px;
-  color: #909399;
+  margin-bottom: 14px;
+  font-size: 13px;
+  color: #8b7f72;
 }
 
 .view-service {
   width: 100%;
+}
+
+/* ===== 对话框 ===== */
+:deep(.neumorphic-dialog) {
+  background: #EBE5DF !important;
+}
+
+:deep(.neumorphic-dialog .el-overlay-dialog) {
+  background: rgba(74, 66, 56, 0.5) !important;
+}
+
+:deep(.neumorphic-dialog .el-dialog) {
+  background: #EBE5DF !important;
+  border-radius: 20px;
+  box-shadow: 12px 12px 24px #d1ccc5, -8px -8px 16px #ffffff;
+}
+
+:deep(.neumorphic-dialog .el-dialog__header) {
+  border-bottom: 2px dashed #d4cec7;
+  margin-right: 0;
+  padding: 20px 24px;
+  background: #EBE5DF !important;
+}
+
+:deep(.neumorphic-dialog .el-dialog__title) {
+  color: #4A4238;
+  font-weight: 600;
+  font-size: 18px;
+}
+
+:deep(.neumorphic-dialog .el-dialog__body) {
+  padding: 24px;
+  background: #EBE5DF !important;
+}
+
+:deep(.neumorphic-dialog .el-dialog__footer) {
+  border-top: 2px dashed #d4cec7;
+  padding: 16px 24px;
+  background: #EBE5DF !important;
+}
+
+.dialog-content {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.dialog-form-item {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.dialog-label {
+  font-size: 14px;
+  color: #8b7f72;
+  font-weight: 500;
+}
+
+.dialog-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+}
+
+/* ===== 文本域 ===== */
+.neumorphic-textarea :deep(.el-textarea__inner) {
+  background: #EBE5DF;
+  border: none;
+  border-radius: 12px;
+  box-shadow: inset 3px 3px 6px #d1ccc5, inset -2px -2px 4px #ffffff;
+  color: #4A4238;
+  padding: 12px;
+}
+
+.neumorphic-textarea :deep(.el-textarea__inner:focus) {
+  box-shadow: inset 3px 3px 6px #d1ccc5, inset -2px -2px 4px #ffffff;
+}
+
+/* ===== 上传 ===== */
+.evidence-upload {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.upload-tip {
+  font-size: 12px;
+  color: #a69b8d;
 }
 
 /* 响应式设计 */
@@ -820,6 +1137,7 @@ onMounted(() => {
   
   .merchant-stats {
     justify-content: center;
+    flex-wrap: wrap;
   }
   
   .merchant-address {
@@ -837,5 +1155,30 @@ onMounted(() => {
   .services-list {
     grid-template-columns: 1fr;
   }
+}
+
+/* ===== 优惠券按钮样式 ===== */
+.coupon-right .neumorphic-btn.primary {
+  background: linear-gradient(145deg, #e8823a, #d96a2e);
+  color: #fff;
+  box-shadow: 0 4px 12px rgba(217, 106, 46, 0.5);
+  font-weight: 700;
+  border-radius: 10px;
+  width: 100%;
+  justify-content: center;
+}
+
+.coupon-right .neumorphic-btn.primary:hover {
+  box-shadow: 0 6px 18px rgba(217, 106, 46, 0.6);
+  transform: translateY(-1px);
+}
+
+.coupon-right .neumorphic-btn.primary:active {
+  box-shadow: inset 3px 3px 6px #c45a22, inset -2px -2px 4px #f0a070;
+}
+
+.coupon-right .neumorphic-btn.disabled {
+  width: 100%;
+  justify-content: center;
 }
 </style>

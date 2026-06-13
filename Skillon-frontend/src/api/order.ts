@@ -6,9 +6,9 @@ export const orderApi = {
     page?: number
     size?: number
     status?: number
-    customerId?: number
+    customerId?: number | string
     merchantId?: number
-    userId?: number
+    userId?: number | string
   }) => {
     const { page, size, status, ...restParams } = params || {}
     

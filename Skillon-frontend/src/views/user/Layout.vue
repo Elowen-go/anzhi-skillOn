@@ -116,8 +116,8 @@
       </div>
     </el-drawer>
 
-    <!-- 页脚 -->
-    <footer class="footer">
+    <!-- 页脚 - 聊天页面不显示 -->
+    <footer v-if="!isChatPage" class="footer">
       <div class="footer-container">
         <div class="footer-links">
           <router-link to="/about" class="footer-link">关于我们</router-link>
@@ -381,6 +381,11 @@ const activeNav = computed(() => {
   if (path.includes('/orders')) return 'orders'
   if (path.includes('/profile')) return 'profile'
   return 'home'
+})
+
+// 判断是否在聊天页面
+const isChatPage = computed(() => {
+  return route.path.includes('/chat')
 })
 
 // 处理个人中心

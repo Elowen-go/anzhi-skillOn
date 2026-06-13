@@ -123,10 +123,12 @@
     <!-- 服务列表 -->
     <div class="service-list">
       <div class="service-card" v-for="service in serviceList" :key="service.id" @click="handleServiceClick(service.id)">
-        <div class="service-image">
-          <img :src="getImageUrl(service.image)" alt="服务图片" />
-          <span class="service-price-tag">¥{{ service.price ? service.price.toFixed(0) : '0' }}起</span>
-        </div>
+          <div class="service-image-wrapper">
+            <div class="service-image">
+              <img :src="getImageUrl(service.image)" alt="服务图片" />
+              <span class="service-price-tag">¥{{ service.price ? service.price.toFixed(0) : '0' }}起</span>
+            </div>
+          </div>
         <div class="service-content">
           <div class="service-category">
             <span>{{ service.tags.join('、') || '服务' }}</span>
@@ -152,67 +154,16 @@
     </div>
     
     <!-- 分页 -->
-    <div class="pagination-container">
-      <div class="pagination-wrapper">
-        <!-- 每页条数选择 -->
-        <div class="page-size-selector">
-          <span class="page-size-label">每页</span>
-          <div class="page-size-select" @click="togglePageSizeDropdown">
-            <span class="selected-size">{{ pageSize }}条</span>
-            <svg class="dropdown-icon" width="12" height="12" viewBox="0 0 1024 1024" fill="#857F79">
-              <path d="M831.872 340.864 512 652.672 192.128 340.864a30.59 30.59 0 0 0-42.752 0 29.12 29.12 0 0 0 0 41.6L489.664 714.24a32 32 0 0 0 44.672 0l340.288-331.712a29.12 29.12 0 0 0 0-41.728 30.59 30.59 0 0 0-42.752 0z"></path>
-            </svg>
-          </div>
-          <div v-if="showPageSizeDropdown" class="page-size-dropdown">
-            <div 
-              v-for="size in pageSizeOptions" 
-              :key="size"
-              class="page-size-option"
-              :class="{ active: pageSize === size }"
-              @click="selectPageSize(size)"
-            >
-              {{ size }}条
-            </div>
-          </div>
-        </div>
-        
-        <div class="pagination">
-          <!-- 上一页 -->
-          <button 
-            class="page-btn page-prev" 
-            :disabled="currentPage === 1"
-            @click="handlePrevPage"
-          >
-            <svg width="14" height="14" viewBox="0 0 1024 1024" fill="#857F79">
-              <path d="M609.408 149.376 277.76 489.6a32 32 0 0 0 0 44.672l331.648 340.352a29.12 29.12 0 0 0 41.728 0 30.59 30.59 0 0 0 0-42.752L339.264 511.936l311.872-319.872a30.59 30.59 0 0 0 0-42.688 29.12 29.12 0 0 0-41.728 0z"></path>
-            </svg>
-          </button>
-          
-          <!-- 页码列表 -->
-          <div class="page-numbers">
-            <button 
-              v-for="page in visiblePages" 
-              :key="page"
-              class="page-number"
-              :class="{ active: page === currentPage, ellipsis: page === '...' }"
-              @click="page !== '...' && handlePageChange(page)"
-            >
-              {{ page }}
-            </button>
-          </div>
-          
-          <!-- 下一页 -->
-          <button 
-            class="page-btn page-next" 
-            :disabled="currentPage >= totalPages"
-            @click="handleNextPage"
-          >
-            <svg width="14" height="14" viewBox="0 0 1024 1024" fill="#857F79">
-              <path d="M340.864 149.312a30.59 30.59 0 0 0 0 42.752L652.736 512 340.864 831.872a30.59 30.59 0 0 0 0 42.752 29.12 29.12 0 0 0 41.728 0L714.24 534.336a32 32 0 0 0 0-44.672L382.592 149.376a29.12 29.12 0 0 0-41.728 0z"></path>
-            </svg>
-          </button>
-        </div>
-      </div>
+    <div class="pagination">
+      <el-pagination
+        v-model:current-page="currentPage"
+        v-model:page-size="pageSize"
+        :page-sizes="[10, 20, 50, 100]"
+        layout="total, sizes, prev, pager, next, jumper"
+        :total="total"
+        @size-change="handleSizeChange"
+        @current-change="handleCurrentChange"
+      />
     </div>
     </div>
   </div>
@@ -267,10 +218,10 @@ const searchForm = reactive({
 // 新筛选UI相关状态
 const showCategoryDropdown = ref(false)
 const priceRangePercent = ref(100)
-const maxPrice = ref('1000¥')
+const maxPrice = ref('500¥')
 const priceTrackRef = ref<HTMLElement | null>(null)
 const isDragging = ref(false)
-const MAX_PRICE = 1000
+const MAX_PRICE = 500
 let priceUpdateTimer: number | null = null
 
 // 获取选中分类名称
@@ -374,9 +325,6 @@ onMounted(() => {
     if (!target.closest('.category-selector')) {
       showCategoryDropdown.value = false
     }
-    if (!target.closest('.page-size-selector')) {
-      showPageSizeDropdown.value = false
-    }
   })
 })
 
@@ -395,82 +343,10 @@ const serviceList = ref<Service[]>([])
 const currentPage = ref(1)
 const pageSize = ref(10)
 const total = ref(0)
-const pageSizeOptions = [10, 20, 50, 100]
-const showPageSizeDropdown = ref(false)
 // 加载状态
 const loading = ref(false)
 // 错误信息
 const error = ref('')
-
-// 总页数
-const totalPages = computed(() => {
-  return Math.ceil(total.value / pageSize.value)
-})
-
-// 可见页码
-const visiblePages = computed(() => {
-  const pages: (number | string)[] = []
-  const total = totalPages.value
-  const current = currentPage.value
-  
-  if (total <= 7) {
-    // 总页数小于等于7，显示所有页码
-    for (let i = 1; i <= total; i++) {
-      pages.push(i)
-    }
-  } else {
-    // 总页数大于7，显示部分页码
-    if (current <= 3) {
-      // 当前页在前面
-      pages.push(1, 2, 3, 4, '...', total)
-    } else if (current >= total - 2) {
-      // 当前页在后面
-      pages.push(1, '...', total - 3, total - 2, total - 1, total)
-    } else {
-      // 当前页在中间
-      pages.push(1, '...', current - 1, current, current + 1, '...', total)
-    }
-  }
-  
-  return pages
-})
-
-// 跳转到指定页
-const handlePageChange = (page: number) => {
-  if (page !== currentPage.value) {
-    currentPage.value = page
-    loadServices()
-  }
-}
-
-// 上一页
-const handlePrevPage = () => {
-  if (currentPage.value > 1) {
-    currentPage.value--
-    loadServices()
-  }
-}
-
-// 下一页
-const handleNextPage = () => {
-  if (currentPage.value < totalPages.value) {
-    currentPage.value++
-    loadServices()
-  }
-}
-
-// 切换每页条数下拉框
-const togglePageSizeDropdown = () => {
-  showPageSizeDropdown.value = !showPageSizeDropdown.value
-}
-
-// 选择每页条数
-const selectPageSize = (size: number) => {
-  pageSize.value = size
-  currentPage.value = 1
-  showPageSizeDropdown.value = false
-  loadServices()
-}
 
 // 加载服务列表
 const loadServices = async () => {
@@ -926,16 +802,20 @@ onMounted(async () => {
   color: #B8860B;
 }
 
+.service-image-wrapper {
+  padding: 16px;
+  padding-bottom: 0;
+}
+
 .service-image {
-  width: calc(100% - 24px);
+  width: 100%;
   height: 240px;
   border-radius: 24px;
   overflow: hidden;
   position: relative;
-  margin: 12px;
   box-shadow: 
-    inset 2px 2px 4px rgba(205, 199, 192, 0.4),
-    inset -2px -2px 4px rgba(255, 255, 255, 0.6);
+    inset 2px 2px 4px rgba(0, 0, 0, 0.05),
+    inset -2px -2px 4px rgba(255, 255, 255, 0.5);
 }
 
 .service-image img {
@@ -962,7 +842,7 @@ onMounted(async () => {
 }
 
 .service-content {
-  padding: 0 20px 20px;
+  padding: 20px;
 }
 
 .service-category {
@@ -1062,170 +942,106 @@ onMounted(async () => {
   transform: translateY(0);
 }
 
-.pagination-container {
+.pagination {
   display: flex;
   justify-content: center;
   margin-top: 40px;
 }
 
-.pagination-wrapper {
+.pagination :deep(.el-pagination) {
+  --el-pagination-bg-color: transparent;
+  --el-pagination-button-bg-color: transparent;
+  --el-pagination-hover-color: #D4A373;
   display: flex;
   align-items: center;
-  gap: 32px;
+  gap: 12px;
 }
 
-.page-size-selector {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  position: relative;
-}
-
-.page-size-label {
-  font-size: 16px;
+.pagination :deep(.el-pagination .el-pagination__total) {
   color: #857F79;
+  font-size: 13px;
 }
 
-.page-size-select {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 12px 20px;
+.pagination :deep(.el-pagination .el-pagination__sizes) {
+  margin: 0;
+}
+
+.pagination :deep(.el-pagination .el-select__wrapper) {
   background: #EBE5DF;
-  border-radius: 30px;
-  cursor: pointer;
-  box-shadow: 
-    4px 4px 8px rgba(205, 199, 192, 0.5),
-    -4px -4px 8px rgba(255, 255, 255, 0.9);
-  transition: all 0.3s ease;
+  border-radius: 20px;
+  box-shadow:
+    4px 4px 8px rgba(0, 0, 0, 0.08),
+    -4px -4px 8px rgba(255, 255, 255, 0.8);
+  border: none;
+  padding: 6px 12px;
 }
 
-.page-size-select:hover {
-  box-shadow: 
-    4px 4px 8px rgba(205, 199, 192, 0.5),
-    -4px -4px 8px rgba(255, 255, 255, 0.9);
-}
-
-.selected-size {
-  font-size: 16px;
-  color: #D4A373;
-  font-weight: 500;
-}
-
-.dropdown-icon {
-  transition: transform 0.3s ease;
-}
-
-.page-size-selector.open .dropdown-icon {
-  transform: rotate(180deg);
-}
-
-.page-size-dropdown {
-  position: absolute;
-  top: 100%;
-  right: 0;
-  margin-top: 8px;
+.pagination :deep(.el-pagination .el-pager) {
   background: #EBE5DF;
-  border-radius: 16px;
-  box-shadow: 
-    8px 8px 16px rgba(205, 199, 192, 0.6),
-    -8px -8px 16px rgba(255, 255, 255, 0.9);
-  z-index: 100;
-  overflow: hidden;
-}
-
-.page-size-option {
-  padding: 12px 24px;
-  font-size: 14px;
-  color: #857F79;
-  cursor: pointer;
-  transition: all 0.3s ease;
-  min-width: 80px;
-}
-
-.page-size-option:hover {
-  background: rgba(212, 163, 115, 0.1);
-  color: #D4A373;
-}
-
-.page-size-option.active {
-  color: #D4A373;
-  font-weight: 500;
-  background: rgba(212, 163, 115, 0.1);
-}
-
-.pagination {
+  border-radius: 24px;
+  padding: 6px 12px;
+  box-shadow:
+    4px 4px 8px rgba(0, 0, 0, 0.08),
+    -4px -4px 8px rgba(255, 255, 255, 0.8);
   display: flex;
-  align-items: center;
   gap: 4px;
-  padding: 12px 20px;
-  background: #EBE5DF;
-  border-radius: 40px;
-  box-shadow: 
-    8px 8px 16px rgba(205, 199, 192, 0.5),
-    -8px -8px 16px rgba(255, 255, 255, 0.8);
 }
 
-.page-btn {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 36px;
-  height: 36px;
+.pagination :deep(.el-pagination .btn-prev),
+.pagination :deep(.el-pagination .btn-next) {
   background: transparent;
   border: none;
-  border-radius: 50%;
-  cursor: pointer;
-  transition: all 0.3s ease;
-}
-
-.page-btn:hover:not(:disabled) {
-  background: rgba(212, 163, 115, 0.1);
-}
-
-.page-btn:disabled {
-  opacity: 0.4;
-  cursor: not-allowed;
-}
-
-.page-numbers {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  margin: 0 8px;
-}
-
-.page-number {
-  min-width: 36px;
-  height: 36px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: transparent;
-  border: none;
-  border-radius: 50%;
-  font-size: 14px;
   color: #857F79;
-  cursor: pointer;
-  transition: all 0.3s ease;
+  font-size: 14px;
+  padding: 0 4px;
 }
 
-.page-number:hover:not(.active):not(.ellipsis) {
-  background: rgba(212, 163, 115, 0.1);
+.pagination :deep(.el-pagination .number) {
+  background: transparent;
+  border-radius: 50%;
+  min-width: 32px;
+  height: 32px;
+  line-height: 32px;
+  color: #666;
+  font-size: 14px;
+  transition: all 0.2s ease;
+}
+
+.pagination :deep(.el-pagination .number:hover) {
   color: #D4A373;
 }
 
-.page-number.active {
+.pagination :deep(.el-pagination .number.is-active) {
   background: #D4A373;
   color: #fff;
-  box-shadow: 
-    3px 3px 6px rgba(212, 163, 115, 0.4),
-    -3px -3px 6px rgba(255, 255, 255, 0.3);
+  box-shadow:
+    2px 2px 4px rgba(212, 163, 115, 0.3),
+    -2px -2px 4px rgba(255, 255, 255, 0.5);
 }
 
-.page-number.ellipsis {
-  cursor: default;
+.pagination :deep(.el-pagination .el-pagination__jump) {
   color: #857F79;
+  font-size: 13px;
+  margin: 0;
+}
+
+.pagination :deep(.el-pagination .el-pagination__jump .el-input__wrapper) {
+  background: #EBE5DF;
+  border-radius: 20px;
+  box-shadow:
+    4px 4px 8px rgba(0, 0, 0, 0.08),
+    -4px -4px 8px rgba(255, 255, 255, 0.8);
+  border: none;
+  padding: 4px 12px;
+}
+
+.pagination :deep(.el-pagination .el-input__inner) {
+  background: transparent;
+  border: none;
+  color: #666;
+  font-size: 14px;
+  width: 40px;
+  text-align: center;
 }
 
 /* 响应式设计 */

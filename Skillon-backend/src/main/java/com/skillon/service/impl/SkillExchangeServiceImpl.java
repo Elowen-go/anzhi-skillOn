@@ -66,7 +66,7 @@ public class SkillExchangeServiceImpl extends ServiceImpl<SkillExchangeMapper, S
     public Page<SkillExchange> searchSkillExchanges(String keyword, Long categoryId, String city, int page, int size) {
         LambdaQueryWrapper<SkillExchange> queryWrapper = new LambdaQueryWrapper<SkillExchange>();
         
-        // 先确保只查询发布中的技能交换（status = 1）
+        // 只查询发布中的技能交换（status = 1）
         queryWrapper.eq(SkillExchange::getStatus, 1);
         
         // 然后添加搜索条件，使用 and() 包裹，避免 or() 破坏查询逻辑
@@ -95,7 +95,16 @@ public class SkillExchangeServiceImpl extends ServiceImpl<SkillExchangeMapper, S
         queryWrapper.orderByDesc(SkillExchange::getCreateTime)
                 .orderByDesc(SkillExchange::getApplyCount);
                 
-        return page(new Page<>(page, size), queryWrapper);
+        // 手动分页，不依赖分页插件
+        long total = count(queryWrapper);
+        int offset = (page - 1) * size;
+        queryWrapper.last("LIMIT " + offset + ", " + size);
+        List<SkillExchange> records = list(queryWrapper);
+        
+        Page<SkillExchange> resultPage = new Page<>(page, size, total);
+        resultPage.setRecords(records);
+        
+        return resultPage;
     }
     
     /**

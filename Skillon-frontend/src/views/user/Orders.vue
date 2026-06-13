@@ -1,22 +1,21 @@
 <template>
   <div class="orders">
-    <h1 class="page-title">我的订单</h1>
-    
-    <!-- 订单状态筛选 -->
-    <div class="order-tabs">
-      <el-tabs v-model="activeTab" @tab-click="handleTabClick">
-        <el-tab-pane label="全部" name="all"></el-tab-pane>
-        <el-tab-pane label="待支付" name="0"></el-tab-pane>
-        <el-tab-pane label="已支付" name="1"></el-tab-pane>
-        <el-tab-pane label="待接单" name="2"></el-tab-pane>
-        <el-tab-pane label="待服务" name="3"></el-tab-pane>
-        <el-tab-pane label="服务中" name="4"></el-tab-pane>
-        <el-tab-pane label="待验收" name="5"></el-tab-pane>
-        <el-tab-pane label="已完成" name="6"></el-tab-pane>
-        <el-tab-pane label="售后中" name="7"></el-tab-pane>
-        <el-tab-pane label="已退款" name="8"></el-tab-pane>
-        <el-tab-pane label="已取消" name="9"></el-tab-pane>
-      </el-tabs>
+    <div class="orders-wrapper">
+    <!-- 标题和筛选栏合并 -->
+    <div class="header-bar">
+      <div class="header-container">
+        <h1 class="page-title">我的订单</h1>
+        <div class="tab-container">
+          <div 
+            v-for="tab in tabs" 
+            :key="tab.name"
+            :class="['tab-item', { active: activeTab === tab.name }]"
+            @click="handleTabClick(tab)"
+          >
+            {{ tab.label }}
+          </div>
+        </div>
+      </div>
     </div>
     
     <!-- 订单列表 -->
@@ -148,6 +147,7 @@
         <el-button type="primary" @click="handleSubmitEvaluate">提交评价</el-button>
       </template>
     </el-dialog>
+    </div>
   </div>
 </template>
 
@@ -170,6 +170,20 @@ const userStore = useUserStore()
 
 // 活跃标签
 const activeTab = ref('all')
+
+// 标签列表
+const tabs = [
+  { name: 'all', label: '全部' },
+  { name: '0', label: '待支付' },
+  { name: '2', label: '待接单' },
+  { name: '3', label: '待服务' },
+  { name: '4', label: '服务中' },
+  { name: '5', label: '待验收' },
+  { name: '6', label: '已完成' },
+  { name: '7', label: '售后中' },
+  { name: '8', label: '已退款' },
+  { name: '9', label: '已取消' }
+]
 
 // 订单列表
 const orderList = ref<any[]>([])
@@ -217,10 +231,28 @@ const loadOrders = async () => {
       size: pageSize.value
     }) as any
     
-    const orders = response.data?.data || response.data || response || []
+    // 统一提取订单数据和总数
+    let listData: any[] = []
+    let totalCount: number = 0
+
+    const rawData: any = response?.data ?? response
+
+    if (Array.isArray(rawData)) {
+      listData = rawData
+      totalCount = rawData.length
+    } else if (rawData && Array.isArray(rawData.records)) {
+      listData = rawData.records
+      totalCount = Number(rawData.total || rawData.records.length || 0)
+    } else if (rawData && rawData.data && Array.isArray(rawData.data.records)) {
+      listData = rawData.data.records
+      totalCount = Number(rawData.data.total || rawData.data.records.length || 0)
+    } else if (rawData && rawData.data && Array.isArray(rawData.data)) {
+      listData = rawData.data
+      totalCount = rawData.data.length
+    }
     
     // 先处理订单基本信息
-    orderList.value = orders.map((order: any) => ({
+    orderList.value = listData.map((order: any) => ({
       ...order,
       serviceTitle: order.serviceName || order.service?.title || order.serviceTitle || '未知服务',
       serviceImage: order.serviceImage || order.service?.image || '',
@@ -246,7 +278,7 @@ const loadOrders = async () => {
       }
     }
     
-    total.value = orders.length
+    total.value = totalCount
   } catch (err) {
     error.value = '数据加载失败，请稍后重试'
   } finally {
@@ -385,7 +417,7 @@ const updateCountdowns = () => {
 
 // 标签点击
 const handleTabClick = (tab: any) => {
-  activeTab.value = tab.props.name
+  activeTab.value = tab.name
   currentPage.value = 1
   loadOrders()
 }
@@ -583,20 +615,82 @@ watch(
 
 <style scoped>
 .orders {
-  padding: 0;
+  padding: 24px;
   min-height: 100vh;
-  background: linear-gradient(135deg, #f5f7fa 0%, #e8ecf1 50%, #f0f4f8 100%);
+  background: #EBE5DF;
+}
+
+.orders-wrapper {
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+.header-bar {
+  background: linear-gradient(145deg, #F8F6F2, #F0EDE7);
+  border-radius: 40px;
+  padding: 18px 28px;
+  box-shadow: 
+    15px 15px 40px rgba(0, 0, 0, 0.15),
+    -10px -10px 30px rgba(255, 255, 255, 0.85);
+  margin-bottom: 24px;
+}
+
+.header-container {
+  display: flex;
+  flex-direction: column;
+  max-width: 1200px;
+  margin: 0 auto;
+  gap: 12px;
 }
 
 .page-title {
-  font-size: 24px;
+  font-size: 20px;
   font-weight: bold;
-  margin-bottom: 24px;
   color: #303133;
+  margin: 0;
+  text-align: left;
 }
 
-.order-tabs {
-  margin-bottom: 24px;
+.tab-container {
+  display: flex;
+  align-items: center;
+}
+
+.tab-item {
+  text-align: center;
+  padding: 12px 20px;
+  border-radius: 24px;
+  cursor: pointer;
+  font-size: 14px;
+  color: #857F79;
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  margin: 0 6px;
+  background: linear-gradient(145deg, #E0DAD2, #EBE5DF);
+  box-shadow: 
+    inset 5px 5px 10px rgba(180, 174, 168, 0.6),
+    inset -3px -3px 6px rgba(255, 255, 255, 0.7);
+  border: 1px solid rgba(255, 255, 255, 0.3);
+}
+
+.tab-item:hover {
+  color: #666;
+  box-shadow: 
+    inset 3px 3px 6px rgba(180, 174, 168, 0.4),
+    inset -2px -2px 4px rgba(255, 255, 255, 0.5);
+  background: linear-gradient(145deg, #E8E3DB, #F0EBE5);
+}
+
+.tab-item.active {
+  background: linear-gradient(145deg, #FDFBF7, #F5F1EB);
+  color: #D4A373;
+  font-weight: 600;
+  box-shadow: 
+    8px 8px 16px rgba(180, 174, 168, 0.4),
+    -6px -6px 12px rgba(255, 255, 255, 0.9),
+    inset 2px 2px 4px rgba(255, 255, 255, 0.9),
+    inset -1px -1px 2px rgba(212, 163, 115, 0.1);
+  transform: translateY(-2px);
+  border: 1px solid rgba(255, 255, 255, 0.6);
 }
 
 .order-list {
@@ -605,16 +699,25 @@ watch(
 
 .order-card {
   margin-bottom: 24px;
-  border-radius: 8px;
+  border-radius: 24px;
   overflow: hidden;
+  box-shadow: 
+    10px 10px 25px rgba(0, 0, 0, 0.12),
+    -8px -8px 20px rgba(255, 255, 255, 0.85);
+  border: none;
+}
+
+.order-card :deep(.el-card__body) {
+  background: linear-gradient(145deg, #F8F6F2, #F0EDE7);
+  padding: 20px;
 }
 
 .order-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 16px 0;
-  border-bottom: 1px solid #e8e8e8;
+  padding: 12px 0;
+  border-bottom: 1px solid #D4CFC7;
   margin-bottom: 16px;
 }
 
@@ -622,7 +725,39 @@ watch(
   display: flex;
   gap: 24px;
   font-size: 14px;
-  color: #606266;
+  color: #8B8276;
+}
+
+.order-header :deep(.el-tag) {
+  border: none !important;
+  border-radius: 16px;
+  padding: 4px 14px;
+  box-shadow: 3px 3px 8px rgba(0, 0, 0, 0.08), -2px -2px 6px rgba(255, 255, 255, 0.8);
+}
+
+.order-header :deep(.el-tag--success) {
+  background: linear-gradient(145deg, #D4E8D4, #A8D4A8) !important;
+  color: #3A7A3A !important;
+}
+
+.order-header :deep(.el-tag--warning) {
+  background: linear-gradient(145deg, #F5E4C4, #E8C49C) !important;
+  color: #8B5A2B !important;
+}
+
+.order-header :deep(.el-tag--danger) {
+  background: linear-gradient(145deg, #E8D4D4, #D4B8B8) !important;
+  color: #8B3A3A !important;
+}
+
+.order-header :deep(.el-tag--info) {
+  background: linear-gradient(145deg, #E8E8EC, #D4D4DC) !important;
+  color: #5A5A6E !important;
+}
+
+.order-header :deep(.el-tag--primary) {
+  background: linear-gradient(145deg, #D4DCE8, #A8B4D4) !important;
+  color: #3A5A8B !important;
 }
 
 .order-content {
@@ -641,7 +776,8 @@ watch(
 .service-image {
   width: 80px;
   height: 80px;
-  border-radius: 4px;
+  border-radius: 12px;
+  box-shadow: 4px 4px 10px rgba(0, 0, 0, 0.1), -2px -2px 6px rgba(255, 255, 255, 0.7);
 }
 
 .service-info {
@@ -657,7 +793,7 @@ watch(
 
 .service-price {
   font-size: 14px;
-  color: #F56C6C;
+  color: #D4A373;
   font-weight: 500;
 }
 
@@ -667,51 +803,52 @@ watch(
 
 .amount-label {
   font-size: 14px;
-  color: #606266;
+  color: #8B8276;
   margin-bottom: 4px;
 }
 
 .amount-value {
   font-size: 18px;
   font-weight: bold;
-  color: #F56C6C;
+  color: #D4A373;
 }
 
 .status-description {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 12px 16px;
-  background-color: #f4f4f5;
-  border-radius: 4px;
+  padding: 14px 18px;
+  background: linear-gradient(145deg, #EDE8E0, #E5DFD7);
+  border-radius: 16px;
   margin-bottom: 16px;
-  color: #909399;
+  color: #8B8276;
   font-size: 14px;
+  box-shadow: inset 2px 2px 5px rgba(0, 0, 0, 0.05), inset -2px -2px 5px rgba(255, 255, 255, 0.5);
 }
 
 .status-description .el-icon {
-  color: #e6a23c;
+  color: #D4A373;
   font-size: 16px;
 }
 
 .countdown {
-  color: #E6A23C;
+  color: #D4A373;
   font-weight: 500;
   margin-left: 8px;
 }
 
 .countdown-warning {
-  color: #E6A23C !important;
+  color: #D4A373 !important;
   font-weight: bold !important;
 }
 
 .countdown-danger {
-  color: #F56C6C !important;
+  color: #B85C5C !important;
   font-weight: bold !important;
 }
 
 .order-footer {
-  border-top: 1px solid #e8e8e8;
+  border-top: 1px solid #D4CFC7;
   padding-top: 16px;
   display: flex;
   justify-content: flex-end;
@@ -722,10 +859,129 @@ watch(
   gap: 12px;
 }
 
+.order-actions :deep(.el-button) {
+  border-radius: 20px;
+  padding: 10px 20px;
+  background: linear-gradient(145deg, #F8F6F2, #EDE8E0);
+  color: #8B8276;
+  border: none;
+  box-shadow: 4px 4px 10px rgba(0, 0, 0, 0.08), -3px -3px 8px rgba(255, 255, 255, 0.9);
+  transition: all 0.3s ease;
+}
+
+.order-actions :deep(.el-button:hover) {
+  color: #D4A373;
+  box-shadow: 2px 2px 6px rgba(0, 0, 0, 0.1), -2px -2px 6px rgba(255, 255, 255, 0.8);
+}
+
+.order-actions :deep(.el-button--primary) {
+  background: linear-gradient(145deg, #E8C49C, #D4A373);
+  color: #fff;
+  box-shadow: 5px 5px 12px rgba(212, 163, 115, 0.3), -3px -3px 8px rgba(255, 255, 255, 0.8);
+}
+
+.order-actions :deep(.el-button--primary:hover) {
+  background: linear-gradient(145deg, #D4A373, #C09060);
+  color: #fff;
+}
+
 .pagination {
   display: flex;
-  justify-content: flex-end;
-  margin-top: 24px;
+  justify-content: center;
+  margin-top: 30px;
+}
+
+.pagination :deep(.el-pagination) {
+  --el-pagination-bg-color: transparent;
+  --el-pagination-button-bg-color: transparent;
+  --el-pagination-hover-color: #D4A373;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.pagination :deep(.el-pagination .el-pagination__total) {
+  color: #857F79;
+  font-size: 13px;
+}
+
+.pagination :deep(.el-pagination .el-pagination__sizes) {
+  margin: 0;
+}
+
+.pagination :deep(.el-pagination .el-select__wrapper) {
+  background: #EBE5DF;
+  border-radius: 20px;
+  box-shadow:
+    4px 4px 8px rgba(0, 0, 0, 0.08),
+    -4px -4px 8px rgba(255, 255, 255, 0.8);
+  border: none;
+  padding: 6px 12px;
+}
+
+.pagination :deep(.el-pagination .el-pager) {
+  background: #EBE5DF;
+  border-radius: 24px;
+  padding: 6px 12px;
+  box-shadow:
+    4px 4px 8px rgba(0, 0, 0, 0.08),
+    -4px -4px 8px rgba(255, 255, 255, 0.8);
+  display: flex;
+  gap: 4px;
+}
+
+.pagination :deep(.el-pagination .btn-prev),
+.pagination :deep(.el-pagination .btn-next) {
+  background: transparent;
+  border: none;
+  color: #857F79;
+  font-size: 14px;
+  padding: 0 4px;
+}
+
+.pagination :deep(.el-pagination .number) {
+  background: transparent;
+  border-radius: 50%;
+  min-width: 32px;
+  height: 32px;
+  line-height: 32px;
+  color: #666;
+  font-size: 14px;
+  transition: all 0.2s ease;
+}
+
+.pagination :deep(.el-pagination .number:hover) {
+  color: #D4A373;
+}
+
+.pagination :deep(.el-pagination .number.is-active) {
+  background: #D4A373;
+  color: #fff;
+  box-shadow:
+    2px 2px 4px rgba(212, 163, 115, 0.3),
+    -2px -2px 4px rgba(255, 255, 255, 0.5);
+}
+
+.pagination :deep(.el-pagination .el-pagination__jump) {
+  color: #857F79;
+  font-size: 13px;
+  margin: 0;
+}
+
+.pagination :deep(.el-pagination .el-pagination__jump .el-input__wrapper) {
+  background: #EBE5DF;
+  border-radius: 20px;
+  box-shadow:
+    4px 4px 8px rgba(0, 0, 0, 0.08),
+    -4px -4px 8px rgba(255, 255, 255, 0.8);
+  border: none;
+  padding: 4px 12px;
+}
+
+.pagination :deep(.el-pagination .el-input__inner) {
+  background: transparent;
+  color: #666;
+  text-align: center;
 }
 
 /* 评价模态框样式 */

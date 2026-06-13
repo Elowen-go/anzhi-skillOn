@@ -124,7 +124,7 @@
         </div>
         
         <div class="filter-footer">
-          <div class="skill-count">共 {{ totalSkills }} 个技能</div>
+          <div class="skill-count">共 {{ displayedSkillCount }} 个技能</div>
           <button class="publish-btn" @click="navigateToCreateSkill">
             <svg width="16" height="16" viewBox="0 0 1024 1024" fill="currentColor">
               <path d="M480 480V128a32 32 0 0 1 64 0v352h352a32 32 0 1 1 0 64H544v352a32 32 0 1 1-64 0V544H128a32 32 0 0 1 0-64z"></path>
@@ -386,89 +386,42 @@ const loadSkills = async () => {
 
     let response = await skillExchangeApi.getSkillExchanges(params) as any
 
-    
-    // 处理完整的Axios响应对象
-    if (response.data) {
-      response = response.data
+    // 统一提取数据和总数 - 处理多种可能的返回格式
+    let listData: any[] = []
+    let totalCount: number = 0
+
+    const rawData: any = response?.data ?? response
+
+    if (Array.isArray(rawData)) {
+      listData = rawData
+      totalCount = rawData.length
+    } else if (rawData && Array.isArray(rawData.records)) {
+      listData = rawData.records
+      totalCount = Number(rawData.total || rawData.records.length || 0)
+    } else if (rawData && rawData.data && Array.isArray(rawData.data.records)) {
+      listData = rawData.data.records
+      totalCount = Number(rawData.data.total || rawData.data.records.length || 0)
     }
-    
-    // 转换后端返回的数据格式
-    if (Array.isArray(response)) {
-      // 后端返回的是直接的数组
 
-      skills.value = response.map((skill: any) => {
-
-
-        return {
-          id: String(skill.id || 0),
-          title: skill.title || '未知技能',
-          description: skill.description || '暂无描述',
-          category: getCategoryName(skill.categoryId),
-          tags: skill.tags ? skill.tags.split(',') : [],
-          image: skill.coverImage || `https://trae-api-cn.mchost.guru/api/ide/v1/text_to_image?prompt=${encodeURIComponent(skill.title || 'skill')}&image_size=square`,
-          username: skill.userName || skill.username || '未知用户',
-          userAvatar: skill.userAvatar || '',
-          userId: skill.userId || 0,
-          city: skill.city || '未知城市',
-          learnType: getLearnType(skill.learnType || 1),
-          createdAt: formatDate(skill.createTime || ''),
-          iCan: skill.iCan || '',
-          iWant: skill.iWant || ''
-        }
-      })
-      totalSkills.value = Number(response.length || 0)
-    } else if (response && response.records) {
-      // 后端返回的是带有records和total属性的对象
-
-      skills.value = response.records.map((skill: any) => {
-
-
-        return {
-          id: String(skill.id || 0),
-          title: skill.title || '未知技能',
-          description: skill.description || '暂无描述',
-          category: getCategoryName(skill.categoryId),
-          tags: skill.tags ? skill.tags.split(',') : [],
-          image: skill.coverImage || `https://trae-api-cn.mchost.guru/api/ide/v1/text_to_image?prompt=${encodeURIComponent(skill.title || 'skill')}&image_size=square`,
-          username: skill.userName || skill.username || '未知用户',
-          userAvatar: skill.userAvatar || '',
-          userId: skill.userId || 0,
-          city: skill.city || '未知城市',
-          learnType: getLearnType(skill.learnType || 1),
-          createdAt: formatDate(skill.createTime || ''),
-          iCan: skill.iCan || '',
-          iWant: skill.iWant || ''
-        }
-      })
-      totalSkills.value = Number(response.total || 0)
-    } else if (response && response.data && response.data.records) {
-      // 后端返回的是带有data.records和data.total属性的对象
-
-      skills.value = response.data.records.map((skill: any) => {
-
-
-        return {
-          id: String(skill.id || 0),
-          title: skill.title || '未知技能',
-          description: skill.description || '暂无描述',
-          category: getCategoryName(skill.categoryId),
-          tags: skill.tags ? skill.tags.split(',') : [],
-          image: skill.coverImage || `https://trae-api-cn.mchost.guru/api/ide/v1/text_to_image?prompt=${encodeURIComponent(skill.title || 'skill')}&image_size=square`,
-          username: skill.userName || skill.username || '未知用户',
-          userAvatar: skill.userAvatar || '',
-          userId: skill.userId || 0,
-          city: skill.city || '未知城市',
-          learnType: getLearnType(skill.learnType || 1),
-          createdAt: formatDate(skill.createTime || ''),
-          iCan: skill.iCan || '',
-          iWant: skill.iWant || ''
-        }
-      })
-      totalSkills.value = Number(response.total || 0)
-    } else {
-      skills.value = []
-      totalSkills.value = 0
-    }
+    skills.value = listData.map((skill: any) => {
+      return {
+        id: String(skill.id || 0),
+        title: skill.title || '未知技能',
+        description: skill.description || '暂无描述',
+        category: getCategoryName(skill.categoryId),
+        tags: skill.tags ? skill.tags.split(',') : [],
+        image: skill.coverImage || `https://trae-api-cn.mchost.guru/api/ide/v1/text_to_image?prompt=${encodeURIComponent(skill.title || 'skill')}&image_size=square`,
+        username: skill.userName || skill.username || '未知用户',
+        userAvatar: skill.userAvatar || '',
+        userId: skill.userId || 0,
+        city: skill.city || '未知城市',
+        learnType: getLearnType(skill.learnType || 1),
+        createdAt: formatDate(skill.createTime || ''),
+        iCan: skill.iCan || '',
+        iWant: skill.iWant || ''
+      }
+    })
+    totalSkills.value = totalCount
     
     // 获取用户信息
     if (skills.value.length > 0) {
@@ -576,6 +529,14 @@ const getLearnType = (learnType: number | string): string => {
 // 筛选后的技能列表
 const filteredSkills = computed(() => {
   return skills.value
+})
+
+// 显示的技能总数（包括AI匹配和搜索结果，去重）
+const displayedSkillCount = computed(() => {
+  const matchIds = new Set(recommendedMatches.value.map(m => m.skillExchange.id))
+  const skillIds = new Set(filteredSkills.value.map(s => s.id))
+  const allIds = new Set([...matchIds, ...skillIds])
+  return allIds.size
 })
 
 // 分页处理
@@ -1338,7 +1299,7 @@ onUnmounted(() => {
   color: #D4A373;
 }
 
-.pagination-container :deep(.el-pagination .number.active) {
+.pagination-container :deep(.el-pagination .number.is-active) {
   background: #D4A373;
   color: #fff;
   box-shadow:

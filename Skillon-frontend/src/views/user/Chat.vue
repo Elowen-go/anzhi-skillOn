@@ -4,6 +4,12 @@
     <div class="chat-sidebar">
       <div class="sidebar-header">
         <h3>消息</h3>
+        <div class="search-box">
+          <svg width="16" height="16" viewBox="0 0 1024 1024" fill="#857F79">
+            <path d="M909.6 854.5L649.9 594.8C690.2 542.7 714 477.5 714 408c0-172.3-139.7-312-312-312S90 235.7 90 408s139.7 312 312 312c69.5 0 134.7-23.8 186.8-64.1l259.7 259.7c6.6 6.6 15.3 10 24 10s17.4-3.4 24-10c13.3-13.3 13.3-34.7 0-48zM402 660c-139.2 0-252-112.8-252-252s112.8-252 252-252 252 112.8 252 252-112.8 252-252 252z"></path>
+          </svg>
+          <input type="text" placeholder="搜索会话..." class="search-input" />
+        </div>
       </div>
       <div class="conversation-list">
         <div 
@@ -14,8 +20,9 @@
           @click="selectConversation(conversation)"
         >
           <div class="conversation-avatar">
-            <img :src="getImageUrl(conversation.avatar || 'https://cube.elemecdn.com/3/7c/3ea6beec64369c2642b92c6726f1epng.png')" alt="头像" />
+            <img :src="getImageUrl(conversation.avatar || 'https://ui-avatars.com/api/?name=' + encodeURIComponent(conversation.name || 'User') + '&background=D4A373&color=fff&size=48')" alt="头像" />
             <span v-if="conversation.unreadCount > 0" class="unread-badge">{{ conversation.unreadCount }}</span>
+            <span v-if="conversation.online" class="online-dot"></span>
           </div>
           <div class="conversation-info">
             <div class="conversation-name">{{ conversation.name }}</div>
@@ -30,58 +37,120 @@
     <div class="chat-main" v-if="conversationId">
       <div class="chat-header">
         <div class="chat-user-info">
-          <img :src="getImageUrl(chatUser.avatar || 'https://cube.elemecdn.com/3/7c/3ea6beec64369c2642b92c6726f1epng.png')" alt="用户头像" class="user-avatar" />
+          <img :src="getImageUrl(chatUser.avatar || 'https://ui-avatars.com/api/?name=' + encodeURIComponent(chatUser.username || 'User') + '&background=D4A373&color=fff&size=48')" alt="用户头像" class="user-avatar" />
           <div class="user-info">
             <h3 class="user-name">{{ chatUser.username }}</h3>
-            <p class="user-status" v-if="onlineStatus">在线</p>
-            <p class="user-status" v-else>离线</p>
+            <p class="user-status" :class="{ 'online': onlineStatus }">{{ onlineStatus ? '在线' : '离线' }}</p>
           </div>
         </div>
-        <el-button type="primary" size="small" @click="goBack">返回</el-button>
+        <div class="header-actions">
+          <button class="action-btn" title="视频通话">
+            <svg width="20" height="20" viewBox="0 0 1024 1024" fill="#857F79">
+              <path d="M915.2 384H640V128c0-17.7-14.3-32-32-32H320c-17.7 0-32 14.3-32 32v256H108.8c-17.7 0-32 14.3-32 32v256c0 17.7 14.3 32 32 32h256v256c0 17.7 14.3 32 32 32h256c17.7 0 32-14.3 32-32V672h256c17.7 0 32-14.3 32-32v-256c0-17.7-14.3-32-32-32zM416 448c-26.5 0-48-21.5-48-48s21.5-48 48-48 48 21.5 48 48-21.5 48-48 48zm192 0c-26.5 0-48-21.5-48-48s21.5-48 48-48 48 21.5 48 48-21.5 48-48 48z"></path>
+            </svg>
+          </button>
+          <button class="action-btn" title="语音通话">
+            <svg width="20" height="20" viewBox="0 0 1024 1024" fill="#857F79">
+              <path d="M512 64C264.6 64 64 264.6 64 512s200.6 448 448 448 448-200.6 448-448S759.4 64 512 64zm0 820c-205.4 0-372-166.6-372-372s166.6-372 372-372 372 166.6 372 372-166.6 372-372 372z"></path>
+              <path d="M512 224c-45.9 0-83.3 37.4-83.3 83.3s37.4 83.3 83.3 83.3 83.3-37.4 83.3-83.3-37.4-83.3-83.3-83.3zm0 128c-24.6 0-44.7-20.1-44.7-44.7s20.1-44.7 44.7-44.7 44.7 20.1 44.7 44.7-20.1 44.7-44.7 44.7z"></path>
+              <path d="M512 448c-79.6 0-144 64.4-144 144v224c0 13.3 10.7 24 24 24s24-10.7 24-24V640c0-44.2 35.8-80 80-80s80 35.8 80 80v192c0 13.3 10.7 24 24 24s24-10.7 24-24V592c0-79.6-64.4-144-144-144zm0 208c-35.3 0-64-28.7-64-64s28.7-64 64-64 64 28.7 64 64-28.7 64-64 64z"></path>
+            </svg>
+          </button>
+          <button class="action-btn" title="更多">
+            <svg width="20" height="20" viewBox="0 0 1024 1024" fill="#857F79">
+              <path d="M512 512m-32 0a32 32 0 1 0 64 0 32 32 0 1 0-64 0ZM512 384m-32 0a32 32 0 1 0 64 0 32 32 0 1 0-64 0ZM512 640m-32 0a32 32 0 1 0 64 0 32 32 0 1 0-64 0Z"></path>
+            </svg>
+          </button>
+        </div>
       </div>
       
       <div class="chat-messages" ref="chatMessages">
+        <div class="date-divider" v-if="messages.length > 0">
+          <span>今天</span>
+        </div>
         <div v-for="(message, index) in messages" :key="index" class="message-item" :class="{ 'self-message': message.isSelf }">
-          <div class="message-content" :class="{ 'self-content': message.isSelf }">
-            <p v-if="message.type === 'text'" class="message-text">{{ message.content }}</p>
-            <div v-else-if="message.type === 'image'" class="message-image">
-              <el-image
-                :src="getImageUrl(message.content)"
-                :preview-src-list="[getImageUrl(message.content)]"
-                fit="cover"
-                class="message-img"
-              />
+          <!-- 对方消息：头像在左，消息+时间包裹在右 -->
+          <template v-if="!message.isSelf">
+            <div class="message-avatar-column">
+              <img :src="getImageUrl(chatUser.avatar || 'https://ui-avatars.com/api/?name=' + encodeURIComponent(chatUser.username || 'User') + '&background=D4A373&color=fff&size=40')" class="message-avatar" />
             </div>
-            <div class="message-footer">
-              <span class="message-time">{{ message.time }}</span>
-              <span v-if="message.isSelf" class="message-status" :class="{ 'read': message.read }">
-                {{ message.read ? '已读' : '未读' }}
-              </span>
+            <div class="other-message-body">
+              <p v-if="message.type === 'text'" class="message-text">{{ message.content }}</p>
+              <div v-else-if="message.type === 'image'" class="message-image">
+                <el-image
+                  :src="getImageUrl(message.content)"
+                  :preview-src-list="[getImageUrl(message.content)]"
+                  fit="cover"
+                  class="message-img"
+                />
+              </div>
+              <span class="message-time other-time">{{ message.time }}</span>
             </div>
-          </div>
+          </template>
+          
+          <!-- 我的消息：消息内容+时间+已读 包裹在一起，和头像在一行 -->
+          <template v-else>
+            <div class="self-message-body">
+              <div class="message-bubble-wrapper">
+                <p v-if="message.type === 'text'" class="message-text self-text">{{ message.content }}</p>
+                <div v-else-if="message.type === 'image'" class="message-image">
+                  <el-image
+                    :src="getImageUrl(message.content)"
+                    :preview-src-list="[getImageUrl(message.content)]"
+                    fit="cover"
+                    class="message-img"
+                  />
+                </div>
+                <div class="message-meta-row">
+                  <span class="message-time">{{ message.time }}</span>
+                  <span class="message-status" :class="{ 'read': message.read }">
+                    {{ message.read ? '已读' : '未读' }}
+                  </span>
+                </div>
+              </div>
+              <div class="message-avatar-column">
+                <img :src="getImageUrl(currentUserAvatar || 'https://ui-avatars.com/api/?name=Me&background=D4A373&color=fff&size=40')" class="message-avatar" />
+              </div>
+            </div>
+          </template>
         </div>
       </div>
       
       <div class="chat-input">
-        <el-upload
-          class="avatar-uploader"
-          :action="''"
-          :auto-upload="false"
-          :on-change="handleImageUpload"
-          :show-file-list="false"
-        >
-          <el-button size="small" type="primary">
-            <el-icon><Camera /></el-icon>
-          </el-button>
-        </el-upload>
-        <el-input
-          v-model="inputMessage"
-          type="textarea"
-          placeholder="输入消息..."
-          :rows="2"
-          @keyup.enter.exact="sendMessage"
-        ></el-input>
-        <el-button type="primary" @click="sendMessage">发送</el-button>
+        <div class="input-tools">
+          <input
+            type="file"
+            ref="imageInput"
+            accept="image/*"
+            style="display: none"
+            @change="onImageSelect"
+          />
+          <button class="tool-btn" title="图片" @click="triggerImageUpload">
+            <svg width="20" height="20" viewBox="0 0 1024 1024" fill="#857F79">
+              <path d="M928 128H96c-17.7 0-32 14.3-32 32v704c0 17.7 14.3 32 32 32h832c17.7 0 32-14.3 32-32V160c0-17.7-14.3-32-32-32zm-32 664c0 4.4-3.6 8-8 8H136c-4.4 0-8-3.6-8-8v-80c0-4.4 3.6-8 8-8h120v-64c0-17.7 14.3-32 32-32h160c17.7 0 32 14.3 32 32v64h120v-64c0-17.7 14.3-32 32-32h160c17.7 0 32 14.3 32 32v64h120c4.4 0 8 3.6 8 8v80zM480 400c0 44.2-35.8 80-80 80s-80-35.8-80-80 35.8-80 80-80 80 35.8 80 80zm0 128c-70.7 0-128-57.3-128-128s57.3-128 128-128 128 57.3 128 128-57.3 128-128 128zm416-288H256c-4.4 0-8-3.6-8-8v-64c0-4.4 3.6-8 8-8h640c4.4 0 8 3.6 8 8v64c0 4.4-3.6 8-8 8z"></path>
+            </svg>
+          </button>
+          <button class="tool-btn" title="表情">
+            <svg width="20" height="20" viewBox="0 0 1024 1024" fill="#857F79">
+              <path d="M512 64C264.6 64 64 264.6 64 512s200.6 448 448 448 448-200.6 448-448S759.4 64 512 64zm0 820c-205.4 0-372-166.6-372-372s166.6-372 372-372 372 166.6 372 372-166.6 372-372 372z"></path>
+              <path d="M352 384c-44.2 0-80 35.8-80 80s35.8 80 80 80 80-35.8 80-80-35.8-80-80-80zm160 128c0-44.2-35.8-80-80-80s-80 35.8-80 80 35.8 80 80 80 80-35.8 80-80zm160-128c-44.2 0-80 35.8-80 80s35.8 80 80 80 80-35.8 80-80-35.8-80-80-80z"></path>
+            </svg>
+          </button>
+        </div>
+        <div class="input-wrapper">
+          <input
+            v-model="inputMessage"
+            type="text"
+            placeholder="输入消息..."
+            class="message-input"
+            @keyup.enter.exact="sendMessage"
+          />
+        </div>
+        <button class="send-btn" @click="sendMessage">
+          <svg width="20" height="20" viewBox="0 0 1024 1024" fill="white">
+            <path d="M0 512l320-128 192-320 192 320 320 128-320 128-192 320-192-320z" transform="rotate(90 512 512)"></path>
+          </svg>
+        </button>
       </div>
     </div>
     
@@ -105,6 +174,7 @@ import { getImageUrl } from '../../utils/url'
 const route = useRoute()
 const router = useRouter()
 const chatMessages = ref<HTMLElement | null>(null)
+const imageInput = ref<HTMLInputElement | null>(null)
 
 // 聊天用户信息
 const chatUser = ref({
@@ -128,6 +198,9 @@ const conversationId = ref('')
 
 // 会话列表
 const conversations = ref<any[]>([])
+
+// 当前用户头像
+const currentUserAvatar = ref(localStorage.getItem('avatar') || '')
 
 // 初始化聊天
 const initChat = async () => {
@@ -423,6 +496,22 @@ const handleImageUpload = async (file: any) => {
   }
 }
 
+// 触发图片上传
+const triggerImageUpload = () => {
+  imageInput.value?.click()
+}
+
+// 选择图片后上传
+const onImageSelect = async (event: Event) => {
+  const target = event.target as HTMLInputElement
+  const file = target.files?.[0]
+  if (file) {
+    await handleImageUpload({ raw: file })
+    // 清空 input 以便可以再次选择同一文件
+    target.value = ''
+  }
+}
+
 // 滚动到底部
 const scrollToBottom = () => {
   setTimeout(() => {
@@ -447,29 +536,53 @@ onMounted(() => {
 <style scoped>
 .chat-container {
   display: flex;
-  height: 100vh;
-  background-color: #f5f7fa;
+  height: calc(100vh - 80px);
+  max-width: 1200px;
+  margin: 70px auto 10px;
+  background: linear-gradient(145deg, #F5F1EB, #EBE5DF);
+  border-radius: 24px;
+  box-shadow: 12px 12px 24px rgba(180, 174, 168, 0.3), -8px -8px 16px rgba(255, 255, 255, 0.8);
+  overflow: hidden;
 }
 
 /* 左侧会话列表 */
 .chat-sidebar {
-  width: 300px;
-  border-right: 1px solid #e4e7ed;
-  background-color: #ffffff;
+  width: 320px;
+  border-right: 1px solid #D4CFC9;
+  background: linear-gradient(180deg, #F5F1EB 0%, #EBE5DF 100%);
   display: flex;
   flex-direction: column;
 }
 
 .sidebar-header {
-  padding: 16px;
-  border-bottom: 1px solid #e4e7ed;
+  padding: 20px 16px;
 }
 
 .sidebar-header h3 {
-  margin: 0;
-  font-size: 18px;
-  font-weight: 600;
-  color: #303133;
+  display: none;
+}
+
+.search-box {
+  display: flex;
+  align-items: center;
+  background: #EBE5DF;
+  border-radius: 24px;
+  padding: 12px 16px;
+  box-shadow: inset 3px 3px 6px rgba(205, 199, 192, 0.6), inset -2px -2px 4px rgba(255, 255, 255, 0.9);
+}
+
+.search-input {
+  flex: 1;
+  border: none;
+  background: transparent;
+  outline: none;
+  font-size: 14px;
+  color: #666;
+  margin-left: 8px;
+}
+
+.search-input::placeholder {
+  color: #9B958F;
 }
 
 .conversation-list {
@@ -478,21 +591,21 @@ onMounted(() => {
 }
 
 .conversation-item {
-  padding: 16px;
-  border-bottom: 1px solid #f0f2f5;
+  padding: 14px 16px;
   display: flex;
   align-items: center;
   gap: 12px;
   cursor: pointer;
-  transition: background-color 0.2s;
+  transition: all 0.2s ease;
 }
 
 .conversation-item:hover {
-  background-color: #f5f7fa;
+  background: rgba(255, 255, 255, 0.6);
 }
 
 .conversation-item.active {
-  background-color: #ecf5ff;
+  background: #fff;
+  border-left: 3px solid #D4A373;
 }
 
 .conversation-avatar {
@@ -506,13 +619,24 @@ onMounted(() => {
   object-fit: cover;
 }
 
+.online-dot {
+  position: absolute;
+  bottom: 2px;
+  right: 2px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #67C23A;
+  border: 2px solid #fff;
+}
+
 .unread-badge {
   position: absolute;
   top: -4px;
   right: -4px;
-  background-color: #f56c6c;
+  background-color: #E57373;
   color: #ffffff;
-  font-size: 12px;
+  font-size: 11px;
   font-weight: 600;
   width: 20px;
   height: 20px;
@@ -539,7 +663,7 @@ onMounted(() => {
 
 .conversation-preview {
   font-size: 12px;
-  color: #909399;
+  color: #9B958F;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -547,7 +671,7 @@ onMounted(() => {
 
 .conversation-time {
   font-size: 11px;
-  color: #909399;
+  color: #B8B2AC;
 }
 
 /* 右侧聊天区 */
@@ -555,28 +679,27 @@ onMounted(() => {
   flex: 1;
   display: flex;
   flex-direction: column;
-  background-color: #f5f7fa;
+  background-color: #F5F1EB;
 }
 
 .chat-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 16px;
-  background-color: #ffffff;
-  border-bottom: 1px solid #e4e7ed;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+  padding: 16px 24px;
+  background: #F5F1EB;
+  border-bottom: 1px solid #E0DAD2;
 }
 
 .chat-user-info {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 14px;
 }
 
 .user-avatar {
-  width: 48px;
-  height: 48px;
+  width: 52px;
+  height: 52px;
   border-radius: 50%;
   object-fit: cover;
 }
@@ -592,6 +715,229 @@ onMounted(() => {
   font-weight: 600;
   color: #303133;
   margin: 0;
+}
+
+.user-status {
+  font-size: 12px;
+  color: #67C23A;
+  margin: 0;
+}
+
+.user-status.online {
+  color: #67C23A;
+}
+
+.header-actions {
+  display: flex;
+  gap: 4px;
+}
+
+.action-btn {
+  width: 38px;
+  height: 38px;
+  border: none;
+  border-radius: 50%;
+  background: #EBE5DF;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s ease;
+  box-shadow: inset 2px 2px 4px rgba(205, 199, 192, 0.5), inset -1px -1px 2px rgba(255, 255, 255, 0.8);
+}
+
+.action-btn:hover {
+  background: #F5F1EB;
+}
+
+/* 聊天消息区域 */
+.chat-messages {
+  flex: 1;
+  padding: 24px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.date-divider {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 12px 0;
+}
+
+.date-divider span {
+  padding: 8px 20px;
+  background: #E6E0DA;
+  border-radius: 24px;
+  font-size: 12px;
+  color: #9B958F;
+}
+
+.message-item {
+  display: flex;
+  gap: 12px;
+  background: transparent;
+  border: none;
+}
+
+.message-avatar-column {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.message-avatar {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.message-content {
+  display: contents;
+}
+
+.message-text {
+  margin: 0;
+  padding: 14px 20px;
+  background: #EBE5DF;
+  border-radius: 24px;
+  font-size: 14px;
+  color: #3D3D3D;
+  line-height: 1.6;
+  border: none;
+  box-shadow: none;
+}
+
+.self-content .message-text {
+  background: linear-gradient(145deg, #D4A373, #C9956A);
+  color: #FFFFFF;
+  border-radius: 24px;
+}
+
+.message-image {
+  max-width: 220px;
+  border-radius: 16px;
+  overflow: hidden;
+  margin-top: 8px;
+}
+
+.message-img {
+  width: 100%;
+  height: auto;
+}
+
+.message-footer {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 8px;
+}
+
+.message-time {
+  font-size: 12px;
+  color: #B8B2AC;
+}
+
+.message-status {
+  font-size: 11px;
+  color: #B8B2AC;
+}
+
+.message-status.read {
+  color: #67C23A;
+}
+
+/* 输入区域 */
+.chat-input {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 24px;
+  background: #F5F1EB;
+  border-top: 1px solid #E0DAD2;
+}
+
+.input-tools {
+  display: flex;
+  gap: 8px;
+}
+
+.tool-btn {
+  width: 40px;
+  height: 40px;
+  border: none;
+  border-radius: 50%;
+  background: #EBE5DF;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s ease;
+  box-shadow: inset 2px 2px 4px rgba(205, 199, 192, 0.5), inset -1px -1px 2px rgba(255, 255, 255, 0.8);
+}
+
+.tool-btn:hover {
+  background: #E0DAD2;
+}
+
+.input-wrapper {
+  flex: 1;
+  background: #EBE5DF;
+  border-radius: 24px;
+  padding: 0 24px;
+  box-shadow: inset 2px 2px 6px rgba(205, 199, 192, 0.5), inset -2px -2px 4px rgba(255, 255, 255, 0.8);
+}
+
+.message-input {
+  width: 100%;
+  height: 44px;
+  border: none;
+  background: transparent;
+  outline: none;
+  font-size: 14px;
+  color: #303133;
+}
+
+.message-input::placeholder {
+  color: #9B958F;
+}
+
+.send-btn {
+  width: 44px;
+  height: 44px;
+  border: none;
+  border-radius: 50%;
+  background: linear-gradient(145deg, #D4A373, #C9956A);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s ease;
+  box-shadow: 4px 4px 8px rgba(212, 163, 115, 0.3), -2px -2px 4px rgba(255, 255, 255, 0.5);
+}
+
+.send-btn:hover {
+  transform: translateY(-1px);
+  box-shadow: 5px 5px 10px rgba(212, 163, 115, 0.4), -3px -3px 6px rgba(255, 255, 255, 0.6);
+}
+
+.send-btn:active {
+  transform: translateY(1px);
+  box-shadow: 2px 2px 4px rgba(212, 163, 115, 0.2);
+}
+
+/* 空状态 */
+.chat-empty {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: #F5F1EB;
 }
 
 .user-status {
@@ -626,24 +972,69 @@ onMounted(() => {
   }
 }
 
-.self-message {
+.message-item.self-message {
   align-self: flex-end;
-  justify-content: flex-end;
 }
 
-.message-content {
-  padding: 10px 14px;
-  border-radius: 18px;
-  background-color: #ffffff;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
+.other-message-body {
   display: flex;
   flex-direction: column;
+  align-items: flex-start;
   gap: 4px;
 }
 
+.other-message-body .other-time {
+  font-size: 11px;
+  color: #B8B2AC;
+  margin-left: 4px;
+}
+
+.self-message-body {
+  display: flex;
+  flex-direction: row;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.message-bubble-wrapper {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+}
+
+.message-bubble-wrapper .self-text {
+  background: linear-gradient(145deg, #D4A373, #C9956A);
+  color: #FFFFFF;
+}
+
+.message-meta-row {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+.message-meta-row .message-time {
+  font-size: 11px;
+  color: #B8B2AC;
+}
+
+.message-meta-row .message-status {
+  font-size: 11px;
+  color: #B8B2AC;
+}
+
+.message-meta-row .message-status.read {
+  color: #67C23A;
+}
+
+.message-content {
+  display: contents;
+}
+
 .self-content {
-  background-color: #409eff;
-  color: #ffffff;
+  /* 背景色由 .message-text 控制 */
 }
 
 .message-text {

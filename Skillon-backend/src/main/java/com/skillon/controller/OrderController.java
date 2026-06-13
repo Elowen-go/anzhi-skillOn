@@ -56,13 +56,22 @@ public class OrderController {
      * @return 订单实体列表或错误信息
      */
     @GetMapping("/user/{userId}")
-    public Response<List<OrderDTO>> getOrdersByUserId(
+    public Response<java.util.Map<String, Object>> getOrdersByUserId(
             @PathVariable Long userId,
-            @RequestParam(required = false) Integer page,
-            @RequestParam(required = false) Integer size,
+            @RequestParam(required = false, defaultValue = "1") Integer page,
+            @RequestParam(required = false, defaultValue = "10") Integer size,
             @RequestParam(required = false) Integer status) {
-        List<Order> orders = orderService.getOrdersByUserId(userId, page, size, status);
-        List<OrderDTO> orderDTOs = orders.stream().map(order -> {
+        // 先获取所有符合条件的订单（不分页）用于计算总数
+        List<Order> allOrders = orderService.getOrdersByUserId(userId, null, null, status);
+        int total = allOrders.size();
+        
+        // 处理分页
+        int start = (page - 1) * size;
+        int end = Math.min(start + size, total);
+        List<Order> paginatedOrders = start < end ? allOrders.subList(start, end) : new java.util.ArrayList<>();
+        
+        // 转换为DTO
+        List<OrderDTO> orderDTOs = paginatedOrders.stream().map(order -> {
             OrderDTO dto = OrderDTO.fromOrder(order);
             // 获取服务名称
             ServiceEntity service = serviceService.getServiceById(order.getServiceId());
@@ -76,7 +85,13 @@ public class OrderController {
             }
             return dto;
         }).collect(Collectors.toList());
-        return Response.success(orderDTOs);
+        
+        // 构建响应对象
+        java.util.Map<String, Object> response = new java.util.HashMap<>();
+        response.put("records", orderDTOs);
+        response.put("total", total);
+        
+        return Response.success(response);
     }
 
     /**

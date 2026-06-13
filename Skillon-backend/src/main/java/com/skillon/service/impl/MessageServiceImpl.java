@@ -14,10 +14,12 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 @Service
 public class MessageServiceImpl extends ServiceImpl<MessageMapper, Message> implements MessageService {
@@ -113,15 +115,26 @@ public class MessageServiceImpl extends ServiceImpl<MessageMapper, Message> impl
         Page<Message> messagePage = new Page<>(page, size);
         Page<Message> resultPage = page(messagePage, queryWrapper);
 
-        List<MessageDTO> messageDTOs = resultPage.getRecords().stream()
+        List<Message> records = resultPage.getRecords();
+
+        // 批量查询所有相关用户（修复 N+1 问题）
+        List<Long> userIds = records.stream()
+                .flatMap(msg -> Stream.of(msg.getSenderId(), msg.getReceiverId()))
+                .distinct()
+                .collect(Collectors.toList());
+        Map<Long, User> userMap = userIds.isEmpty() ? Collections.emptyMap() :
+                userMapper.selectBatchIds(userIds).stream()
+                        .collect(Collectors.toMap(User::getId, u -> u));
+
+        List<MessageDTO> messageDTOs = records.stream()
                 .map(message -> {
                     MessageDTO dto = new MessageDTO(message);
-                    User sender = userMapper.selectById(message.getSenderId());
+                    User sender = userMap.get(message.getSenderId());
                     if (sender != null) {
                         dto.setSenderName(sender.getUsername());
                         dto.setSenderAvatar(sender.getAvatar());
                     }
-                    User receiver = userMapper.selectById(message.getReceiverId());
+                    User receiver = userMap.get(message.getReceiverId());
                     if (receiver != null) {
                         dto.setReceiverName(receiver.getUsername());
                     }

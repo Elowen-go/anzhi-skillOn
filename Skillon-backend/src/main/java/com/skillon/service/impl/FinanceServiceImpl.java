@@ -4,16 +4,16 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.skillon.entity.FinanceRecord;
-import com.skillon.entity.WithdrawalApply;
 import com.skillon.mapper.FinanceRecordMapper;
+import com.skillon.mapper.WithdrawalApplyMapper;
 import com.skillon.service.FinanceService;
 import com.skillon.service.WithdrawalApplyService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
-import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -24,6 +24,9 @@ public class FinanceServiceImpl extends ServiceImpl<FinanceRecordMapper, Finance
 
     @Autowired
     private WithdrawalApplyService withdrawalApplyService;
+    
+    @Autowired
+    private WithdrawalApplyMapper withdrawalApplyMapper;
 
     public FinanceServiceImpl() {
     }
@@ -64,6 +67,7 @@ public class FinanceServiceImpl extends ServiceImpl<FinanceRecordMapper, Finance
      * @param remark 提现备注
      * @return 提现记录
      */
+    @Transactional(rollbackFor = Exception.class)
     @Override
     public FinanceRecord createWithdrawal(Long merchantId, double amount, String remark) {
         // 检查余额是否足够
@@ -115,38 +119,24 @@ public class FinanceServiceImpl extends ServiceImpl<FinanceRecordMapper, Finance
                 break;
         }
         
-        // 获取收入统计
-        QueryWrapper<FinanceRecord> incomeQuery = new QueryWrapper<>();
-        incomeQuery.eq("merchant_id", merchantId);
-        incomeQuery.eq("type", 1); // 收入
-        incomeQuery.eq("status", 2); // 已完成
-        incomeQuery.ge("create_time", start);
-        List<FinanceRecord> incomeRecords = baseMapper.selectList(incomeQuery);
-        double totalIncome = incomeRecords.stream()
-                .mapToDouble(record -> record.getAmount().doubleValue())
-                .sum();
+        // 一次分组聚合查询替代三次全量查询（修复全量加载问题）
+        QueryWrapper<FinanceRecord> statsQuery = new QueryWrapper<>();
+        statsQuery.select("type", "COALESCE(SUM(amount), 0) as total")
+                .eq("merchant_id", merchantId)
+                .in("type", 1, 2, 3)
+                .eq("status", 2)
+                .ge("create_time", start)
+                .groupBy("type");
+        List<Map<String, Object>> statsResult = baseMapper.selectMaps(statsQuery);
         
-        // 获取提现统计
-        QueryWrapper<FinanceRecord> withdrawalQuery = new QueryWrapper<>();
-        withdrawalQuery.eq("merchant_id", merchantId);
-        withdrawalQuery.eq("type", 2); // 提现
-        withdrawalQuery.eq("status", 2); // 已完成
-        withdrawalQuery.ge("create_time", start);
-        List<FinanceRecord> withdrawalRecords = baseMapper.selectList(withdrawalQuery);
-        double totalWithdrawal = withdrawalRecords.stream()
-                .mapToDouble(record -> record.getAmount().doubleValue())
-                .sum();
-        
-        // 获取退款统计
-        QueryWrapper<FinanceRecord> refundQuery = new QueryWrapper<>();
-        refundQuery.eq("merchant_id", merchantId);
-        refundQuery.eq("type", 3); // 退款
-        refundQuery.eq("status", 2); // 已完成
-        refundQuery.ge("create_time", start);
-        List<FinanceRecord> refundRecords = baseMapper.selectList(refundQuery);
-        double totalRefund = refundRecords.stream()
-                .mapToDouble(record -> record.getAmount().doubleValue())
-                .sum();
+        double totalIncome = 0, totalWithdrawal = 0, totalRefund = 0;
+        for (Map<String, Object> row : statsResult) {
+            int type = ((Number) row.get("type")).intValue();
+            double total = ((Number) row.get("total")).doubleValue();
+            if (type == 1) totalIncome = total;
+            else if (type == 2) totalWithdrawal = total;
+            else if (type == 3) totalRefund = total;
+        }
         
         // 计算净收入
         double netIncome = totalIncome - totalRefund;
@@ -157,9 +147,9 @@ public class FinanceServiceImpl extends ServiceImpl<FinanceRecordMapper, Finance
         stats.put("totalRefund", totalRefund);
         stats.put("netIncome", netIncome);
         stats.put("balance", getMerchantBalance(merchantId));
-        stats.put("frozenAmount", getFrozenAmount(merchantId)); // 添加冻结金额
+        stats.put("frozenAmount", getFrozenAmount(merchantId));
         
-        // 获取收入趋势
+        // 获取收入趋势（使用SQL聚合，避免全量加载）
         List<Map<String, Object>> incomeTrend = new ArrayList<>();
         
         if (period.equals("day")) {
@@ -169,14 +159,12 @@ public class FinanceServiceImpl extends ServiceImpl<FinanceRecordMapper, Finance
                 LocalDateTime hourEnd = hourStart.plusHours(1);
                 
                 QueryWrapper<FinanceRecord> hourQuery = new QueryWrapper<>();
-                hourQuery.eq("merchant_id", merchantId);
-                hourQuery.eq("type", 1);
-                hourQuery.eq("status", 2);
-                hourQuery.between("create_time", hourStart, hourEnd);
-                List<FinanceRecord> hourRecords = baseMapper.selectList(hourQuery);
-                double hourIncome = hourRecords.stream()
-                        .mapToDouble(record -> record.getAmount().doubleValue())
-                        .sum();
+                hourQuery.select("COALESCE(SUM(amount), 0) as total")
+                        .eq("merchant_id", merchantId)
+                        .eq("type", 1)
+                        .eq("status", 2)
+                        .between("create_time", hourStart, hourEnd);
+                double hourIncome = aggregateAmount(baseMapper.selectMaps(hourQuery));
                 
                 Map<String, Object> hourData = new HashMap<>();
                 hourData.put("time", hourStart.getHour() + "时");
@@ -190,14 +178,12 @@ public class FinanceServiceImpl extends ServiceImpl<FinanceRecordMapper, Finance
                 LocalDateTime dayEnd = dayStart.plusDays(1);
                 
                 QueryWrapper<FinanceRecord> dayQuery = new QueryWrapper<>();
-                dayQuery.eq("merchant_id", merchantId);
-                dayQuery.eq("type", 1);
-                dayQuery.eq("status", 2);
-                dayQuery.between("create_time", dayStart, dayEnd);
-                List<FinanceRecord> dayRecords = baseMapper.selectList(dayQuery);
-                double dayIncome = dayRecords.stream()
-                        .mapToDouble(record -> record.getAmount().doubleValue())
-                        .sum();
+                dayQuery.select("COALESCE(SUM(amount), 0) as total")
+                        .eq("merchant_id", merchantId)
+                        .eq("type", 1)
+                        .eq("status", 2)
+                        .between("create_time", dayStart, dayEnd);
+                double dayIncome = aggregateAmount(baseMapper.selectMaps(dayQuery));
                 
                 Map<String, Object> dayData = new HashMap<>();
                 dayData.put("time", dayStart.getDayOfMonth() + "日");
@@ -212,14 +198,12 @@ public class FinanceServiceImpl extends ServiceImpl<FinanceRecordMapper, Finance
                 LocalDateTime dayEnd = dayStart.plusDays(1);
                 
                 QueryWrapper<FinanceRecord> dayQuery = new QueryWrapper<>();
-                dayQuery.eq("merchant_id", merchantId);
-                dayQuery.eq("type", 1);
-                dayQuery.eq("status", 2);
-                dayQuery.between("create_time", dayStart, dayEnd);
-                List<FinanceRecord> dayRecords = baseMapper.selectList(dayQuery);
-                double dayIncome = dayRecords.stream()
-                        .mapToDouble(record -> record.getAmount().doubleValue())
-                        .sum();
+                dayQuery.select("COALESCE(SUM(amount), 0) as total")
+                        .eq("merchant_id", merchantId)
+                        .eq("type", 1)
+                        .eq("status", 2)
+                        .between("create_time", dayStart, dayEnd);
+                double dayIncome = aggregateAmount(baseMapper.selectMaps(dayQuery));
                 
                 Map<String, Object> dayData = new HashMap<>();
                 dayData.put("time", dayStart.getDayOfMonth() + "日");
@@ -233,14 +217,12 @@ public class FinanceServiceImpl extends ServiceImpl<FinanceRecordMapper, Finance
                 LocalDateTime monthEnd = monthStart.plusMonths(1);
                 
                 QueryWrapper<FinanceRecord> monthQuery = new QueryWrapper<>();
-                monthQuery.eq("merchant_id", merchantId);
-                monthQuery.eq("type", 1);
-                monthQuery.eq("status", 2);
-                monthQuery.between("create_time", monthStart, monthEnd);
-                List<FinanceRecord> monthRecords = baseMapper.selectList(monthQuery);
-                double monthIncome = monthRecords.stream()
-                        .mapToDouble(record -> record.getAmount().doubleValue())
-                        .sum();
+                monthQuery.select("COALESCE(SUM(amount), 0) as total")
+                        .eq("merchant_id", merchantId)
+                        .eq("type", 1)
+                        .eq("status", 2)
+                        .between("create_time", monthStart, monthEnd);
+                double monthIncome = aggregateAmount(baseMapper.selectMaps(monthQuery));
                 
                 Map<String, Object> monthData = new HashMap<>();
                 monthData.put("time", monthStart.getMonth().getValue() + "月");
@@ -254,31 +236,34 @@ public class FinanceServiceImpl extends ServiceImpl<FinanceRecordMapper, Finance
     }
     
     /**
+     * 从聚合查询结果中提取金额
+     */
+    private double aggregateAmount(List<Map<String, Object>> result) {
+        return result.isEmpty() ? 0 : ((Number) result.get(0).get("total")).doubleValue();
+    }
+    
+    /**
      * 获取商户可用余额
      * @param merchantId 商户ID
      * @return 可用余额
      */
     @Override
     public double getMerchantBalance(Long merchantId) {
-        // 计算总收入
+        // 使用 SQL SUM 聚合查询，避免全量加载（修复全量加载问题）
         QueryWrapper<FinanceRecord> incomeQuery = new QueryWrapper<>();
-        incomeQuery.eq("merchant_id", merchantId);
-        incomeQuery.eq("type", 1); // 收入
-        incomeQuery.eq("status", 2); // 已完成
-        List<FinanceRecord> incomeRecords = baseMapper.selectList(incomeQuery);
-        double totalIncome = incomeRecords.stream()
-                .mapToDouble(record -> record.getAmount().doubleValue())
-                .sum();
+        incomeQuery.select("COALESCE(SUM(amount), 0) as total")
+                .eq("merchant_id", merchantId)
+                .eq("type", 1) // 收入
+                .eq("status", 2); // 已完成
+        double totalIncome = aggregateAmount(baseMapper.selectMaps(incomeQuery));
         
         // 计算总支出（提现和退款）
         QueryWrapper<FinanceRecord> expenseQuery = new QueryWrapper<>();
-        expenseQuery.eq("merchant_id", merchantId);
-        expenseQuery.in("type", 2, 3); // 提现和退款
-        expenseQuery.eq("status", 2); // 已完成
-        List<FinanceRecord> expenseRecords = baseMapper.selectList(expenseQuery);
-        double totalExpense = expenseRecords.stream()
-                .mapToDouble(record -> record.getAmount().doubleValue())
-                .sum();
+        expenseQuery.select("COALESCE(SUM(amount), 0) as total")
+                .eq("merchant_id", merchantId)
+                .in("type", 2, 3) // 提现和退款
+                .eq("status", 2); // 已完成
+        double totalExpense = aggregateAmount(baseMapper.selectMaps(expenseQuery));
         
         // 计算冻结金额（待处理的提现申请）
         double frozenAmount = getFrozenAmount(merchantId);
@@ -291,12 +276,10 @@ public class FinanceServiceImpl extends ServiceImpl<FinanceRecordMapper, Finance
      * 获取商家冻结金额（待处理的提现申请）
      */
     public double getFrozenAmount(Long merchantId) {
-        List<WithdrawalApply> pendingList = withdrawalApplyService.list(
-                new LambdaQueryWrapper<WithdrawalApply>()
-                        .eq(WithdrawalApply::getMerchantId, merchantId)
-                        .eq(WithdrawalApply::getStatus, 0)); // 0-待处理
-        return pendingList.stream()
-                .mapToDouble(record -> record.getAmount().doubleValue())
-                .sum();
+        QueryWrapper<com.skillon.entity.WithdrawalApply> query = new QueryWrapper<>();
+        query.select("COALESCE(SUM(amount), 0) as total")
+                .eq("merchant_id", merchantId)
+                .eq("status", 0); // 0-待处理
+        return aggregateAmount(withdrawalApplyMapper.selectMaps(query));
     }
 }

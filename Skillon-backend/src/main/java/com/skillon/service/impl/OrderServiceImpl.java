@@ -1,6 +1,7 @@
 package com.skillon.service.impl;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.skillon.entity.FinanceRecord;
 import com.skillon.entity.Message;
@@ -12,9 +13,12 @@ import com.skillon.service.MessageService;
 import com.skillon.service.OrderService;
 import com.skillon.service.ServiceService;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
@@ -40,6 +44,7 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
      * @param order 订单实体
      * @return 创建的订单实体
      */
+    @Transactional(rollbackFor = Exception.class)
     @Override
     public Order createOrder(Order order) {
         // 检查并扣减库存（仅对限量服务生效）
@@ -175,6 +180,7 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
      * @param paymentMethod 支付方式
      * @return 是否支付成功
      */
+    @Transactional(rollbackFor = Exception.class)
     @Override
     public boolean payOrder(Long orderId, Integer paymentMethod) {
         Order order = getById(orderId);
@@ -208,6 +214,7 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
      * @param orderId 订单ID
      * @return 是否取消成功
      */
+    @Transactional(rollbackFor = Exception.class)
     @Override
     public boolean cancelOrder(Long orderId) {
         Order order = getById(orderId);
@@ -233,6 +240,7 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
      * @param orderId 订单ID
      * @return 是否完成成功
      */
+    @Transactional(rollbackFor = Exception.class)
     @Override
     public boolean completeOrder(Long orderId) {
         Order order = getById(orderId);
@@ -286,11 +294,13 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
      */
     @Override
     public double getTotalRevenue(Long merchantId) {
-        LambdaQueryWrapper<Order> queryWrapper = new LambdaQueryWrapper<Order>()
-                .eq(Order::getMerchantId, merchantId)
-                .in(Order::getStatus, 1, 6);
-        List<Order> orders = list(queryWrapper);
-        return orders.stream().mapToDouble(order -> order.getPrice().doubleValue()).sum();
+        // 使用 SQL SUM 聚合查询，避免全量加载
+        QueryWrapper<Order> queryWrapper = new QueryWrapper<>();
+        queryWrapper.select("COALESCE(SUM(price), 0) as total")
+                .eq("merchant_id", merchantId)
+                .in("status", 1, 6);
+        List<Map<String, Object>> result = baseMapper.selectMaps(queryWrapper);
+        return result.isEmpty() ? 0 : ((Number) result.get(0).get("total")).doubleValue();
     }
 
     /**
@@ -316,25 +326,37 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
     public List<Object> getSalesTrend(Long merchantId, String period) {
         List<Object> trend = new ArrayList<>();
         LocalDateTime now = LocalDateTime.now();
+        LocalDateTime startDate = now.minusDays(6).toLocalDate().atStartOfDay();
+
+        // 一条 SQL 按天分组聚合，替代 7 次独立查询
+        QueryWrapper<Order> queryWrapper = new QueryWrapper<>();
+        queryWrapper.select("DATE(create_time) as date", "COUNT(*) as orders", "COALESCE(SUM(price), 0) as revenue")
+                .eq("merchant_id", merchantId)
+                .in("status", 1, 6)
+                .ge("create_time", startDate)
+                .groupBy("DATE(create_time)")
+                .orderByAsc("DATE(create_time)");
+
+        List<Map<String, Object>> dbResults = baseMapper.selectMaps(queryWrapper);
+        Map<String, Map<String, Object>> resultMap = new HashMap<>();
+        for (Map<String, Object> row : dbResults) {
+            resultMap.put(row.get("date").toString(), row);
+        }
 
         for (int i = 6; i >= 0; i--) {
-            LocalDateTime date = now.minusDays(i);
-            LocalDateTime startOfDay = date.toLocalDate().atStartOfDay();
-            LocalDateTime endOfDay = date.toLocalDate().atTime(23, 59, 59);
-
-            LambdaQueryWrapper<Order> queryWrapper = new LambdaQueryWrapper<Order>()
-                    .eq(Order::getMerchantId, merchantId)
-                    .in(Order::getStatus, 1, 6)
-                    .ge(Order::getCreateTime, startOfDay)
-                    .le(Order::getCreateTime, endOfDay);
-
-            List<Order> orders = list(queryWrapper);
-            double dayRevenue = orders.stream().mapToDouble(order -> order.getPrice().doubleValue()).sum();
-
+            LocalDate date = now.minusDays(i).toLocalDate();
+            String dateStr = date.toString();
             Map<String, Object> dayData = new HashMap<>();
-            dayData.put("date", date.toLocalDate().toString());
-            dayData.put("revenue", dayRevenue);
-            dayData.put("orders", orders.size());
+            dayData.put("date", dateStr);
+
+            Map<String, Object> dbRow = resultMap.get(dateStr);
+            if (dbRow != null) {
+                dayData.put("revenue", ((Number) dbRow.get("revenue")).doubleValue());
+                dayData.put("orders", ((Number) dbRow.get("orders")).intValue());
+            } else {
+                dayData.put("revenue", 0.0);
+                dayData.put("orders", 0);
+            }
             trend.add(dayData);
         }
 
@@ -349,13 +371,12 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
      */
     @Override
     public List<Object> getTopServices(Long merchantId, int limit) {
-        Map<Long, Integer> serviceOrderCount = new HashMap<>();
-
         LambdaQueryWrapper<Order> queryWrapper = new LambdaQueryWrapper<Order>()
                 .eq(Order::getMerchantId, merchantId)
                 .in(Order::getStatus, 1, 6);
         List<Order> orders = list(queryWrapper);
 
+        Map<Long, Integer> serviceOrderCount = new HashMap<>();
         for (Order order : orders) {
             serviceOrderCount.put(order.getServiceId(), serviceOrderCount.getOrDefault(order.getServiceId(), 0) + 1);
         }
@@ -365,9 +386,17 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
                 .limit(limit)
                 .collect(Collectors.toList());
 
+        // 批量查询服务信息（修复 N+1 问题）
+        List<Long> serviceIds = sortedServices.stream()
+                .map(Map.Entry::getKey)
+                .collect(Collectors.toList());
+        Map<Long, ServiceEntity> serviceMap = serviceIds.isEmpty() ? Collections.emptyMap() :
+                serviceService.listByIds(serviceIds).stream()
+                        .collect(Collectors.toMap(ServiceEntity::getId, s -> s));
+
         List<Object> topServices = new ArrayList<>();
         for (Map.Entry<Long, Integer> entry : sortedServices) {
-            ServiceEntity service = serviceService.getById(entry.getKey());
+            ServiceEntity service = serviceMap.get(entry.getKey());
             if (service != null) {
                 Map<String, Object> serviceData = new HashMap<>();
                 serviceData.put("serviceId", service.getId());
@@ -385,22 +414,18 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
      */
     @Override
     public void autoCompleteOverdueOrders() {
+        LocalDateTime now = LocalDateTime.now();
+        LocalDateTime threshold = now.minusDays(3);
+
         LambdaQueryWrapper<Order> queryWrapper = new LambdaQueryWrapper<Order>()
                 .eq(Order::getStatus, 5)
-                .isNotNull(Order::getApplyCompleteTime);
+                .isNotNull(Order::getApplyCompleteTime)
+                .le(Order::getApplyCompleteTime, threshold);
 
         List<Order> orders = list(queryWrapper);
 
-        LocalDateTime now = LocalDateTime.now();
-
         for (Order order : orders) {
-            if (order.getApplyCompleteTime() != null) {
-                long days = java.time.Duration.between(order.getApplyCompleteTime(), now).toDays();
-
-                if (days >= 3) {
-                    completeOrder(order.getId());
-                }
-            }
+            completeOrder(order.getId());
         }
     }
 
@@ -409,31 +434,28 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
      */
     @Override
     public void cancelUnpaidOrders() {
+        LocalDateTime now = LocalDateTime.now();
+        LocalDateTime threshold = now.minusMinutes(30);
+
         LambdaQueryWrapper<Order> queryWrapper = new LambdaQueryWrapper<Order>()
-                .eq(Order::getStatus, 0);
+                .eq(Order::getStatus, 0)
+                .isNotNull(Order::getCreateTime)
+                .le(Order::getCreateTime, threshold);
 
         List<Order> orders = list(queryWrapper);
 
-        LocalDateTime now = LocalDateTime.now();
-
         for (Order order : orders) {
-            if (order.getCreateTime() != null) {
-                long minutes = java.time.Duration.between(order.getCreateTime(), now).toMinutes();
-
-                if (minutes >= 30) {
-                    // 恢复库存（如果是限量服务）
-                    if (order.getServiceId() != null) {
-                        ServiceEntity service = serviceService.getById(order.getServiceId());
-                        if (service != null && Boolean.TRUE.equals(service.getIsLimited())) {
-                            serviceService.increaseStock(order.getServiceId());
-                        }
-                    }
-                    
-                    order.setStatus(9);
-                    order.setUpdateTime(now);
-                    updateById(order);
+            // 恢复库存（如果是限量服务）
+            if (order.getServiceId() != null) {
+                ServiceEntity service = serviceService.getById(order.getServiceId());
+                if (service != null && Boolean.TRUE.equals(service.getIsLimited())) {
+                    serviceService.increaseStock(order.getServiceId());
                 }
             }
+            
+            order.setStatus(9);
+            order.setUpdateTime(now);
+            updateById(order);
         }
     }
 
@@ -442,23 +464,20 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
      */
     @Override
     public void cancelUnacceptedOrders() {
+        LocalDateTime now = LocalDateTime.now();
+        LocalDateTime threshold = now.minusHours(24);
+
         LambdaQueryWrapper<Order> queryWrapper = new LambdaQueryWrapper<Order>()
-                .eq(Order::getStatus, 2);
+                .eq(Order::getStatus, 2)
+                .isNotNull(Order::getPaymentTime)
+                .le(Order::getPaymentTime, threshold);
 
         List<Order> orders = list(queryWrapper);
 
-        LocalDateTime now = LocalDateTime.now();
-
         for (Order order : orders) {
-            if (order.getPaymentTime() != null) {
-                long hours = java.time.Duration.between(order.getPaymentTime(), now).toHours();
-
-                if (hours >= 24) {
-                    order.setStatus(9);
-                    order.setUpdateTime(now);
-                    updateById(order);
-                }
-            }
+            order.setStatus(9);
+            order.setUpdateTime(now);
+            updateById(order);
         }
     }
 }

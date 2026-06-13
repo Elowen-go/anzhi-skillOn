@@ -1,12 +1,7 @@
 <template>
   <div class="skill-detail-container">
-    <el-breadcrumb separator="/" class="breadcrumb">
-      <el-breadcrumb-item><router-link to="/user/home">首页</router-link></el-breadcrumb-item>
-      <el-breadcrumb-item><router-link to="/user/skill-exchange">技能交换</router-link></el-breadcrumb-item>
-      <el-breadcrumb-item>{{ skill.title }}</el-breadcrumb-item>
-    </el-breadcrumb>
-
-    <el-card class="skill-detail-card">
+    <!-- 主卡片 -->
+    <div class="neumorphic-card">
       <div class="skill-detail-header">
         <h1 class="skill-title">{{ skill.title }}</h1>
         <div class="skill-meta">
@@ -27,13 +22,7 @@
           <p>{{ skill.exchangeCondition }}</p>
           <h3>技能标签</h3>
           <div class="skill-tags">
-            <el-tag
-              v-for="tag in skill.tags"
-              :key="tag"
-              size="small"
-            >
-              {{ tag }}
-            </el-tag>
+            <span class="neumorphic-tag" v-for="tag in skill.tags" :key="tag">{{ tag }}</span>
           </div>
           <h3>所在城市</h3>
           <p>{{ skill.city }}</p>
@@ -41,220 +30,190 @@
           <p>{{ skill.learnType }}</p>
         </div>
       </div>
+    </div>
 
-      <div class="user-info-section">
-        <h3>发布者信息</h3>
-        <div class="user-info">
-          <div class="user-avatar">
-            <img :src="getImageUrl(skill.userAvatar)" alt="用户头像" />
-          </div>
-          <div class="user-details">
-            <h4>{{ skill.username }}</h4>
-            <p class="user-level">等级: {{ skill.userLevel }}</p>
-            <p class="user-skills">
-              擅长技能: 
-              <span v-for="(userSkill, index) in skill.userSkills" :key="index">
-                {{ userSkill }}{{ index < skill.userSkills.length - 1 ? ', ' : '' }}
-              </span>
-            </p>
-          </div>
-          <div class="user-actions">
-            <template v-if="String(skill.userId) === currentUserId">
-              <el-button v-if="skill.status === 1" type="info" @click="editSkill">
-                编辑
-              </el-button>
-              <el-button v-if="skill.status === 1" type="danger" @click="deleteSkill">
-                删除
-              </el-button>
-              <template v-if="hasAcceptedApplication">
-                <el-button v-if="!skill.initiatorCompleted" type="success" @click="completeSkillExchange">
-                  确认完成交换
-                </el-button>
-                <el-button v-else type="info" disabled>
-                  已确认完成
-                </el-button>
-                <template v-if="skill.status === 2">
-                  <el-button type="info" disabled>
-                    技能交换进行中
-                  </el-button>
-                </template>
-                <template v-else>
-                  <template v-if="skill.status === 4">
-                    <el-button type="success" disabled>
-                      技能交换已评价
-                    </el-button>
-                  </template>
-                  <template v-else-if="skill.status === 3">
-                    <el-button type="success" disabled>
-                      技能交换已完成
-                    </el-button>
-                    <el-button v-if="!hasEvaluated" type="primary" @click="showEvaluateDialog = true">
-                      评价交换
-                    </el-button>
-                    <el-button v-else type="info" disabled>
-                      已评价
-                    </el-button>
-                  </template>
-                  <template v-else-if="Boolean(skill.initiatorCompleted) && !Boolean(skill.applicantCompleted)">
-                    <el-button type="warning" disabled>
-                      对方已确认，等待系统处理
-                    </el-button>
-                  </template>
-                  <template v-else-if="!Boolean(skill.initiatorCompleted) && Boolean(skill.applicantCompleted)">
-                    <el-button type="warning" disabled>
-                      对方已确认，等待系统处理
-                    </el-button>
-                  </template>
-                  <template v-else>
-                    <el-button type="info" disabled>
-                      等待对方确认完成
-                    </el-button>
-                  </template>
-                </template>
+    <!-- 发布者信息 -->
+    <div class="neumorphic-card">
+      <div class="card-header">
+        <span class="card-header-title">发布者信息</span>
+      </div>
+      <div class="user-info">
+        <div class="user-avatar">
+          <img :src="getImageUrl(skill.userAvatar)" alt="用户头像" />
+        </div>
+        <div class="user-details">
+          <h4>{{ skill.username }}</h4>
+          <p class="user-level">等级: {{ skill.userLevel }}</p>
+          <p class="user-skills">
+            擅长技能:
+            <span v-for="(userSkill, index) in skill.userSkills" :key="index">
+              {{ userSkill }}{{ index < skill.userSkills.length - 1 ? ', ' : '' }}
+            </span>
+          </p>
+        </div>
+        <div class="user-actions">
+          <template v-if="String(skill.userId) === currentUserId">
+            <button v-if="skill.status === 1" class="neumorphic-btn" @click="editSkill">编辑</button>
+            <button v-if="skill.status === 1" class="neumorphic-btn danger" @click="deleteSkill">删除</button>
+            <template v-if="hasAcceptedApplication">
+              <button v-if="!skill.initiatorCompleted" class="neumorphic-btn primary" @click="completeSkillExchange">确认完成交换</button>
+              <button v-else class="neumorphic-btn" disabled>已确认完成</button>
+              <template v-if="skill.status === 2">
+                <button class="neumorphic-btn" disabled>技能交换进行中</button>
               </template>
-            </template>
-            <template v-else>
-              <el-button type="primary" @click="contactUser">
-                <el-icon><ChatDotRound /></el-icon>
-                联系对方
-              </el-button>
-              <el-button 
-                :type="hasApplied ? 'info' : 'success'" 
-                :disabled="hasApplied"
-                @click="showApplyDialog = true"
-              >
-                <el-icon><RefreshLeft /></el-icon>
-                {{ hasApplied ? '已申请交换' : '申请交换' }}
-              </el-button>
-              <template v-if="hasAcceptedApplication">
-                <el-button v-if="!skill.applicantCompleted" type="success" @click="completeSkillExchange">
-                  确认完成交换
-                </el-button>
-                <el-button v-else type="info" disabled>
-                  已确认完成
-                </el-button>
+              <template v-else>
                 <template v-if="skill.status === 4">
-                  <el-button type="success" disabled>
-                    技能交换已评价
-                  </el-button>
+                  <button class="neumorphic-btn success" disabled>技能交换已评价</button>
                 </template>
                 <template v-else-if="skill.status === 3">
-                  <el-button type="success" disabled>
-                    技能交换已完成
-                  </el-button>
-                  <el-button v-if="!hasEvaluated" type="primary" @click="showEvaluateDialog = true">
-                    评价交换
-                  </el-button>
-                  <el-button v-else type="info" disabled>
-                    已评价
-                  </el-button>
+                  <button class="neumorphic-btn success" disabled>技能交换已完成</button>
+                  <button v-if="!hasEvaluated" class="neumorphic-btn primary" @click="showEvaluateDialog = true">评价交换</button>
+                  <button v-else class="neumorphic-btn" disabled>已评价</button>
                 </template>
                 <template v-else-if="Boolean(skill.initiatorCompleted) && !Boolean(skill.applicantCompleted)">
-                  <el-button type="warning" disabled>
-                    对方已确认，等待系统处理
-                  </el-button>
+                  <button class="neumorphic-btn warning" disabled>对方已确认，等待系统处理</button>
                 </template>
                 <template v-else-if="!Boolean(skill.initiatorCompleted) && Boolean(skill.applicantCompleted)">
-                  <el-button type="warning" disabled>
-                    对方已确认，等待系统处理
-                  </el-button>
+                  <button class="neumorphic-btn warning" disabled>对方已确认，等待系统处理</button>
                 </template>
                 <template v-else>
-                  <el-button type="info" disabled>
-                    等待对方确认完成
-                  </el-button>
+                  <button class="neumorphic-btn" disabled>等待对方确认完成</button>
                 </template>
               </template>
             </template>
-          </div>
-          
-          <!-- 申请交换对话框 -->
-          <el-dialog
-            v-model="showApplyDialog"
-            title="申请技能交换"
-            width="500px"
-          >
-            <el-form :model="applyForm" label-width="80px">
-              <el-form-item label="申请说明">
-                <el-input
-                  v-model="applyForm.description"
-                  type="textarea"
-                  rows="4"
-                  placeholder="请输入您的申请说明，介绍您能提供的技能和学习需求"
-                />
-              </el-form-item>
-            </el-form>
-            <template #footer>
-              <span class="dialog-footer">
-                <el-button @click="showApplyDialog = false">取消</el-button>
-                <el-button type="primary" @click="submitApplication">提交申请</el-button>
-              </span>
+          </template>
+          <template v-else>
+            <button class="neumorphic-btn primary" @click="contactUser">
+              <el-icon><ChatDotRound /></el-icon>
+              联系对方
+            </button>
+            <button
+              class="neumorphic-btn"
+              :class="{ 'applied': hasApplied }"
+              :disabled="hasApplied"
+              @click="showApplyDialog = true"
+            >
+              <el-icon><RefreshLeft /></el-icon>
+              {{ hasApplied ? '已申请交换' : '申请交换' }}
+            </button>
+            <template v-if="hasAcceptedApplication">
+              <button v-if="!skill.applicantCompleted" class="neumorphic-btn primary" @click="completeSkillExchange">确认完成交换</button>
+              <button v-else class="neumorphic-btn" disabled>已确认完成</button>
+              <template v-if="skill.status === 4">
+                <button class="neumorphic-btn success" disabled>技能交换已评价</button>
+              </template>
+              <template v-else-if="skill.status === 3">
+                <button class="neumorphic-btn success" disabled>技能交换已完成</button>
+                <button v-if="!hasEvaluated" class="neumorphic-btn primary" @click="showEvaluateDialog = true">评价交换</button>
+                <button v-else class="neumorphic-btn" disabled>已评价</button>
+              </template>
+              <template v-else-if="Boolean(skill.initiatorCompleted) && !Boolean(skill.applicantCompleted)">
+                <button class="neumorphic-btn warning" disabled>对方已确认，等待系统处理</button>
+              </template>
+              <template v-else-if="!Boolean(skill.initiatorCompleted) && Boolean(skill.applicantCompleted)">
+                <button class="neumorphic-btn warning" disabled>对方已确认，等待系统处理</button>
+              </template>
+              <template v-else>
+                <button class="neumorphic-btn" disabled>等待对方确认完成</button>
+              </template>
             </template>
-          </el-dialog>
-          
-          <!-- 评价对话框 -->
-          <el-dialog
-            v-model="showEvaluateDialog"
-            title="评价技能交换"
-            width="500px"
-          >
-            <el-form :model="evaluateForm" label-width="80px">
-              <el-form-item label="评分">
-                <el-rate v-model="evaluateForm.rating" :max="5" show-score />
-              </el-form-item>
-              <el-form-item label="评价内容">
-                <el-input
-                  v-model="evaluateForm.comment"
-                  type="textarea"
-                  :rows="4"
-                  placeholder="请输入您的评价..."
-                />
-              </el-form-item>
-            </el-form>
-            <template #footer>
-              <span class="dialog-footer">
-                <el-button @click="showEvaluateDialog = false">取消</el-button>
-                <el-button type="primary" @click="submitEvaluation">提交评价</el-button>
-              </span>
-            </template>
-          </el-dialog>
+          </template>
         </div>
       </div>
+    </div>
 
-      <div class="related-skills-section">
-        <h3>相关技能</h3>
-        <div class="related-skills">
-          <div
-            v-for="relatedSkill in relatedSkills"
-            :key="relatedSkill.id"
-            class="related-skill-card"
-            @click="viewSkillDetail(relatedSkill.id)"
-          >
-            <div class="related-skill-image">
-              <img
-                :src="relatedSkill.coverImage ? getImageUrl(relatedSkill.coverImage) : getRelatedSkillImage(relatedSkill)"
-                :alt="relatedSkill.title"
-              />
+    <!-- 申请交换对话框 -->
+    <el-dialog
+      v-model="showApplyDialog"
+      title="申请技能交换"
+      width="500px"
+      class="neumorphic-dialog"
+    >
+      <el-form :model="applyForm" label-width="80px">
+        <el-form-item label="申请说明">
+          <el-input
+            v-model="applyForm.description"
+            type="textarea"
+            rows="4"
+            placeholder="请输入您的申请说明，介绍您能提供的技能和学习需求"
+          />
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <span class="dialog-footer">
+          <button class="neumorphic-btn" @click="showApplyDialog = false">取消</button>
+          <button class="neumorphic-btn primary" @click="submitApplication">提交申请</button>
+        </span>
+      </template>
+    </el-dialog>
+
+    <!-- 评价对话框 -->
+    <el-dialog
+      v-model="showEvaluateDialog"
+      title="评价技能交换"
+      width="500px"
+      class="neumorphic-dialog"
+    >
+      <el-form :model="evaluateForm" label-width="80px">
+        <el-form-item label="评分">
+          <el-rate v-model="evaluateForm.rating" :max="5" show-score />
+        </el-form-item>
+        <el-form-item label="评价内容">
+          <el-input
+            v-model="evaluateForm.comment"
+            type="textarea"
+            :rows="4"
+            placeholder="请输入您的评价..."
+          />
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <span class="dialog-footer">
+          <button class="neumorphic-btn" @click="showEvaluateDialog = false">取消</button>
+          <button class="neumorphic-btn primary" @click="submitEvaluation">提交评价</button>
+        </span>
+      </template>
+    </el-dialog>
+
+    <!-- 相关技能 -->
+    <div class="neumorphic-card">
+      <div class="card-header">
+        <span class="card-header-title">相关技能</span>
+      </div>
+      <div class="related-skills">
+        <div
+          v-for="relatedSkill in relatedSkills"
+          :key="relatedSkill.id"
+          class="related-skill-card"
+          @click="viewSkillDetail(relatedSkill.id)"
+        >
+          <div class="related-skill-image-wrapper">
+            <img
+              :src="relatedSkill.coverImage ? getImageUrl(relatedSkill.coverImage) : getRelatedSkillImage(relatedSkill)"
+              :alt="relatedSkill.title"
+            />
+          </div>
+          <div class="related-skill-info">
+            <h4 class="related-skill-title">{{ relatedSkill.title }}</h4>
+            <div class="related-skill-author">
+              <img v-if="relatedSkill.userAvatar" :src="getImageUrl(relatedSkill.userAvatar)" class="related-skill-avatar" />
+              <span v-else class="related-skill-avatar-placeholder">{{ relatedSkill.username?.charAt(0) || '?' }}</span>
+              <span>{{ relatedSkill.username || '未知用户' }}</span>
+              <span v-if="relatedSkill.city" class="related-skill-city">{{ relatedSkill.city }}</span>
             </div>
-            <div class="related-skill-content">
-              <div class="related-skill-category" v-if="relatedSkill.category">{{ relatedSkill.category }}</div>
-              <h4 class="related-skill-title">{{ relatedSkill.title }}</h4>
-              <p class="related-skill-desc">{{ relatedSkill.description }}</p>
-              <div class="related-skill-meta">
-                <span class="meta-item">
-                  <el-icon><User /></el-icon>
-                  {{ relatedSkill.username }}
-                </span>
-                <span class="meta-item">
-                  <el-icon><Clock /></el-icon>
-                  {{ relatedSkill.createdAt }}
-                </span>
-              </div>
+            <div class="related-skill-provide">
+              <span class="related-skill-label">提供：</span>
+              <span class="related-skill-tag provide">{{ relatedSkill.iCan || relatedSkill.title || '技能交换' }}</span>
             </div>
+            <div class="related-skill-want">
+              <span class="related-skill-label">想要：</span>
+              <span class="related-skill-tag want">{{ relatedSkill.iWant || relatedSkill.category || '学习交流' }}</span>
+            </div>
+            <p class="related-skill-desc">{{ relatedSkill.description }}</p>
           </div>
         </div>
       </div>
-    </el-card>
+    </div>
   </div>
 </template>
 
@@ -365,9 +324,13 @@ const relatedSkills = ref<Array<{
   title: string;
   description: string;
   username: string;
+  userAvatar: string;
+  city: string;
   createdAt: string;
   coverImage: string;
   category: string;
+  iCan: string;
+  iWant: string;
 }>>([])
 
 // 加载技能详情
@@ -549,9 +512,13 @@ const loadRelatedSkills = async () => {
         title: item.title || item.skillTitle || '未知技能',
         description: item.description || item.skillDesc || '暂无描述',
         username: item.userName || item.username || '未知用户',
+        userAvatar: item.userAvatar || item.avatar || '',
+        city: item.city || '',
         createdAt: formatDate(item.createTime || item.createdAt || ''),
         coverImage: item.coverImage || item.skillImage || item.image || '',
-        category: item.categoryName || item.category || ''
+        category: item.categoryName || item.category || '',
+        iCan: item.iCan || item.iCanDo || '',
+        iWant: item.iWant || item.iWantToLearn || ''
       }))
     } else if (response && response.records) {
       relatedSkills.value = response.records.map((item: any) => ({
@@ -559,9 +526,13 @@ const loadRelatedSkills = async () => {
         title: item.title || item.skillTitle || '未知技能',
         description: item.description || item.skillDesc || '暂无描述',
         username: item.userName || item.username || '未知用户',
+        userAvatar: item.userAvatar || item.avatar || '',
+        city: item.city || '',
         createdAt: formatDate(item.createTime || item.createdAt || ''),
         coverImage: item.coverImage || item.skillImage || item.image || '',
-        category: item.categoryName || item.category || ''
+        category: item.categoryName || item.category || '',
+        iCan: item.iCan || item.iCanDo || '',
+        iWant: item.iWant || item.iWantToLearn || ''
       }))
     }
   } catch (err) {
@@ -776,104 +747,128 @@ const getLearnType = (learnType: number | string): string => {
 
 <style scoped>
 .skill-detail-container {
-  padding: 20px;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 24px 20px;
   min-height: 100vh;
-  background: linear-gradient(135deg, #f5f7fa 0%, #e8ecf1 50%, #f0f4f8 100%);
+  background: #EBE5DF;
 }
 
-.breadcrumb {
+/* 新拟态卡片 */
+.neumorphic-card {
+  background: #EBE5DF;
+  border-radius: 24px;
+  padding: 28px;
   margin-bottom: 20px;
+  box-shadow: 8px 8px 16px #cdc7c0, -8px -8px 16px #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.3);
 }
 
-.skill-detail-card {
-  margin-bottom: 30px;
+.card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 20px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid rgba(205, 199, 192, 0.3);
 }
 
+.card-header-title {
+  font-size: 18px;
+  font-weight: 600;
+  color: #4A4238;
+}
+
+/* 技能标题 */
 .skill-detail-header {
-  margin-bottom: 30px;
+  margin-bottom: 28px;
 }
 
 .skill-title {
-  margin: 0 0 15px 0;
-  font-size: 28px;
-  font-weight: 600;
-  color: var(--el-text-color-primary);
+  margin: 0 0 12px 0;
+  font-size: 26px;
+  font-weight: 700;
+  color: #4A4238;
 }
 
 .skill-meta {
   display: flex;
   gap: 20px;
-  font-size: 14px;
-  color: var(--el-text-color-secondary);
+  font-size: 13px;
+  color: #857F79;
 }
 
+/* 技能内容 */
 .skill-content {
-  display: grid;
-  grid-template-columns: 1fr 2fr;
-  gap: 30px;
-  margin-bottom: 40px;
+  display: flex;
+  gap: 28px;
+  align-items: flex-start;
 }
 
 .skill-image {
-  width: 100%;
-  border-radius: 8px;
+  flex: 0 0 40%;
+  height: 320px;
+  border-radius: 16px;
   overflow: hidden;
+  box-shadow: 4px 4px 8px #cdc7c0, -4px -4px 8px #ffffff;
 }
 
 .skill-image img {
   width: 100%;
   height: 100%;
   object-fit: cover;
+  display: block;
+}
+
+.skill-description {
+  flex: 1;
 }
 
 .skill-description h3 {
-  margin: 0 0 15px 0;
-  font-size: 18px;
+  margin: 0 0 10px 0;
+  font-size: 16px;
   font-weight: 600;
-  color: var(--el-text-color-primary);
+  color: #4A4238;
 }
 
 .skill-description p {
-  margin: 0 0 30px 0;
-  font-size: 16px;
-  line-height: 1.6;
-  color: var(--el-text-color-primary);
+  margin: 0 0 24px 0;
+  font-size: 15px;
+  line-height: 1.8;
+  color: #857F79;
 }
 
 .skill-tags {
   display: flex;
   flex-wrap: wrap;
-  gap: 10px;
-  margin-top: 10px;
+  gap: 8px;
+  margin-bottom: 24px;
 }
 
-.user-info-section {
-  margin-bottom: 40px;
-  padding-top: 30px;
-  border-top: 1px solid var(--el-border-color);
+.neumorphic-tag {
+  padding: 4px 12px;
+  background: #EBE5DF;
+  border-radius: 16px;
+  font-size: 12px;
+  color: #857F79;
+  box-shadow: inset 3px 3px 6px #cdc7c0, inset -3px -3px 6px #ffffff;
 }
 
-.user-info-section h3 {
-  margin: 0 0 20px 0;
-  font-size: 18px;
-  font-weight: 600;
-  color: var(--el-text-color-primary);
-}
-
+/* 发布者信息 */
 .user-info {
   display: flex;
   align-items: center;
-  gap: 30px;
-  padding: 20px;
-  background-color: var(--el-color-primary-light-9);
-  border-radius: 8px;
+  gap: 20px;
 }
 
 .user-avatar {
-  width: 80px;
-  height: 80px;
+  width: 72px;
+  height: 72px;
   border-radius: 50%;
   overflow: hidden;
+  flex-shrink: 0;
+  box-shadow: 4px 4px 8px #cdc7c0, -4px -4px 8px #ffffff;
+  border: 2px solid rgba(255, 255, 255, 0.5);
 }
 
 .user-avatar img {
@@ -887,152 +882,367 @@ const getLearnType = (learnType: number | string): string => {
 }
 
 .user-details h4 {
-  margin: 0 0 10px 0;
+  margin: 0 0 6px 0;
   font-size: 18px;
   font-weight: 600;
-  color: var(--el-text-color-primary);
+  color: #4A4238;
 }
 
 .user-level {
-  margin: 0 0 10px 0;
-  font-size: 14px;
-  color: var(--el-text-color-secondary);
+  margin: 0 0 6px 0;
+  font-size: 13px;
+  color: #857F79;
 }
 
 .user-skills {
   margin: 0;
-  font-size: 14px;
-  color: var(--el-text-color-secondary);
+  font-size: 13px;
+  color: #857F79;
 }
 
 .user-actions {
   display: flex;
-  gap: 10px;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
 }
 
-.related-skills-section {
-  padding-top: 30px;
-  border-top: 1px solid var(--el-border-color);
-}
-
-.related-skills-section h3 {
-  margin: 0 0 20px 0;
-  font-size: 18px;
+/* 新拟态按钮 */
+.neumorphic-btn {
+  padding: 10px 20px;
+  border: none;
+  border-radius: 14px;
+  font-size: 13px;
   font-weight: 600;
-  color: var(--el-text-color-primary);
+  cursor: pointer;
+  background: #EBE5DF;
+  color: #4A4238;
+  box-shadow: 4px 4px 8px #cdc7c0, -4px -4px 8px #ffffff;
+  transition: all 0.3s ease;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
 }
 
+.neumorphic-btn:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: 6px 6px 12px #cdc7c0, -6px -6px 12px #ffffff;
+  color: #D4A373;
+}
+
+.neumorphic-btn:active:not(:disabled) {
+  transform: translateY(0);
+  box-shadow: inset 3px 3px 6px #cdc7c0, inset -3px -3px 6px #ffffff;
+}
+
+.neumorphic-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+  box-shadow: inset 2px 2px 4px #cdc7c0, inset -2px -2px 4px #ffffff;
+}
+
+.neumorphic-btn.primary {
+  background: #D4A373;
+  color: #fff;
+  box-shadow: 4px 4px 8px #c4a078, -4px -4px 8px #e8c49a;
+}
+
+.neumorphic-btn.primary:hover:not(:disabled) {
+  background: #b58658;
+  color: #fff;
+  box-shadow: 6px 6px 12px #bba693, -6px -6px 12px #f5dbb5;
+}
+
+.neumorphic-btn.danger {
+  color: #E29578;
+}
+
+.neumorphic-btn.danger:hover:not(:disabled) {
+  color: #d4735a;
+}
+
+.neumorphic-btn.success {
+  background: rgba(131, 197, 190, 0.2);
+  color: #5ba89b;
+}
+
+.neumorphic-btn.warning {
+  color: #D4A373;
+}
+
+.neumorphic-btn.applied {
+  color: #D4A373;
+  box-shadow: inset 3px 3px 6px #cdc7c0, inset -3px -3px 6px #ffffff;
+}
+
+/* 相关技能 */
 .related-skills {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
-  gap: 24px;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 20px;
 }
 
 .related-skill-card {
-  background: white;
-  border-radius: 12px;
-  overflow: hidden;
-  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08);
+  background: #EBE5DF;
+  border-radius: 16px;
+  padding: 16px;
+  box-shadow: 8px 8px 16px rgba(0, 0, 0, 0.12), -8px -8px 16px rgba(255, 255, 255, 0.8);
   cursor: pointer;
   transition: all 0.3s ease;
-  display: flex;
-  flex-direction: column;
 }
 
 .related-skill-card:hover {
-  transform: translateY(-4px);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+  box-shadow: 4px 4px 8px rgba(0, 0, 0, 0.08), -4px -4px 8px rgba(255, 255, 255, 0.9);
+  transform: translateY(-2px);
 }
 
-.related-skill-image {
+.related-skill-image-wrapper {
+  position: relative;
   width: 100%;
-  height: 180px;
+  height: 120px;
+  border-radius: 12px;
   overflow: hidden;
-  flex-shrink: 0;
+  margin-bottom: 12px;
 }
 
-.related-skill-image img {
+.related-skill-image-wrapper img {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  transition: transform 0.3s ease;
 }
 
-.related-skill-card:hover .related-skill-image img {
-  transform: scale(1.05);
-}
-
-.related-skill-content {
-  padding: 20px;
-  flex: 1;
+.related-skill-info {
   display: flex;
   flex-direction: column;
 }
 
-.related-skill-category {
-  display: inline-block;
-  padding: 4px 12px;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  color: white;
-  border-radius: 12px;
-  font-size: 12px;
-  margin-bottom: 12px;
-  align-self: flex-start;
+.related-skill-title {
+  font-size: 16px;
+  font-weight: 600;
+  color: #333;
+  margin: 0 0 8px 0;
 }
 
-.related-skill-title {
-  margin: 0 0 12px 0;
-  font-size: 18px;
+.related-skill-author {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: #857F79;
+  margin-bottom: 10px;
+}
+
+.related-skill-avatar {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.related-skill-avatar-placeholder {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #D4A373 0%, #b58658 100%);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
   font-weight: 600;
-  color: var(--text-primary);
-  line-height: 1.4;
+}
+
+.related-skill-city {
+  margin-left: auto;
+  padding: 2px 8px;
+  background: rgba(133, 127, 121, 0.15);
+  border-radius: 8px;
+  font-size: 12px;
+}
+
+.related-skill-provide,
+.related-skill-want {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+
+.related-skill-label {
+  font-size: 13px;
+  color: #857F79;
+  flex-shrink: 0;
+}
+
+.related-skill-tag {
+  padding: 3px 10px;
+  border-radius: 12px;
+  font-size: 12px;
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 150px;
+}
+
+.related-skill-tag.provide {
+  background: rgba(212, 163, 115, 0.15);
+  color: #D4A373;
+}
+
+.related-skill-tag.want {
+  background: rgba(239, 118, 118, 0.15);
+  color: #EF7676;
 }
 
 .related-skill-desc {
-  margin: 0 0 16px 0;
-  font-size: 14px;
-  line-height: 1.6;
-  color: var(--text-secondary);
-  flex: 1;
+  font-size: 13px;
+  color: #666;
+  line-height: 1.5;
+  margin: 8px 0 0 0;
+  height: 60px;
   overflow: hidden;
   text-overflow: ellipsis;
   display: -webkit-box;
-  -webkit-line-clamp: 2;
+  -webkit-line-clamp: 3;
   -webkit-box-orient: vertical;
 }
 
-.related-skill-meta {
-  display: flex;
-  justify-content: space-between;
-  font-size: 13px;
-  color: var(--text-tertiary);
-  padding-top: 12px;
-  border-top: 1px solid var(--border-color);
+/* Dialog 新拟态样式 */
+:deep(.neumorphic-dialog) {
+  background: rgba(235, 229, 223, 0.85) !important;
+  backdrop-filter: blur(8px);
 }
 
-.related-skill-meta .meta-item {
-  display: flex;
-  align-items: center;
-  gap: 4px;
+:deep(.neumorphic-dialog .el-dialog) {
+  background: #EBE5DF !important;
+  border-radius: 24px !important;
+  box-shadow: 8px 8px 16px #cdc7c0, -8px -8px 16px #ffffff !important;
+  border: 1px solid rgba(255, 255, 255, 0.3);
 }
 
-@media (max-width: 768px) {
+:deep(.neumorphic-dialog .el-dialog__header) {
+  padding: 24px 28px 16px;
+  border-bottom: 1px solid rgba(205, 199, 192, 0.3);
+  margin: 0;
+}
+
+:deep(.neumorphic-dialog .el-dialog__headerbtn) {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: #EBE5DF;
+  box-shadow: 3px 3px 6px #cdc7c0, -3px -3px 6px #ffffff;
+  transition: all 0.3s ease;
+}
+
+:deep(.neumorphic-dialog .el-dialog__headerbtn:hover) {
+  box-shadow: inset 2px 2px 4px #cdc7c0, inset -2px -2px 4px #ffffff;
+}
+
+:deep(.neumorphic-dialog .el-dialog__headerbtn .el-dialog__close) {
+  color: #857F79 !important;
+  font-size: 16px;
+}
+
+:deep(.neumorphic-dialog .el-dialog__title) {
+  color: #4A4238 !important;
+  font-size: 18px;
+  font-weight: 600;
+}
+
+:deep(.neumorphic-dialog .el-dialog__body) {
+  padding: 24px 28px;
+}
+
+:deep(.neumorphic-dialog .el-dialog__footer) {
+  padding: 16px 28px 24px;
+  border-top: 1px solid rgba(205, 199, 192, 0.3);
+}
+
+:deep(.neumorphic-dialog .dialog-footer) {
+  display: flex;
+  gap: 16px;
+  justify-content: flex-end;
+}
+
+:deep(.neumorphic-dialog .el-form-item__label) {
+  color: #4A4238 !important;
+  font-weight: 500;
+}
+
+:deep(.neumorphic-dialog .el-input__wrapper),
+:deep(.neumorphic-dialog .el-textarea__inner) {
+  background: #EBE5DF !important;
+  box-shadow: inset 4px 4px 8px #cdc7c0, inset -4px -4px 8px #ffffff !important;
+  border: none !important;
+  border-radius: 16px !important;
+  padding: 12px 16px !important;
+}
+
+:deep(.neumorphic-dialog .el-textarea__inner) {
+  min-height: 120px !important;
+  font-size: 14px !important;
+  color: #4A4238 !important;
+}
+
+:deep(.neumorphic-dialog .el-textarea__inner::placeholder) {
+  color: #A6A09A !important;
+}
+
+:deep(.neumorphic-dialog .el-textarea__inner:focus) {
+  box-shadow: inset 6px 6px 12px #cdc7c0, inset -6px -6px 12px #ffffff !important;
+}
+
+:deep(.neumorphic-dialog .el-rate__icon) {
+  color: #d4c8b8 !important;
+}
+
+:deep(.neumorphic-dialog .el-rate__icon.is-active) {
+  color: #D4A373 !important;
+}
+
+:deep(.neumorphic-dialog .el-rate__text) {
+  color: #D4A373 !important;
+}
+
+/* 响应式 */
+@media (max-width: 900px) {
   .skill-content {
     grid-template-columns: 1fr;
   }
-  
+
   .user-info {
     flex-direction: column;
     align-items: flex-start;
   }
-  
+
   .user-actions {
     width: 100%;
-    justify-content: space-between;
   }
-  
+
   .related-skills {
     grid-template-columns: 1fr;
+  }
+
+  .neumorphic-card {
+    padding: 20px;
+  }
+}
+
+@media (max-width: 576px) {
+  .skill-detail-container {
+    padding: 16px 12px;
+  }
+
+  .skill-title {
+    font-size: 22px;
+  }
+
+  .skill-meta {
+    flex-wrap: wrap;
+    gap: 12px;
   }
 }
 </style>

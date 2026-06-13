@@ -20,7 +20,8 @@
           @click="selectConversation(conversation)"
         >
           <div class="conversation-avatar">
-            <img :src="getImageUrl(conversation.avatar || 'https://ui-avatars.com/api/?name=' + encodeURIComponent(conversation.name || 'User') + '&background=D4A373&color=fff&size=48')" alt="头像" />
+            <img v-if="conversation.avatar" :src="getImageUrl(conversation.avatar)" alt="头像" />
+            <span v-else class="avatar-placeholder" :style="{ background: getAvatarColor(conversation.name) }">{{ getAvatarInitial(conversation.name) }}</span>
             <span v-if="conversation.unreadCount > 0" class="unread-badge">{{ conversation.unreadCount }}</span>
             <span v-if="conversation.online" class="online-dot"></span>
           </div>
@@ -37,7 +38,8 @@
     <div class="chat-main" v-if="conversationId">
       <div class="chat-header">
         <div class="chat-user-info">
-          <img :src="getImageUrl(chatUser.avatar || 'https://ui-avatars.com/api/?name=' + encodeURIComponent(chatUser.username || 'User') + '&background=D4A373&color=fff&size=48')" alt="用户头像" class="user-avatar" />
+          <img v-if="chatUser.avatar" :src="getImageUrl(chatUser.avatar)" alt="用户头像" class="user-avatar" />
+          <span v-else class="avatar-placeholder lg" :style="{ background: getAvatarColor(chatUser.username) }">{{ getAvatarInitial(chatUser.username) }}</span>
           <div class="user-info">
             <h3 class="user-name">{{ chatUser.username }}</h3>
             <p class="user-status" :class="{ 'online': onlineStatus }">{{ onlineStatus ? '在线' : '离线' }}</p>
@@ -53,7 +55,8 @@
           <!-- 对方消息：头像在左，消息+时间包裹在右 -->
           <template v-if="!message.isSelf">
             <div class="message-avatar-column">
-              <img :src="getImageUrl(chatUser.avatar || 'https://ui-avatars.com/api/?name=' + encodeURIComponent(chatUser.username || 'User') + '&background=D4A373&color=fff&size=40')" class="message-avatar" />
+              <img v-if="chatUser.avatar" :src="getImageUrl(chatUser.avatar)" class="message-avatar" />
+              <span v-else class="avatar-placeholder sm" :style="{ background: getAvatarColor(chatUser.username) }">{{ getAvatarInitial(chatUser.username) }}</span>
             </div>
             <div class="other-message-body">
               <p v-if="message.type === 'text'" class="message-text">{{ message.content }}</p>
@@ -90,7 +93,8 @@
                 </div>
               </div>
               <div class="message-avatar-column">
-                <img :src="getImageUrl(currentUserAvatar || 'https://ui-avatars.com/api/?name=Me&background=D4A373&color=fff&size=40')" class="message-avatar" />
+                <img v-if="currentUserAvatar" :src="getImageUrl(currentUserAvatar)" class="message-avatar" />
+                <span v-else class="avatar-placeholder sm" :style="{ background: getAvatarColor(currentUsername) }">{{ getAvatarInitial(currentUsername) }}</span>
               </div>
             </div>
           </template>
@@ -237,6 +241,7 @@ const conversations = ref<any[]>([])
 
 // 当前用户头像
 const currentUserAvatar = ref(localStorage.getItem('avatar') || '')
+const currentUsername = ref(localStorage.getItem('username') || localStorage.getItem('nickname') || '我')
 
 // 初始化聊天
 const initChat = async () => {
@@ -278,6 +283,23 @@ const initChat = async () => {
       }
     } catch (err) {
       ElMessage.error('获取订单信息失败')
+    }
+  }
+  
+  // 检查是否有指定的商家ID（从服务详情页跳转）
+  const merchantId = route.query.merchantId as string
+  if (merchantId) {
+    try {
+      // 获取商家信息，包括用户ID
+      const merchantResponse = await orderApi.getMerchantById(merchantId) as any
+      const merchantData = merchantResponse.data
+      
+      if (merchantData && merchantData.userId) {
+        // 创建或获取与商家的会话
+        await createOrGetConversation(currentUserId, merchantData.userId.toString())
+      }
+    } catch (err) {
+      ElMessage.error('获取商家信息失败')
     }
   }
 }
@@ -558,6 +580,22 @@ const scrollToBottom = () => {
 }
 
 // 返回
+// 获取头像首字母
+const getAvatarInitial = (name: string) => {
+  return (name || '?').charAt(0).toUpperCase()
+}
+
+// 根据名字生成头像背景色
+const getAvatarColor = (name: string) => {
+  const colors = ['#D4A373', '#E29578', '#83C5BE', '#6C9BCF', '#A8A3D9', '#F2B5D4', '#B8B08D', '#C4A882']
+  let hash = 0
+  const str = name || '?'
+  for (let i = 0; i < str.length; i++) {
+    hash = str.charCodeAt(i) + ((hash << 5) - hash)
+  }
+  return colors[Math.abs(hash) % colors.length]
+}
+
 const goBack = () => {
   router.push('/user/profile')
 }
@@ -658,6 +696,33 @@ onUnmounted(() => {
   height: 48px;
   border-radius: 50%;
   object-fit: cover;
+}
+
+/* 头像占位符 */
+.avatar-placeholder {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  color: #fff;
+  font-weight: 600;
+  font-size: 18px;
+  user-select: none;
+  flex-shrink: 0;
+}
+
+.avatar-placeholder.lg {
+  width: 52px;
+  height: 52px;
+  font-size: 20px;
+}
+
+.avatar-placeholder.sm {
+  width: 40px;
+  height: 40px;
+  font-size: 15px;
 }
 
 .online-dot {

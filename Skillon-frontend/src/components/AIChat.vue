@@ -9,7 +9,7 @@
         class="ai-chat-button"
         @click="handleClick"
       >
-        <img src="../assets/织音.png" class="ai-chat-icon" />
+        <img src="../assets/芽芽.png" class="ai-chat-icon" />
         <span class="ai-chat-label">安之</span>
       </div>
     </div>
@@ -103,7 +103,7 @@ const messages = ref<AIChatMessageVO[]>([])
 const chatMessagesRef = ref<HTMLElement | null>(null)
 
 // 拖拽相关
-const position = ref({ x: window.innerWidth - 150, y: window.innerHeight - 200 })
+const position = ref({ x: window.innerWidth - 150, y: window.innerHeight - 280 })
 const isDragging = ref(false)
 const dragOffset = ref({ x: 0, y: 0 })
 const hasDragged = ref(false)
@@ -306,7 +306,7 @@ const sendMessage = async (content: string) => {
 }
 
 .ai-chat-icon {
-  width: 140px;
+  width: 125px;
   height: auto;
   object-fit: contain;
   filter: drop-shadow(0 4px 12px rgba(0, 0, 0, 0.15));
@@ -431,6 +431,23 @@ const sendMessage = async (content: string) => {
 
 .chat-input-area .el-textarea {
   flex: 1;
+}
+
+.chat-input-area :deep(.el-textarea__inner) {
+  background: #EBE5DF !important;
+  box-shadow: inset 3px 3px 6px #d1ccc5, inset -2px -2px 4px #ffffff !important;
+  border: none !important;
+  border-radius: 12px !important;
+  color: #4A4238 !important;
+  padding: 12px 16px !important;
+}
+
+.chat-input-area :deep(.el-textarea__inner::placeholder) {
+  color: #a69b8d !important;
+}
+
+.chat-input-area :deep(.el-textarea__inner:focus) {
+  box-shadow: inset 3px 3px 6px #d1ccc5, inset -2px -2px 4px #ffffff !important;
 }
 
 :deep(.el-drawer__body) {

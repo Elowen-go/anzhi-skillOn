@@ -1,0 +1,1663 @@
+<html lang='zh-CN'>
+        <head >
+        <meta charset='utf-8'/>
+<meta content='width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no' name='viewport'/>
+<title >SKillOn - 技能交换服务平台</title>
+<script src='https://res.gemcoder.com/js/reload.js'></script>
+<script src='https://cdn.tailwindcss.com'></script>
+<link href='https://cdn.bootcdn.net/ajax/libs/font-awesome/6.4.0/css/all.min.css' rel='stylesheet'/>
+<script >tailwind.config = {
+  theme: {
+    extend: {
+      colors: {
+        primary: '#1677ff',
+        secondary: '#ff7d00',
+        danger: '#ff4d4f',
+        success: '#52c41a',
+        gray: {
+          100: '#f5f5f5',
+          200: '#e5e5e5',
+          300: '#d4d4d4',
+          400: '#a3a3a3',
+          500: '#737373',
+          600: '#525252',
+          700: '#404040',
+          800: '#262626',
+          900: '#171717'
+        }
+      },
+      spacing: {
+        '18': '4.5rem'
+      }
+    }
+  }
+};</script>
+<style type='text/tailwindcss'>
+        @layer utilities {
+            .content-auto {
+                content-visibility: auto;
+            }
+            .scrollbar-hide {
+                -ms-overflow-style: none;
+                scrollbar-width: none;
+            }
+            .scrollbar-hide::-webkit-scrollbar {
+                display: none;
+            }
+            .card-shadow {
+                box-shadow: 0 2px 12px 0 rgba(0, 0, 0, 0.08);
+            }
+        }
+    </style>
+    </head>
+<body class='bg-gray-100 min-h-screen text-gray-800 font-sans'>
+        <!-- [MODULE] 72x_主容器 -->
+<div class='max-w-md mx-auto bg-white min-h-screen relative overflow-hidden' id='app'>
+        <!-- [MODULE] 89a_页面内容区域 -->
+<div class='pb-16' id='page-content'>
+        <!-- [MODULE] d4f_首页 -->
+<div class='block' id='home-page'>
+        <!-- [MODULE] a12_首页:顶部搜索栏 -->
+<div class='sticky top-0 bg-white z-10 p-4 shadow-sm'>
+        <div class='relative'>
+        <input class='w-full !pl-10 pr-4 py-2 rounded-full bg-gray-100 focus:outline-none focus:ring-2 focus:ring-primary/30' placeholder='搜索服务/技能' type='text'/>
+<i class='fas fa-search absolute left-4 top-1/2 -translate-y-1/2 text-gray-400'>
+        </i>
+<button class='absolute right-2 top-1/2 -translate-y-1/2 bg-primary text-white px-3 py-1 rounded-full text-sm'>
+        搜索
+    </button>
+    </div>
+    </div>
+<!-- [/MODULE] a12_首页:顶部搜索栏 -- 包含搜索输入框和搜索按钮 -->
+<!-- [MODULE] b34_首页:活动轮播 -->
+<div class='p-4'>
+        <div class='relative overflow-hidden rounded-xl h-40' id='banner-carousel'>
+        <div class='flex transition-transform duration-300 h-full' id='banner-container'>
+        <div class='min-w-full h-full'>
+        <img class='w-full h-full object-cover' src='https://design.gemcoder.com/staticResource/echoAiSystemImages/2133de8eb1b31eb6d3ac5f5493747ed6.png'/>
+    </div>
+<div class='min-w-full h-full'>
+        <img class='w-full h-full object-cover' src='https://design.gemcoder.com/staticResource/echoAiSystemImages/84b0b8da105f6b8205eea314b60a8608.png'/>
+    </div>
+<div class='min-w-full h-full'>
+        <img class='w-full h-full object-cover' src='https://design.gemcoder.com/staticResource/echoAiSystemImages/ea1dec87f205b5d03662e83da0189948.png'/>
+    </div>
+    </div>
+<div class='absolute bottom-2 left-1/2 -translate-x-1/2 flex gap-2'>
+        <span class='w-2 h-2 rounded-full bg-white opacity-100 banner-dot'>
+        </span>
+<span class='w-2 h-2 rounded-full bg-white opacity-50 banner-dot'>
+        </span>
+<span class='w-2 h-2 rounded-full bg-white opacity-50 banner-dot'>
+        </span>
+    </div>
+    </div>
+    </div>
+<!-- [/MODULE] b34_首页:活动轮播 -- 自动轮播展示平台活动Banner -->
+<!-- [MODULE] c56_首页:快捷入口 -->
+<div class='px-4 py-2 grid grid-cols-3 gap-4'>
+        <a class='flex flex-col items-center p-3 bg-gradient-to-br from-blue-50 to-blue-100 rounded-xl yt-editor' data-selectorname='#id-4wt6e' href='javascript:void(0);' style>
+        <div class='w-12 h-12 flex items-center justify-center bg-primary rounded-full text-white mb-2'>
+        <i class='fas fa-briefcase text-xl'>
+        </i>
+    </div>
+<span class='text-sm font-medium'>
+        找服务
+    </span>
+    </a>
+<a class='flex flex-col items-center p-3 bg-gradient-to-br from-orange-50 to-orange-100 rounded-xl' href='javascript:void(0);'>
+        <div class='w-12 h-12 flex items-center justify-center bg-secondary rounded-full text-white mb-2'>
+        <i class='fas fa-exchange-alt text-xl'>
+        </i>
+    </div>
+<span class='text-sm font-medium'>
+        技能交换
+    </span>
+    </a>
+<a class='flex flex-col items-center p-3 bg-gradient-to-br from-green-50 to-green-100 rounded-xl' href='javascript:void(0);'>
+        <div class='w-12 h-12 flex items-center justify-center bg-success rounded-full text-white mb-2'>
+        <i class='fas fa-calendar-alt text-xl'>
+        </i>
+    </div>
+<span class='text-sm font-medium'>
+        活动中心
+    </span>
+    </a>
+    </div>
+<!-- [/MODULE] c56_首页:快捷入口 -- 包含服务、技能交换、活动三个快捷入口 -->
+<!-- [MODULE] d78_首页:分类导航 -->
+<div class='mt-4'>
+        <div class='flex items-center justify-between px-4 mb-2'>
+        <h3 class='text-lg font-bold'>
+        服务分类
+    </h3>
+<a class='text-primary text-sm' href='javascript:void(0);'>
+        更多
+<i class='fas fa-chevron-right text-xs'>
+        </i>
+    </a>
+    </div>
+<div class='overflow-x-auto scrollbar-hide px-2'>
+        <div class='flex space-x-3 w-max pb-2'>
+        <div class='flex flex-col items-center p-2 min-w-[60px]'>
+        <div class='w-12 h-12 rounded-full bg-red-100 flex items-center justify-center text-red-500 mb-1'>
+        <i class='fas fa-paint-brush'>
+        </i>
+    </div>
+<span class='text-xs'>
+        设计
+    </span>
+    </div>
+<div class='flex flex-col items-center p-2 min-w-[60px]'>
+        <div class='w-12 h-12 rounded-full bg-blue-100 flex items-center justify-center text-blue-500 mb-1'>
+        <i class='fas fa-code'>
+        </i>
+    </div>
+<span class='text-xs'>
+        编程
+    </span>
+    </div>
+<div class='flex flex-col items-center p-2 min-w-[60px]'>
+        <div class='w-12 h-12 rounded-full bg-green-100 flex items-center justify-center text-green-500 mb-1'>
+        <i class='fas fa-video'>
+        </i>
+    </div>
+<span class='text-xs'>
+        视频
+    </span>
+    </div>
+<div class='flex flex-col items-center p-2 min-w-[60px]'>
+        <div class='w-12 h-12 rounded-full bg-yellow-100 flex items-center justify-center text-yellow-500 mb-1'>
+        <i class='fas fa-music'>
+        </i>
+    </div>
+<span class='text-xs'>
+        音频
+    </span>
+    </div>
+<div class='flex flex-col items-center p-2 min-w-[60px]'>
+        <div class='w-12 h-12 rounded-full bg-purple-100 flex items-center justify-center text-purple-500 mb-1'>
+        <i class='fas fa-pen'>
+        </i>
+    </div>
+<span class='text-xs'>
+        写作
+    </span>
+    </div>
+<div class='flex flex-col items-center p-2 min-w-[60px]'>
+        <div class='w-12 h-12 rounded-full bg-pink-100 flex items-center justify-center text-pink-500 mb-1'>
+        <i class='fas fa-camera'>
+        </i>
+    </div>
+<span class='text-xs'>
+        摄影
+    </span>
+    </div>
+<div class='flex flex-col items-center p-2 min-w-[60px]'>
+        <div class='w-12 h-12 rounded-full bg-indigo-100 flex items-center justify-center text-indigo-500 mb-1'>
+        <i class='fas fa-chart-line'>
+        </i>
+    </div>
+<span class='text-xs'>
+        营销
+    </span>
+    </div>
+    </div>
+    </div>
+    </div>
+<!-- [/MODULE] d78_首页:分类导航 -- 横向滚动展示服务分类，点击可跳转分类列表 -->
+<!-- [MODULE] e90_首页:热门服务推荐 -->
+<div class='mt-6 px-4'>
+        <div class='flex items-center justify-between mb-3'>
+        <h3 class='text-lg font-bold'>
+        热门服务
+    </h3>
+<a class='text-primary text-sm' href='javascript:void(0);'>
+        更多
+<i class='fas fa-chevron-right text-xs'>
+        </i>
+    </a>
+    </div>
+<div class='grid grid-cols-2 gap-4'>
+        <!-- 服务卡片1 -->
+<div class='bg-white rounded-xl overflow-hidden card-shadow'>
+        <div class='relative h-32 overflow-hidden'>
+        <img class='w-full h-full object-cover' src='https://design.gemcoder.com/staticResource/echoAiSystemImages/9ec7f15894c65340e3aa9947434505f4.png'/>
+<span class='absolute top-2 left-2 bg-primary text-white text-xs px-2 py-0.5 rounded'>
+        热门
+    </span>
+    </div>
+<div class='p-3'>
+        <h4 class='text-sm font-semibold line-clamp-2 h-10 mb-1'>
+        专业UI界面设计 APP界面设计 网页设计
+    </h4>
+<div class='flex items-center text-yellow-500 text-xs mb-1'>
+        <i class='fas fa-star'>
+        </i>
+<i class='fas fa-star'>
+        </i>
+<i class='fas fa-star'>
+        </i>
+<i class='fas fa-star'>
+        </i>
+<i class='fas fa-star-half-alt'>
+        </i>
+<span class='text-gray-500 ml-1'>
+        4.8
+    </span>
+    </div>
+<div class='flex items-center justify-between'>
+        <span class='text-secondary font-bold'>
+        <i class='fas fa-yen-sign text-xs'>
+        </i>
+299
+    </span>
+<span class='text-xs text-gray-400'>
+        浏览 2.3k
+    </span>
+    </div>
+    </div>
+    </div>
+<!-- 服务卡片2 -->
+<div class='bg-white rounded-xl overflow-hidden card-shadow'>
+        <div class='relative h-32 overflow-hidden'>
+        <img class='w-full h-full object-cover' src='https://design.gemcoder.com/staticResource/echoAiSystemImages/52faed28f9dcd272721f1887ec72b736.png'/>
+<span class='absolute top-2 left-2 bg-secondary text-white text-xs px-2 py-0.5 rounded'>
+        新品
+    </span>
+    </div>
+<div class='p-3'>
+        <h4 class='text-sm font-semibold line-clamp-2 h-10 mb-1'>
+        全栈网站开发 响应式HTML页面定制开发
+    </h4>
+<div class='flex items-center text-yellow-500 text-xs mb-1'>
+        <i class='fas fa-star'>
+        </i>
+<i class='fas fa-star'>
+        </i>
+<i class='fas fa-star'>
+        </i>
+<i class='fas fa-star'>
+        </i>
+<i class='fas fa-star'>
+        </i>
+<span class='text-gray-500 ml-1'>
+        5.0
+    </span>
+    </div>
+<div class='flex items-center justify-between'>
+        <span class='text-secondary font-bold'>
+        <i class='fas fa-yen-sign text-xs'>
+        </i>
+1599
+    </span>
+<span class='text-xs text-gray-400'>
+        浏览 1.8k
+    </span>
+    </div>
+    </div>
+    </div>
+<!-- 服务卡片3 -->
+<div class='bg-white rounded-xl overflow-hidden card-shadow'>
+        <div class='relative h-32 overflow-hidden'>
+        <img class='w-full h-full object-cover' src='https://design.gemcoder.com/staticResource/echoAiSystemImages/a4c97d3b2a554ae223f0738c92a38945.png'/>
+    </div>
+<div class='p-3'>
+        <h4 class='text-sm font-semibold line-clamp-2 h-10 mb-1'>
+        专业视频剪辑 调色 短视频制作
+    </h4>
+<div class='flex items-center text-yellow-500 text-xs mb-1'>
+        <i class='fas fa-star'>
+        </i>
+<i class='fas fa-star'>
+        </i>
+<i class='fas fa-star'>
+        </i>
+<i class='fas fa-star'>
+        </i>
+<i class='far fa-star'>
+        </i>
+<span class='text-gray-500 ml-1'>
+        4.2
+    </span>
+    </div>
+<div class='flex items-center justify-between'>
+        <span class='text-secondary font-bold'>
+        <i class='fas fa-yen-sign text-xs'>
+        </i>
+129
+    </span>
+<span class='text-xs text-gray-400'>
+        浏览 1.2k
+    </span>
+    </div>
+    </div>
+    </div>
+<!-- 服务卡片4 -->
+<div class='bg-white rounded-xl overflow-hidden card-shadow'>
+        <div class='relative h-32 overflow-hidden'>
+        <img class='w-full h-full object-cover' src='https://design.gemcoder.com/staticResource/echoAiSystemImages/7b4e5fbb09c8ace7d6dc2265ade0c561.png'/>
+    </div>
+<div class='p-3'>
+        <h4 class='text-sm font-semibold line-clamp-2 h-10 mb-1'>
+        原创文案撰写 软文 产品文案 品牌故事
+    </h4>
+<div class='flex items-center text-yellow-500 text-xs mb-1'>
+        <i class='fas fa-star'>
+        </i>
+<i class='fas fa-star'>
+        </i>
+<i class='fas fa-star'>
+        </i>
+<i class='fas fa-star'>
+        </i>
+<i class='far fa-star'>
+        </i>
+<span class='text-gray-500 ml-1'>
+        4.5
+    </span>
+    </div>
+<div class='flex items-center justify-between'>
+        <span class='text-secondary font-bold'>
+        <i class='fas fa-yen-sign text-xs'>
+        </i>
+89
+    </span>
+<span class='text-xs text-gray-400'>
+        浏览 985
+    </span>
+    </div>
+    </div>
+    </div>
+    </div>
+    </div>
+<!-- [/MODULE] e90_首页:热门服务推荐 -- 展示浏览量TOP4热门服务卡片 -->
+<!-- [MODULE] f12_首页:技能交换推荐 -->
+<div class='mt-6 px-4 mb-4'>
+        <div class='flex items-center justify-between mb-3'>
+        <h3 class='text-lg font-bold'>
+        热门技能交换
+    </h3>
+<a class='text-primary text-sm' href='javascript:void(0);'>
+        更多
+<i class='fas fa-chevron-right text-xs'>
+        </i>
+    </a>
+    </div>
+<div class='space-y-3'>
+        <!-- 技能交换卡片1 -->
+<div class='bg-white p-3 rounded-xl card-shadow'>
+        <div class='flex'>
+        <div class='flex-shrink-0 mr-3'>
+        <img class='w-12 h-12 rounded-full object-cover' src='https://design.gemcoder.com/staticResource/echoAiSystemImages/3b377f1239031c2f1cc37226e12684a3.png'/>
+    </div>
+<div class='flex-grow'>
+        <div class='flex justify-between items-start'>
+        <div >
+        <span class='font-semibold text-sm'>
+        张明设计师
+    </span>
+<span class='text-xs text-gray-500 ml-1'>
+        北京
+    </span>
+    </div>
+    </div>
+<div class='mt-2'>
+        <div class='flex gap-2 mb-1'>
+        <span class='bg-primary/10 text-primary px-2 py-0.5 rounded text-xs'>
+        我提供：UI设计
+    </span>
+<span class='bg-secondary/10 text-secondary px-2 py-0.5 rounded text-xs'>
+        我想要：前端开发
+    </span>
+    </div>
+<p class='text-xs text-gray-500 mt-1 line-clamp-1'>
+        5年设计经验，擅长移动端界面设计，希望寻找前端开发工程师交换技能
+    </p>
+    </div>
+    </div>
+    </div>
+<div class='flex items-center justify-between mt-2 pt-2 border-t border-gray-100'>
+        <div class='flex items-center text-xs text-gray-400'>
+        <i class='fas fa-eye mr-1'>
+        </i>
+328
+    </div>
+<button class='text-xs bg-primary text-white px-3 py-1 rounded-full'>
+        申请交换
+    </button>
+    </div>
+    </div>
+<!-- 技能交换卡片2 -->
+<div class='bg-white p-3 rounded-xl card-shadow'>
+        <div class='flex'>
+        <div class='flex-shrink-0 mr-3'>
+        <img class='w-12 h-12 rounded-full object-cover' src='https://design.gemcoder.com/staticResource/echoAiSystemImages/81f05abddd71a0167719f03239bc7d6d.png'/>
+    </div>
+<div class='flex-grow'>
+        <div class='flex justify-between items-start'>
+        <div >
+        <span class='font-semibold text-sm'>
+        李摄影
+    </span>
+<span class='text-xs text-gray-500 ml-1'>
+        上海
+    </span>
+    </div>
+    </div>
+<div class='mt-2'>
+        <div class='flex gap-2 mb-1'>
+        <span class='bg-primary/10 text-primary px-2 py-0.5 rounded text-xs'>
+        我提供：商业摄影
+    </span>
+<span class='bg-secondary/10 text-secondary px-2 py-0.5 rounded text-xs'>
+        我想要：后期修图
+    </span>
+    </div>
+<p class='text-xs text-gray-500 mt-1 line-clamp-1'>
+        商业摄影师，擅长产品和人像摄影，寻找后期修图师交流学习
+    </p>
+    </div>
+    </div>
+    </div>
+<div class='flex items-center justify-between mt-2 pt-2 border-t border-gray-100'>
+        <div class='flex items-center text-xs text-gray-400'>
+        <i class='fas fa-eye mr-1'>
+        </i>
+256
+    </div>
+<button class='text-xs bg-primary text-white px-3 py-1 rounded-full'>
+        申请交换
+    </button>
+    </div>
+    </div>
+    </div>
+    </div>
+<!-- [/MODULE] f12_首页:技能交换推荐 -- 展示热门技能交换信息 -->
+    </div>
+<!-- [/MODULE] d4f_首页 -- 首页所有模块内容 -->
+<!-- [MODULE] g34_服务列表页 -->
+<div class='hidden' id='services-page'>
+        <!-- [MODULE] h56_服务列表:筛选区域 -->
+<div class='p-4 bg-white'>
+        <div class='flex flex-wrap gap-2 mb-3'>
+        <div class='flex items-center border rounded-full px-3 py-1'>
+        <span class='text-sm'>
+        分类：全部
+    </span>
+<i class='fas fa-chevron-down ml-1 text-xs'>
+        </i>
+    </div>
+<div class='flex items-center border rounded-full px-3 py-1'>
+        <span class='text-sm'>
+        价格：任意
+    </span>
+<i class='fas fa-chevron-down ml-1 text-xs'>
+        </i>
+    </div>
+<div class='flex items-center border rounded-full px-3 py-1'>
+        <span class='text-sm'>
+        排序：综合
+    </span>
+<i class='fas fa-chevron-down ml-1 text-xs'>
+        </i>
+    </div>
+    </div>
+<div class='relative'>
+        <input class='w-full !pl-9 pr-4 py-2 rounded-lg bg-gray-100 focus:outline-none text-sm' placeholder='搜索服务' type='text'/>
+<i class='fas fa-search absolute left-3 top-1/2 -translate-y-1/2 text-gray-400'>
+        </i>
+    </div>
+    </div>
+<!-- [/MODULE] h56_服务列表:筛选区域 -- 搜索、分类筛选、价格筛选、排序功能 -->
+<!-- [MODULE] i78_服务列表:列表展示 -->
+<div class='p-4'>
+        <div class='grid grid-cols-2 gap-3'>
+        <!-- 重复服务卡片 -->
+<div class='bg-white rounded-xl overflow-hidden card-shadow'>
+        <div class='h-32 overflow-hidden'>
+        <img class='w-full h-full object-cover' src='https://design.gemcoder.com/staticResource/echoAiSystemImages/e87a24a200013de3fdbe032df8edebf2.png'/>
+    </div>
+<div class='p-3'>
+        <h4 class='text-sm font-semibold line-clamp-2 h-10 mb-1'>
+        品牌Logo设计 企业商标设计 原创设计
+    </h4>
+<div class='flex items-center text-yellow-500 text-xs mb-1'>
+        <i class='fas fa-star'>
+        </i>
+<i class='fas fa-star'>
+        </i>
+<i class='fas fa-star'>
+        </i>
+<i class='fas fa-star'>
+        </i>
+<i class='far fa-star'>
+        </i>
+<span class='text-gray-500 ml-1'>
+        4.3
+    </span>
+    </div>
+<div class='flex items-center justify-between'>
+        <span class='text-secondary font-bold text-sm'>
+        <i class='fas fa-yen-sign text-xs'>
+        </i>
+199
+    </span>
+<span class='text-xs text-gray-500'>
+        设计师小王
+    </span>
+    </div>
+    </div>
+    </div>
+<div class='bg-white rounded-xl overflow-hidden card-shadow'>
+        <div class='h-32 overflow-hidden'>
+        <img class='w-full h-full object-cover' src='https://design.gemcoder.com/staticResource/echoAiSystemImages/11c17e3299cbf81af4f39079dd68f0b6.png'/>
+    </div>
+<div class='p-3'>
+        <h4 class='text-sm font-semibold line-clamp-2 h-10 mb-1'>
+        网站SEO优化 搜索引擎排名优化
+    </h4>
+<div class='flex items-center text-yellow-500 text-xs mb-1'>
+        <i class='fas fa-star'>
+        </i>
+<i class='fas fa-star'>
+        </i>
+<i class='fas fa-star'>
+        </i>
+<i class='fas fa-star'>
+        </i>
+<i class='fas fa-star-half-alt'>
+        </i>
+<span class='text-gray-500 ml-1'>
+        4.7
+    </span>
+    </div>
+<div class='flex items-center justify-between'>
+        <span class='text-secondary font-bold text-sm'>
+        <i class='fas fa-yen-sign text-xs'>
+        </i>
+899
+    </span>
+<span class='text-xs text-gray-500'>
+        营销专家
+    </span>
+    </div>
+    </div>
+    </div>
+<div class='bg-white rounded-xl overflow-hidden card-shadow'>
+        <div class='h-32 overflow-hidden'>
+        <img class='w-full h-full object-cover' src='https://design.gemcoder.com/staticResource/echoAiSystemImages/2e340bf2036957f7b0f320805044a2e4.png'/>
+    </div>
+<div class='p-3'>
+        <h4 class='text-sm font-semibold line-clamp-2 h-10 mb-1'>
+        原创插画设计 人物插画 商业插画定制
+    </h4>
+<div class='flex items-center text-yellow-500 text-xs mb-1'>
+        <i class='fas fa-star'>
+        </i>
+<i class='fas fa-star'>
+        </i>
+<i class='fas fa-star'>
+        </i>
+<i class='fas fa-star'>
+        </i>
+<i class='far fa-star'>
+        </i>
+<span class='text-gray-500 ml-1'>
+        4.4
+    </span>
+    </div>
+<div class='flex items-center justify-between'>
+        <span class='text-secondary font-bold text-sm'>
+        <i class='fas fa-yen-sign text-xs'>
+        </i>
+399
+    </span>
+<span class='text-xs text-gray-500'>
+        插画师阿雅
+    </span>
+    </div>
+    </div>
+    </div>
+<div class='bg-white rounded-xl overflow-hidden card-shadow'>
+        <div class='h-32 overflow-hidden'>
+        <img class='w-full h-full object-cover' src='https://design.gemcoder.com/staticResource/echoAiSystemImages/a2cf960960aaaecd957b75a96c871849.png'/>
+    </div>
+<div class='p-3'>
+        <h4 class='text-sm font-semibold line-clamp-2 h-10 mb-1'>
+        原生APP开发 iOS安卓应用定制开发
+    </h4>
+<div class='flex items-center text-yellow-500 text-xs mb-1'>
+        <i class='fas fa-star'>
+        </i>
+<i class='fas fa-star'>
+        </i>
+<i class='fas fa-star'>
+        </i>
+<i class='fas fa-star'>
+        </i>
+<i class='fas fa-star'>
+        </i>
+<span class='text-gray-500 ml-1'>
+        5.0
+    </span>
+    </div>
+<div class='flex items-center justify-between'>
+        <span class='text-secondary font-bold text-sm'>
+        <i class='fas fa-yen-sign text-xs'>
+        </i>
+5999
+    </span>
+<span class='text-xs text-gray-500'>
+        程技术团队
+    </span>
+    </div>
+    </div>
+    </div>
+    </div>
+<div class='text-center text-gray-500 text-sm py-4'>
+        加载更多...
+    </div>
+    </div>
+<!-- [/MODULE] i78_服务列表:列表展示 -- 卡片式展示服务列表 -->
+    </div>
+<!-- [/MODULE] g34_服务列表页 -- 服务列表页面所有内容 -->
+<!-- [MODULE] 2ab_服务详情页 -->
+<div class='hidden' id='service-detail-page'>
+        <div class='bg-white'>
+        <!-- [MODULE] 3cd_服务详情:头部图片 -->
+<div class='h-48 overflow-hidden'>
+        <img class='w-full h-full object-cover' src='https://design.gemcoder.com/staticResource/echoAiSystemImages/00f393d6d234bcfeaf2b986041225f99.png'/>
+    </div>
+<!-- [/MODULE] 3cd_服务详情:头部图片 -- 服务头部展示图 -->
+<!-- [MODULE] 4ef_服务详情:基本信息 -->
+<div class='p-4 border-b border-gray-100'>
+        <h1 class='text-xl font-bold mb-2'>
+        专业UI界面设计 APP界面设计 网页设计
+    </h1>
+<div class='flex items-center mb-3'>
+        <div class='flex items-center text-yellow-500 text-sm mr-3'>
+        <i class='fas fa-star'>
+        </i>
+<i class='fas fa-star'>
+        </i>
+<i class='fas fa-star'>
+        </i>
+<i class='fas fa-star'>
+        </i>
+<i class='fas fa-star-half-alt'>
+        </i>
+<span class='text-gray-500 ml-1'>
+        4.8
+    </span>
+    </div>
+<span class='text-sm text-gray-500'>
+        已售 236 单
+    </span>
+    </div>
+<div class='text-2xl text-secondary font-bold'>
+        <i class='fas fa-yen-sign text-sm'>
+        </i>
+299
+    </div>
+    </div>
+<!-- [/MODULE] 4ef_服务详情:基本信息 -- 服务标题评分价格信息 -->
+<!-- [MODULE] 5gh_服务详情:卖家信息 -->
+<div class='p-4 flex items-center border-b border-gray-100'>
+        <img class='w-12 h-12 rounded-full object-cover' src='https://design.gemcoder.com/staticResource/echoAiSystemImages/7d9b693fdf4b0f8977ccac5a4b6762c5.png'/>
+<div class='ml-3 flex-1'>
+        <p class='font-semibold text-sm'>
+        张明设计师
+    </p>
+<p class='text-xs text-gray-500 mt-1'>
+        5年设计经验 | UI/UX设计师
+    </p>
+    </div>
+<button class='px-3 py-1 border border-primary text-primary rounded-full text-sm'>
+        <i class='fas fa-comment-alt mr-1'>
+        </i>
+联系我
+    </button>
+    </div>
+<!-- [/MODULE] 5gh_服务详情:卖家信息 -- 展示卖家基本信息和联系按钮 -->
+<!-- [MODULE] 6ij_服务详情:服务介绍 -->
+<div class='p-4'>
+        <h3 class='text-base font-bold mb-3'>
+        服务介绍
+    </h3>
+<p class='text-sm text-gray-600 leading-relaxed mb-4'>
+        拥有5年UI设计经验，专注于移动端APP设计、网页设计、小程序设计，擅长简约现代风格设计，注重用户体验和交互设计。
+    </p>
+<p class='text-sm text-gray-600 leading-relaxed mb-4'>
+        提供服务包括：需求分析、原型设计、UI设计、标注切图全套服务，交付源文件，免费修改3次，保证满意为止。
+    </p>
+<div class='grid grid-cols-2 gap-2 mt-4'>
+        <img class='rounded-lg w-full h-32 object-cover' src='https://design.gemcoder.com/staticResource/echoAiSystemImages/d3863ea0ad4ba110b5067abff4badfbb.png'/>
+<img class='rounded-lg w-full h-32 object-cover' src='https://design.gemcoder.com/staticResource/echoAiSystemImages/6c28a82f3140dc5b70619a55ca9e14ce.png'/>
+    </div>
+    </div>
+<!-- [/MODULE] 6ij_服务详情:服务介绍 -- 服务详细介绍和作品展示 -->
+    </div>
+    </div>
+<!-- [/MODULE] 2ab_服务详情页 -- 服务详情完整页面 -->
+<!-- [MODULE] j90_技能交换列表 -->
+<div class='hidden' id='skill-page'>
+        <!-- [MODULE] k12_技能交换:筛选区域 -->
+<div class='p-4 bg-white'>
+        <div class='flex flex-wrap gap-2 mb-3'>
+        <div class='flex items-center border rounded-full px-3 py-1'>
+        <span class='text-sm'>
+        城市：全部
+    </span>
+<i class='fas fa-chevron-down ml-1 text-xs'>
+        </i>
+    </div>
+<div class='flex items-center border rounded-full px-3 py-1'>
+        <span class='text-sm'>
+        分类：全部
+    </span>
+<i class='fas fa-chevron-down ml-1 text-xs'>
+        </i>
+    </div>
+    </div>
+<div class='relative'>
+        <input class='w-full !pl-9 pr-4 py-2 rounded-lg bg-gray-100 focus:outline-none text-sm' placeholder='搜索技能' type='text'/>
+<i class='fas fa-search absolute left-3 top-1/2 -translate-y-1/2 text-gray-400'>
+        </i>
+    </div>
+    </div>
+<!-- [/MODULE] k12_技能交换:筛选区域 -- 搜索、城市筛选、分类筛选 -->
+<!-- [MODULE] l34_技能交换:列表区域 -->
+<div class='p-4'>
+        <div class='space-y-3'>
+        <!-- 技能卡片 -->
+<div class='bg-white p-4 rounded-xl card-shadow'>
+        <div class='flex'>
+        <div class='flex-shrink-0 mr-3'>
+        <img class='w-14 h-14 rounded-full object-cover' src='https://design.gemcoder.com/staticResource/echoAiSystemImages/784ea51095a037e4ec58e63129a17e5e.png'/>
+    </div>
+<div class='flex-1'>
+        <div class='flex justify-between'>
+        <div >
+        <span class='font-semibold'>
+        王工程师
+    </span>
+<span class='text-xs text-gray-500 ml-1'>
+        深圳
+    </span>
+    </div>
+    </div>
+<div class='mt-2'>
+        <div class='flex gap-2 mb-2'>
+        <span class='bg-primary/10 text-primary px-2 py-1 rounded text-xs'>
+        我提供：JavaScript开发
+    </span>
+    </div>
+<div class='flex gap-2 mb-2'>
+        <span class='bg-secondary/10 text-secondary px-2 py-1 rounded text-xs'>
+        我想要：产品设计经验
+    </span>
+    </div>
+<p class='text-sm text-gray-600 line-clamp-2'>
+        8年前端开发经验，精通Vue、React框架，想学习产品经理相关知识，提升自己的产品能力。
+    </p>
+    </div>
+    </div>
+    </div>
+<div class='flex items-center justify-between mt-3 pt-3 border-t border-gray-100'>
+        <div class='flex items-center text-xs text-gray-400'>
+        <i class='fas fa-eye mr-1'>
+        </i>
+412
+    </div>
+<button class='bg-primary text-white text-sm px-4 py-1 rounded-full'>
+        申请交换
+    </button>
+    </div>
+    </div>
+<div class='bg-white p-4 rounded-xl card-shadow'>
+        <div class='flex'>
+        <div class='flex-shrink-0 mr-3'>
+        <img class='w-14 h-14 rounded-full object-cover' src='https://design.gemcoder.com/staticResource/echoAiSystemImages/33c36f445c37fa03e32031dc3ff90ba1.png'/>
+    </div>
+<div class='flex-1'>
+        <div class='flex justify-between'>
+        <div >
+        <span class='font-semibold'>
+        陈老师
+    </span>
+<span class='text-xs text-gray-500 ml-1'>
+        广州
+    </span>
+    </div>
+    </div>
+<div class='mt-2'>
+        <div class='flex gap-2 mb-2'>
+        <span class='bg-primary/10 text-primary px-2 py-1 rounded text-xs'>
+        我提供：英语教学
+    </span>
+    </div>
+<div class='flex gap-2 mb-2'>
+        <span class='bg-secondary/10 text-secondary px-2 py-1 rounded text-xs'>
+        我想要：日语学习
+    </span>
+    </div>
+<p class='text-sm text-gray-600 line-clamp-2'>
+        英语专业8级，从事英语教育工作5年，希望交换学习日语，共同进步。
+    </p>
+    </div>
+    </div>
+    </div>
+<div class='flex items-center justify-between mt-3 pt-3 border-t border-gray-100'>
+        <div class='flex items-center text-xs text-gray-400'>
+        <i class='fas fa-eye mr-1'>
+        </i>
+278
+    </div>
+<button class='bg-primary text-white text-sm px-4 py-1 rounded-full'>
+        申请交换
+    </button>
+    </div>
+    </div>
+<div class='bg-white p-4 rounded-xl card-shadow'>
+        <div class='flex'>
+        <div class='flex-shrink-0 mr-3'>
+        <img class='w-14 h-14 rounded-full object-cover' src='https://design.gemcoder.com/staticResource/echoAiSystemImages/af05d0a886f0ba575f928019ebafaa6f.png'/>
+    </div>
+<div class='flex-1'>
+        <div class='flex justify-between'>
+        <div >
+        <span class='font-semibold'>
+        张厨师
+    </span>
+<span class='text-xs text-gray-500 ml-1'>
+        成都
+    </span>
+    </div>
+    </div>
+<div class='mt-2'>
+        <div class='flex gap-2 mb-2'>
+        <span class='bg-primary/10 text-primary px-2 py-1 rounded text-xs'>
+        我提供：川菜教学
+    </span>
+    </div>
+<div class='flex gap-2 mb-2'>
+        <span class='bg-secondary/10 text-secondary px-2 py-1 rounded text-xs'>
+        我想要：烘焙教学
+    </span>
+    </div>
+<p class='text-sm text-gray-600 line-clamp-2'>
+        星级酒店主厨，擅长川菜料理，想学习西式烘焙，交换技艺，共同进步。
+    </p>
+    </div>
+    </div>
+    </div>
+<div class='flex items-center justify-between mt-3 pt-3 border-t border-gray-100'>
+        <div class='flex items-center text-xs text-gray-400'>
+        <i class='fas fa-eye mr-1'>
+        </i>
+156
+    </div>
+<button class='bg-primary text-white text-sm px-4 py-1 rounded-full'>
+        申请交换
+    </button>
+    </div>
+    </div>
+    </div>
+    </div>
+<!-- [/MODULE] l34_技能交换:列表区域 -- 展示技能交换列表 -->
+    </div>
+<!-- [/MODULE] j90_技能交换列表 -- 技能交换列表页面 -->
+<!-- [MODULE] 7kl_技能交换申请页 -->
+<div class='hidden' id='skill-apply-page'>
+        <div class='bg-white p-4'>
+        <!-- [MODULE] 8mn_申请信息展示 -->
+<div class='mb-6 pb-4 border-b border-gray-100'>
+        <h3 class='text-lg font-bold mb-3'>
+        交换信息
+    </h3>
+<div class='flex items-start mb-4'>
+        <img class='w-14 h-14 rounded-full object-cover' src='https://design.gemcoder.com/staticResource/echoAiSystemImages/784ea51095a037e4ec58e63129a17e5e.png'/>
+<div class='ml-3'>
+        <p class='font-semibold'>
+        王工程师
+<span class='text-xs text-gray-500'>
+        深圳
+    </span>
+    </p>
+<div class='mt-2'>
+        <span class='bg-primary/10 text-primary px-2 py-1 rounded text-xs inline-block mb-1'>
+        我提供：JavaScript开发
+    </span>
+<span class='bg-secondary/10 text-secondary px-2 py-1 rounded text-xs inline-block mb-1 ml-2'>
+        我想要：产品设计经验
+    </span>
+<p class='text-sm text-gray-600 mt-2'>
+        8年前端开发经验，精通Vue、React框架，想学习产品经理相关知识，提升自己的产品能力。
+    </p>
+    </div>
+    </div>
+    </div>
+    </div>
+<!-- [/MODULE] 8mn_申请信息展示 -- 展示对方技能交换信息 -->
+<!-- [MODULE] 9op_申请表单 -->
+<div >
+        <h3 class='text-lg font-bold mb-3'>
+        我的信息
+    </h3>
+<div class='space-y-4'>
+        <div >
+        <label class='block text-sm font-medium text-gray-700 mb-1'>
+        我能提供的技能
+    </label>
+<input type='text' class='w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/30 text-sm' placeholder='请输入您能提供的技能'/>
+    </div>
+<div >
+        <label class='block text-sm font-medium text-gray-700 mb-1'>
+        我想学习的技能
+    </label>
+<input type='text' class='w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/30 text-sm' placeholder='请输入您想学习的技能' value='产品设计经验'/>
+    </div>
+<div >
+        <label class='block text-sm font-medium text-gray-700 mb-1'>
+        自我介绍/交换说明
+    </label>
+<textarea class='w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/30 text-sm h-24' placeholder='请简单介绍一下自己，以及您希望的交换方式'>
+        </textarea>
+    </div>
+<div >
+        <label class='block text-sm font-medium text-gray-700 mb-1'>
+        联系方式
+    </label>
+<input type='text' class='w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/30 text-sm' placeholder='请留下您的微信/电话'/>
+    </div>
+<button class='w-full py-3 bg-primary text-white rounded-xl font-medium mt-4' id='submit-apply-btn'>
+        提交申请
+    </button>
+    </div>
+    </div>
+<!-- [/MODULE] 9op_申请表单 -- 技能交换申请表单 -->
+    </div>
+    </div>
+<!-- [/MODULE] 7kl_技能交换申请页 -- 技能交换申请完整页面 -->
+<!-- [MODULE] m56_订单列表页 -->
+<div class='hidden' id='orders-page'>
+        <!-- [MODULE] n78_订单状态筛选 -->
+<div class='bg-white sticky top-0 z-10'>
+        <div class='overflow-x-auto scrollbar-hide'>
+        <div class='flex space-x-2 p-3 w-max'>
+        <button class='px-4 py-1.5 rounded-full bg-primary text-white text-sm whitespace-nowrap'>
+        全部
+    </button>
+<button class='px-4 py-1.5 rounded-full bg-gray-100 text-gray-600 text-sm whitespace-nowrap'>
+        待支付
+    </button>
+<button class='px-4 py-1.5 rounded-full bg-gray-100 text-gray-600 text-sm whitespace-nowrap'>
+        待接单
+    </button>
+<button class='px-4 py-1.5 rounded-full bg-gray-100 text-gray-600 text-sm whitespace-nowrap'>
+        进行中
+    </button>
+<button class='px-4 py-1.5 rounded-full bg-gray-100 text-gray-600 text-sm whitespace-nowrap'>
+        已完成
+    </button>
+<button class='px-4 py-1.5 rounded-full bg-gray-100 text-gray-600 text-sm whitespace-nowrap'>
+        已取消
+    </button>
+    </div>
+    </div>
+    </div>
+<!-- [/MODULE] n78_订单状态筛选 -- 按订单状态筛选订单 -->
+<!-- [MODULE] o90_订单列表 -->
+<div class='p-4'>
+        <div class='space-y-4'>
+        <!-- 订单卡片 -->
+<div class='bg-white rounded-xl overflow-hidden card-shadow'>
+        <div class='p-3 border-b border-gray-100'>
+        <div class='flex justify-between items-center'>
+        <span class='font-medium text-sm'>
+        订单号：202306151234567
+    </span>
+<span class='text-primary text-sm'>
+        待支付
+    </span>
+    </div>
+    </div>
+<div class='p-3 flex'>
+        <div class='w-16 h-16 rounded-lg overflow-hidden flex-shrink-0'>
+        <img class='w-full h-full object-cover' src='https://design.gemcoder.com/staticResource/echoAiSystemImages/7d71c740567ff4dbe58c473253248722.png'/>
+    </div>
+<div class='flex-1 ml-3'>
+        <h4 class='text-sm font-semibold line-clamp-2 mb-1'>
+        专业UI界面设计 APP界面设计
+    </h4>
+<div class='flex justify-between items-center'>
+        <span class='text-secondary font-bold'>
+        <i class='fas fa-yen-sign text-xs'>
+        </i>
+299
+    </span>
+    </div>
+    </div>
+    </div>
+<div class='p-3 bg-gray-50 flex justify-end space-x-2'>
+        <button class='px-3 py-1 border border-gray-300 rounded text-sm text-gray-600'>
+        取消订单
+    </button>
+<button class='px-3 py-1 bg-primary text-white rounded text-sm'>
+        立即支付
+    </button>
+    </div>
+    </div>
+<div class='bg-white rounded-xl overflow-hidden card-shadow'>
+        <div class='p-3 border-b border-gray-100'>
+        <div class='flex justify-between items-center'>
+        <span class='font-medium text-sm'>
+        订单号：202306109876543
+    </span>
+<span class='text-success text-sm'>
+        已完成
+    </span>
+    </div>
+    </div>
+<div class='p-3 flex'>
+        <div class='w-16 h-16 rounded-lg overflow-hidden flex-shrink-0'>
+        <img class='w-full h-full object-cover' src='https://design.gemcoder.com/staticResource/echoAiSystemImages/93e54d27048316afb2abb8961c9354e3.png'/>
+    </div>
+<div class='flex-1 ml-3'>
+        <h4 class='text-sm font-semibold line-clamp-2 mb-1'>
+        全栈网站开发 响应式HTML页面定制开发
+    </h4>
+<div class='flex justify-between items-center'>
+        <span class='text-secondary font-bold'>
+        <i class='fas fa-yen-sign text-xs'>
+        </i>
+1599
+    </span>
+    </div>
+    </div>
+    </div>
+<div class='p-3 bg-gray-50 flex justify-end space-x-2'>
+        <button class='px-3 py-1 border border-primary rounded text-sm text-primary'>
+        再次购买
+    </button>
+<button class='px-3 py-1 bg-primary text-white rounded text-sm'>
+        评价
+    </button>
+    </div>
+    </div>
+<div class='bg-white rounded-xl overflow-hidden card-shadow'>
+        <div class='p-3 border-b border-gray-100'>
+        <div class='flex justify-between items-center'>
+        <span class='font-medium text-sm'>
+        订单号：202306081234567
+    </span>
+<span class='text-yellow-500 text-sm'>
+        进行中
+    </span>
+    </div>
+    </div>
+<div class='p-3 flex'>
+        <div class='w-16 h-16 rounded-lg overflow-hidden flex-shrink-0'>
+        <img class='w-full h-full object-cover' src='https://design.gemcoder.com/staticResource/echoAiSystemImages/57cef05ce234db06786b0c47880eb8bb.png'/>
+    </div>
+<div class='flex-1 ml-3'>
+        <h4 class='text-sm font-semibold line-clamp-2 mb-1'>
+        专业视频剪辑 调色 短视频制作
+    </h4>
+<div class='flex justify-between items-center'>
+        <span class='text-secondary font-bold'>
+        <i class='fas fa-yen-sign text-xs'>
+        </i>
+129
+    </span>
+    </div>
+    </div>
+    </div>
+<div class='p-3 bg-gray-50 flex justify-end space-x-2'>
+        <button class='px-3 py-1 border border-gray-300 rounded text-sm text-gray-600'>
+        联系商家
+    </button>
+<button class='px-3 py-1 bg-primary text-white rounded text-sm'>
+        确认完成
+    </button>
+    </div>
+    </div>
+    </div>
+    </div>
+<!-- [/MODULE] o90_订单列表 -- 展示订单列表 -->
+    </div>
+<!-- [/MODULE] m56_订单列表页 -- 订单列表页面 -->
+<!-- [MODULE] p12_消息中心页 -->
+<div class='hidden' id='messages-page'>
+        <!-- [MODULE] q34_消息类型筛选 -->
+<div class='bg-white sticky top-0 z-10'>
+        <div class='overflow-x-auto scrollbar-hide'>
+        <div class='flex space-x-2 p-3 w-max'>
+        <button class='px-4 py-1.5 rounded-full bg-primary text-white text-sm whitespace-nowrap'>
+        全部
+    </button>
+<button class='px-4 py-1.5 rounded-full bg-gray-100 text-gray-600 text-sm whitespace-nowrap'>
+        系统消息
+    </button>
+<button class='px-4 py-1.5 rounded-full bg-gray-100 text-gray-600 text-sm whitespace-nowrap'>
+        订单消息
+    </button>
+<button class='px-4 py-1.5 rounded-full bg-gray-100 text-gray-600 text-sm whitespace-nowrap'>
+        技能交换
+    </button>
+    </div>
+    </div>
+    </div>
+<!-- [/MODULE] q34_消息类型筛选 -- 按消息类型筛选 -->
+<!-- [MODULE] r56_消息列表 -->
+<div class='mt-2'>
+        <div class='bg-white'>
+        <div class='flex items-center p-4 border-b border-gray-50'>
+        <div class='w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center text-primary mr-3'>
+        <i class='fas fa-bell'>
+        </i>
+    </div>
+<div class='flex-1'>
+        <div class='flex justify-between items-center mb-1'>
+        <h4 class='font-medium text-sm'>
+        系统通知
+    </h4>
+<span class='text-xs text-gray-400'>
+        今天 10:24
+    </span>
+    </div>
+<p class='text-sm text-gray-600 line-clamp-1'>
+        欢迎加入KillOn技能交换平台，现在完成认证可以获得新人优惠券！
+    </p>
+    </div>
+<div class='w-2 h-2 rounded-full bg-danger ml-2'>
+        </div>
+    </div>
+<div class='flex items-center p-4 border-b border-gray-50'>
+        <div class='w-12 h-12 rounded-full bg-secondary/10 flex items-center justify-center text-secondary mr-3'>
+        <i class='fas fa-shopping-bag'>
+        </i>
+    </div>
+<div class='flex-1'>
+        <div class='flex justify-between items-center mb-1'>
+        <h4 class='font-medium text-sm'>
+        订单通知
+    </h4>
+<span class='text-xs text-gray-400'>
+        昨天 16:30
+    </span>
+    </div>
+<p class='text-sm text-gray-600 line-clamp-1'>
+        您的订单202306109876543已完成，商家已确认交付。
+    </p>
+    </div>
+    </div>
+<div class='flex items-center p-4 border-b border-gray-50'>
+        <div class='w-12 h-12 rounded-full bg-green-100 flex items-center justify-center text-green-600 mr-3'>
+        <i class='fas fa-exchange-alt'>
+        </i>
+    </div>
+<div class='flex-1'>
+        <div class='flex justify-between items-center mb-1'>
+        <h4 class='font-medium text-sm'>
+        技能交换申请
+    </h4>
+<span class='text-xs text-gray-400'>
+        昨天 09:15
+    </span>
+    </div>
+<p class='text-sm text-gray-600 line-clamp-1'>
+        张明设计师向您发送了技能交换申请，请查看。
+    </p>
+    </div>
+<div class='w-2 h-2 rounded-full bg-danger ml-2'>
+        </div>
+    </div>
+<div class='flex items-center p-4 border-b border-gray-50'>
+        <div class='w-12 h-12 rounded-full bg-blue-100 flex items-center justify-center text-blue-600 mr-3'>
+        <i class='fas fa-ticket-alt'>
+        </i>
+    </div>
+<div class='flex-1'>
+        <div class='flex justify-between items-center mb-1'>
+        <h4 class='font-medium text-sm'>
+        优惠券到账
+    </h4>
+<span class='text-xs text-gray-400'>
+        2天前
+    </span>
+    </div>
+<p class='text-sm text-gray-600 line-clamp-1'>
+        恭喜您获得20元新人优惠券，满100可用，快去使用吧。
+    </p>
+    </div>
+    </div>
+    </div>
+    </div>
+<!-- [/MODULE] r56_消息列表 -- 展示消息列表 -->
+    </div>
+<!-- [/MODULE] p12_消息中心页 -- 消息中心页面 -->
+<!-- [MODULE] s78_个人中心页 -->
+<div class='hidden' id='profile-page'>
+        <!-- [MODULE] t90_用户信息 -->
+<div class='bg-gradient-to-r from-primary to-blue-500 text-white p-6 pt-10' style='padding-bottom:86px;width:393px;height:208px;background-color:#89b5a4ff'>
+        <div class='flex items-center'>
+        <img class='w-16 h-16 rounded-full border-2 border-white/80' src='https://design.gemcoder.com/staticResource/echoAiSystemImages/afec18e98552dfbd9d5cfbbaa73fe444.png'/>
+<div class='ml-4'>
+        <h3 class='text-xl font-bold'>
+        用户昵称
+    </h3>
+<p class='text-white/80 text-sm mt-1'>
+        个性签名：热爱分享，热爱技能交换
+    </p>
+    </div>
+<div class='flex-1 text-right'>
+        <i class='fas fa-chevron-right text-white/70'>
+        </i>
+    </div>
+    </div>
+<div class='flex justify-around mt-6 text-center'>
+        <div >
+        <div class='text-xl font-bold'>
+        12
+    </div>
+<div class='text-sm text-white/80 mt-1'>
+        我的积分
+    </div>
+    </div>
+<div >
+        <div class='text-xl font-bold'>
+        8
+    </div>
+<div class='text-sm text-white/80 mt-1'>
+        我的订单
+    </div>
+    </div>
+<div >
+        <div class='text-xl font-bold'>
+        5
+    </div>
+<div class='text-sm text-white/80 mt-1'>
+        我的收藏
+    </div>
+    </div>
+    </div>
+    </div>
+<!-- [/MODULE] t90_用户信息 -- 展示用户头像、昵称、积分等信息 -->
+<!-- [MODULE] u12_功能菜单 -->
+<div class='mt-4 bg-white'>
+        <div class='grid grid-cols-4 gap-y-4 py-4'>
+        <a class='flex flex-col items-center' href='javascript:void(0);'>
+        <div class='w-12 h-12 rounded-full bg-red-100 flex items-center justify-center text-red-500 mb-1'>
+        <i class='fas fa-list-alt'>
+        </i>
+    </div>
+<span class='text-xs text-gray-700'>
+        我的订单
+    </span>
+    </a>
+<a class='flex flex-col items-center' href='javascript:void(0);'>
+        <div class='w-12 h-12 rounded-full bg-yellow-100 flex items-center justify-center text-yellow-500 mb-1'>
+        <i class='fas fa-heart'>
+        </i>
+    </div>
+<span class='text-xs text-gray-700'>
+        我的收藏
+    </span>
+    </a>
+<a class='flex flex-col items-center' href='javascript:void(0);'>
+        <div class='w-12 h-12 rounded-full bg-purple-100 flex items-center justify-center text-purple-500 mb-1'>
+        <i class='fas fa-ticket-alt'>
+        </i>
+    </div>
+<span class='text-xs text-gray-700'>
+        优惠券
+    </span>
+    </a>
+<a class='flex flex-col items-center' href='javascript:void(0);'>
+        <div class='w-12 h-12 rounded-full bg-green-100 flex items-center justify-center text-green-500 mb-1'>
+        <i class='fas fa-comment-dots'>
+        </i>
+    </div>
+<span class='text-xs text-gray-700'>
+        我的评价
+    </span>
+    </a>
+<a class='flex flex-col items-center' href='javascript:void(0);'>
+        <div class='w-12 h-12 rounded-full bg-blue-100 flex items-center justify-center text-blue-500 mb-1'>
+        <i class='fas fa-exchange-alt'>
+        </i>
+    </div>
+<span class='text-xs text-gray-700'>
+        我的技能
+    </span>
+    </a>
+<a class='flex flex-col items-center' href='javascript:void(0);'>
+        <div class='w-12 h-12 rounded-full bg-orange-100 flex items-center justify-center text-orange-500 mb-1'>
+        <i class='fas fa-history'>
+        </i>
+    </div>
+<span class='text-xs text-gray-700'>
+        交易记录
+    </span>
+    </a>
+<a class='flex flex-col items-center' href='javascript:void(0);'>
+        <div class='w-12 h-12 rounded-full bg-pink-100 flex items-center justify-center text-pink-500 mb-1'>
+        <i class='fas fa-exclamation-circle'>
+        </i>
+    </div>
+<span class='text-xs text-gray-700'>
+        投诉建议
+    </span>
+    </a>
+<a class='flex flex-col items-center' href='javascript:void(0);'>
+        <div class='w-12 h-12 rounded-full bg-gray-200 flex items-center justify-center text-gray-500 mb-1'>
+        <i class='fas fa-cog'>
+        </i>
+    </div>
+<span class='text-xs text-gray-700'>
+        设置
+    </span>
+    </a>
+    </div>
+    </div>
+<!-- [/MODULE] u12_功能菜单 -- 个人中心各功能入口 -->
+<!-- [MODULE] v34_其他功能入口 -->
+<div class='mt-4 bg-white'>
+        <div class='py-2'>
+        <a class='flex items-center justify-between px-4 py-3' href='javascript:void(0);'>
+        <div class='flex items-center'>
+        <i class='fas fa-headset text-primary mr-3'>
+        </i>
+<span class='text-sm'>
+        联系客服
+    </span>
+    </div>
+<i class='fas fa-chevron-right text-gray-400'>
+        </i>
+    </a>
+<a class='flex items-center justify-between px-4 py-3 border-t border-gray-100' href='javascript:void(0);'>
+        <div class='flex items-center'>
+        <i class='fas fa-question-circle text-primary mr-3'>
+        </i>
+<span class='text-sm'>
+        帮助中心
+    </span>
+    </div>
+<i class='fas fa-chevron-right text-gray-400'>
+        </i>
+    </a>
+<a class='flex items-center justify-between px-4 py-3 border-t border-gray-100' href='javascript:void(0);'>
+        <div class='flex items-center'>
+        <i class='fas fa-info-circle text-primary mr-3'>
+        </i>
+<span class='text-sm'>
+        关于我们
+    </span>
+    </div>
+<i class='fas fa-chevron-right text-gray-400'>
+        </i>
+    </a>
+    </div>
+    </div>
+<!-- [/MODULE] v34_其他功能入口 -- 客服、帮助中心、关于我们 -->
+<div class='mt-6 text-center text-gray-400 text-sm pb-6'>
+        <button class='px-6 py-2 border border-gray-300 rounded-full text-gray-600 text-sm'>
+        <i class='fas fa-sign-out-alt mr-1'>
+        </i>
+退出登录
+    </button>
+    </div>
+    </div>
+<!-- [/MODULE] s78_个人中心页 -- 个人中心页面 -->
+<!-- [MODULE] w56_聊天列表页 -->
+<div class='hidden' id='chat-page'>
+        <div class='p-4 bg-white'>
+        <div class='relative mb-4'>
+        <input class='w-full !pl-9 pr-4 py-2 rounded-lg bg-gray-100 focus:outline-none text-sm' placeholder='搜索会话' type='text'/>
+<i class='fas fa-search absolute left-3 top-1/2 -translate-y-1/2 text-gray-400'>
+        </i>
+    </div>
+    </div>
+<div class='bg-white'>
+        <div class='divide-y divide-gray-100'>
+        <div class='flex items-center p-4'>
+        <div class='relative flex-shrink-0'>
+        <img class='w-12 h-12 rounded-full object-cover' src='https://design.gemcoder.com/staticResource/echoAiSystemImages/8b28517f98ecb3fc19efbbbfa8194f97.png'/>
+<span class='absolute -top-1 -right-1 bg-danger text-white text-xs w-5 h-5 flex items-center justify-center rounded-full'>
+        2
+    </span>
+    </div>
+<div class='ml-3 flex-1'>
+        <div class='flex justify-between items-center mb-1'>
+        <h4 class='font-medium'>
+        张明设计师
+    </h4>
+<span class='text-xs text-gray-400'>
+        10:24
+    </span>
+    </div>
+<p class='text-sm text-gray-500 line-clamp-1'>
+        我已经看到你的技能交换申请了，我们约个时间聊聊细节？
+    </p>
+    </div>
+    </div>
+<div class='flex items-center p-4'>
+        <div class='relative flex-shrink-0'>
+        <img class='w-12 h-12 rounded-full object-cover' src='https://design.gemcoder.com/staticResource/echoAiSystemImages/68d6bf87c3d155a4d5f962395c98a433.png'/>
+    </div>
+<div class='ml-3 flex-1'>
+        <div class='flex justify-between items-center mb-1'>
+        <h4 class='font-medium'>
+        李摄影
+    </h4>
+<span class='text-xs text-gray-400'>
+        昨天
+    </span>
+    </div>
+<p class='text-sm text-gray-500 line-clamp-1'>
+        好的，那我们周六见！
+    </p>
+    </div>
+    </div>
+<div class='flex items-center p-4'>
+        <div class='relative flex-shrink-0'>
+        <img class='w-12 h-12 rounded-full object-cover' src='https://design.gemcoder.com/staticResource/echoAiSystemImages/7ae3c88fd8e41140bfdbbada1f4cb35f.png'/>
+<span class='absolute -top-1 -right-1 bg-danger text-white text-xs w-5 h-5 flex items-center justify-center rounded-full'>
+        1
+    </span>
+    </div>
+<div class='ml-3 flex-1'>
+        <div class='flex justify-between items-center mb-1'>
+        <h4 class='font-medium'>
+        设计工作室
+    </h4>
+<span class='text-xs text-gray-400'>
+        2天前
+    </span>
+    </div>
+<p class='text-sm text-gray-500 line-clamp-1'>
+        您的订单已经完成，请查收，谢谢！
+    </p>
+    </div>
+    </div>
+<div class='flex items-center p-4'>
+        <div class='relative flex-shrink-0'>
+        <img class='w-12 h-12 rounded-full object-cover' src='https://design.gemcoder.com/staticResource/echoAiSystemImages/90f96c06d4ddc352ed56dff74395908e.png'/>
+    </div>
+<div class='ml-3 flex-1'>
+        <div class='flex justify-between items-center mb-1'>
+        <h4 class='font-medium'>
+        王工程师
+    </h4>
+<span class='text-xs text-gray-400'>
+        3天前
+    </span>
+    </div>
+<p class='text-sm text-gray-500 line-clamp-1'>
+        感谢你的分享，学到了很多！
+    </p>
+    </div>
+    </div>
+    </div>
+    </div>
+    </div>
+<!-- [/MODULE] w56_聊天列表页 -- 聊天列表页面 -->
+    </div>
+<!-- [/MODULE] 89a_页面内容区域 -- 所有页面内容 -->
+<!-- [MODULE] x78_底部导航栏 -->
+<div class='fixed bottom-0 left-0 right-0 max-w-md mx-auto bg-white border-t border-gray-200 z-20'>
+        <div class='grid grid-cols-5 py-1'>
+        <div class='tab-item flex flex-col items-center py-2 text-primary cursor-pointer' data-page='home-page'>
+        <i class='fas fa-home text-lg'>
+        </i>
+<span class='text-xs mt-1'>
+        首页
+    </span>
+    </div>
+<div class='tab-item flex flex-col items-center py-2 text-gray-400 cursor-pointer' data-page='services-page'>
+        <i class='fas fa-briefcase text-lg'>
+        </i>
+<span class='text-xs mt-1'>
+        服务
+    </span>
+    </div>
+<div class='tab-item flex flex-col items-center py-2 text-gray-400 cursor-pointer' data-page='skill-page'>
+        <i class='fas fa-exchange-alt text-lg'>
+        </i>
+<span class='text-xs mt-1'>
+        技能
+    </span>
+    </div>
+<div class='tab-item flex flex-col items-center py-2 text-gray-400 cursor-pointer' data-page='chat-page'>
+        <i class='fas fa-comments text-lg'>
+        </i>
+<span class='text-xs mt-1'>
+        聊天
+    </span>
+    </div>
+<div class='tab-item flex flex-col items-center py-2 text-gray-400 cursor-pointer' data-page='profile-page'>
+        <i class='fas fa-user text-lg'>
+        </i>
+<span class='text-xs mt-1'>
+        我的
+    </span>
+    </div>
+    </div>
+    </div>
+<!-- [/MODULE] x78_底部导航栏 -- 切换不同页面 -->
+    </div>
+<!-- [/MODULE] 72x_主容器 -- 整个应用主容器 -->
+<!-- [JSMOD] y90_轮播功能 -->
+<script id='carousel-script'>window.addEventListener('load', function () {
+  var currentIndex = 0;
+  var bannerContainer = document.getElementById('banner-container');
+  var bannerDots = document.querySelectorAll('.banner-dot');
+  var totalSlides = bannerContainer.children.length;
+  var autoPlayTimer;
+  function goToSlide(index) {
+    currentIndex = index;
+    var offset = -currentIndex * 100;
+    bannerContainer.style.transform = "translateX(".concat(offset, "%)");
+    bannerDots.forEach(function (dot, i) {
+      dot.style.opacity = i === currentIndex ? '1' : '0.5';
+    });
+  }
+  function nextSlide() {
+    var next = (currentIndex + 1) % totalSlides;
+    goToSlide(next);
+  }
+  function startAutoPlay() {
+    if (autoPlayTimer) clearInterval(autoPlayTimer);
+    autoPlayTimer = setInterval(nextSlide, 3000);
+  }
+  startAutoPlay();
+});</script>
+<!-- [/JSMOD] y90_轮播功能 -- 首页Banner自动轮播 -->
+<!-- [JSMOD] z12_底部导航切换 -->
+<script id='tab-switch-script'>window.addEventListener('load', function () {
+  var tabItems = document.querySelectorAll('.tab-item');
+  var pages = document.querySelectorAll('[id$="-page"]');
+  tabItems.forEach(function (item) {
+    item.addEventListener('click', function () {
+      var targetPage = this.dataset.page;
+      tabItems.forEach(function (tab) {
+        tab.classList.remove('text-primary');
+        tab.classList.add('text-gray-400');
+      });
+      this.classList.remove('text-gray-400');
+      this.classList.add('text-primary');
+      pages.forEach(function (page) {
+        page.classList.add('hidden');
+        page.classList.remove('block');
+      });
+      document.getElementById(targetPage).classList.remove('hidden');
+      document.getElementById(targetPage).classList.add('block');
+    });
+  });
+});</script>
+<!-- [/JSMOD] z12_底部导航切换 -- 处理底部导航点击切换不同页面显示 -->
+<!-- [JSMOD] a34_服务与申请跳转 -->
+<script id='navigate-script'>window.addEventListener('load', function () {
+  // 服务卡片点击跳转详情页
+  document.querySelectorAll('#home-page .grid-cols-2 > div, #services-page .service-card').forEach(function (card) {
+    card.classList.add('cursor-pointer service-card');
+    card.addEventListener('click', function () {
+      navigateToPage('service-detail-page');
+    });
+  });
+
+  // 申请交换按钮点击跳转申请页
+  document.querySelectorAll('.application-exchange-btn').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      navigateToPage('skill-apply-page');
+    });
+  });
+  document.querySelectorAll('#skill-page .application-exchange-btn, #home-page .application-exchange-btn').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      navigateToPage('skill-apply-page');
+    });
+  });
+
+  // 提交申请成功提示
+  document.body.addEventListener('click', function (e) {
+    if (e.target && e.target.id === 'submit-apply-btn') {
+      alert('申请提交成功！等待对方确认');
+      navigateBack();
+    }
+  });
+  function navigateToPage(pageId) {
+    var currentPages = document.querySelectorAll('[id$="-page"]');
+    currentPages.forEach(function (page) {
+      page.classList.add('hidden');
+      page.classList.remove('block');
+    });
+    document.getElementById(pageId).classList.remove('hidden');
+    document.getElementById(pageId).classList.add('block');
+  }
+  function navigateBack() {
+    var currentPages = document.querySelectorAll('[id$="-page"]');
+    currentPages.forEach(function (page) {
+      if (page.id === 'skill-page') {
+        page.classList.remove('hidden');
+        page.classList.add('block');
+        // 更新导航选中状态
+        document.querySelectorAll('.tab-item').forEach(function (tab) {
+          tab.classList.remove('text-primary');
+          tab.classList.add('text-gray-400');
+          if (tab.dataset.page === 'skill-page') {
+            tab.classList.remove('text-gray-400');
+            tab.classList.add('text-primary');
+          }
+        });
+      } else {
+        page.classList.add('hidden');
+        page.classList.remove('block');
+      }
+    });
+  }
+});</script>
+<!-- [/JSMOD] a34_服务与申请跳转 -- 处理服务卡片和申请按钮点击跳转 -->
+    </body>
+    </html>

@@ -1,0 +1,2414 @@
+<html lang='zh-CN'>
+        <head >
+        <meta charset='UTF-8'/>
+<meta name='viewport' content='width=device-width, initial-scale=1.0'/>
+<title >Skillon - 技能共享与服务交换平台</title>
+<!-- Font Awesome -->
+<link href='https://cdn.bootcdn.net/ajax/libs/font-awesome/6.4.0/css/all.min.css' rel='stylesheet'/>
+<!-- Tailwind CSS -->
+<script src='https://res.gemcoder.com/js/reload.js'></script>
+<script src='https://cdn.tailwindcss.com'></script>
+<!-- Config -->
+<script >tailwind.config = {
+  theme: {
+    extend: {
+      colors: {
+        base: '#EBE5DF',
+        // 暖灰/米色背景
+        'base-dark': '#d3cdc6',
+        // 阴影暗部
+        'base-light': '#ffffff',
+        // 阴影亮部
+        primary: '#D4A373',
+        // 暖土黄/拿铁色
+        'primary-dark': '#b58658',
+        secondary: '#8D99AE',
+        // 柔和的灰蓝，用于平衡暖色
+        text: {
+          main: '#4A4238',
+          // 深咖啡色
+          muted: '#857F79',
+          // 浅咖啡灰
+          light: '#A6A09A'
+        },
+        accent: {
+          warm: '#E29578',
+          // 暖陶色
+          success: '#81B29A' // 柔和绿
+        }
+      },
+      fontFamily: {
+        sans: ['Nunito', 'PingFang SC', 'Microsoft YaHei', 'sans-serif'],
+        display: ['Quicksand', 'sans-serif']
+      },
+      boxShadow: {
+        'neo-flat': '9px 9px 18px #cdc7c0, -9px -9px 18px #ffffff',
+        'neo-pressed': 'inset 6px 6px 12px #cdc7c0, inset -6px -6px 12px #ffffff',
+        'neo-float': '12px 12px 24px #cdc7c0, -12px -12px 24px #ffffff',
+        'neo-sm': '4px 4px 8px #cdc7c0, -4px -4px 8px #ffffff'
+      },
+      borderRadius: {
+        'xl': '1rem',
+        '2xl': '1.5rem',
+        '3xl': '2rem',
+        '4xl': '3rem'
+      }
+    }
+  }
+};</script>
+<!-- Custom Styles -->
+<style type='text/tailwindcss'>
+        @layer utilities {
+            .text-balance {
+                text-wrap: balance;
+            }
+            .smooth-transition {
+                transition-property: all;
+                transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+                transition-duration: 300ms;
+            }
+        }
+        @layer components {
+            /* 核心拟态容器 */
+            .neo-card {
+                @apply bg-base shadow-neo-flat rounded-3xl border border-white/20;
+            }
+            
+            /* 拟态按钮 - 主要 */
+            .neo-btn-primary {
+                @apply bg-base text-primary font-bold px-8 py-3 rounded-full 
+                       shadow-neo-flat smooth-transition 
+                       hover:-translate-y-0.5 hover:text-primary-dark
+                       active:shadow-neo-pressed active:translate-y-0 text-center inline-block cursor-pointer select-none border border-white/20;
+            }
+            /* 拟态按钮 - 强调色填充版 */
+            .neo-btn-accent {
+                @apply bg-primary text-white font-bold px-8 py-3 rounded-full 
+                       shadow-[6px_6px_12px_#bba693,-6px_-6px_12px_#ffffff] smooth-transition
+                       hover:bg-primary-dark
+                       active:shadow-[inset_4px_4px_8px_#a3794f,inset_-4px_-4px_8px_#ffcd97] active:translate-y-0
+                       text-center inline-block cursor-pointer select-none;
+            }
+            /* 拟态输入框 */
+            .neo-input {
+                @apply w-full bg-base rounded-2xl px-6 py-4 outline-none text-text-main placeholder-text-light
+                       shadow-neo-pressed border border-transparent focus:border-primary/30 smooth-transition;
+            }
+            /* 图标容器 */
+            .neo-icon-box {
+                @apply w-12 h-12 flex items-center justify-center rounded-2xl bg-base shadow-neo-flat text-primary text-xl;
+            }
+            /* 导航选项卡 */
+            .neo-tab {
+                @apply px-6 py-3 rounded-2xl cursor-pointer smooth-transition text-text-muted font-medium;
+            }
+            .neo-tab-active {
+                @apply bg-base shadow-neo-flat text-primary;
+            }
+        }
+        body {
+            background-color: #EBE5DF;
+            color: #4A4238;
+        }
+    </style>
+    </head>
+<body class='antialiased min-h-screen pb-20'>
+        <!-- [MODULE] 123_导航栏区域 -->
+<!-- [MODULE] 456_主导航栏 -->
+<header class='sticky top-4 z-50 max-w-7xl mx-auto px-6'>
+        <div class='neo-card px-6 py-4 flex items-center justify-between'>
+        <!-- Logo -->
+<div class='flex items-center gap-2 font-display font-bold text-xl text-text-main'>
+        <div class='w-8 h-8 rounded-full bg-primary shadow-neo-sm flex items-center justify-center text-white text-sm'>
+        S
+    </div>
+<span class='hidden sm:inline'>
+        Skillon
+    </span>
+    </div>
+<!-- Nav Items (Desktop) -->
+<nav class='hidden md:flex items-center gap-1 bg-base shadow-neo-pressed rounded-full px-2 py-1'>
+        <a href='#home' class='px-5 py-2 rounded-full text-sm font-medium text-text-main bg-base shadow-neo-flat'>
+        首页
+    </a>
+<a href='#services' class='px-5 py-2 rounded-full text-sm font-medium text-text-muted hover:text-primary smooth-transition'>
+        服务
+    </a>
+<a href='#exchange' class='px-5 py-2 rounded-full text-sm font-medium text-text-muted hover:text-primary smooth-transition'>
+        技能交换
+    </a>
+<a href='#orders' class='px-5 py-2 rounded-full text-sm font-medium text-text-muted hover:text-primary smooth-transition'>
+        订单
+    </a>
+    </nav>
+<!-- Actions -->
+<div class='flex items-center gap-4'>
+        <button class='w-10 h-10 rounded-full shadow-neo-flat text-text-muted hover:text-primary smooth-transition flex items-center justify-center md:hidden'>
+        <i class='fa-solid fa-bars'>
+        </i>
+    </button>
+<div class='hidden sm:flex items-center gap-2'>
+        <button class='neo-btn-primary !px-5 !py-2 !text-sm'>
+        登录
+    </button>
+<button class='neo-btn-accent !px-5 !py-2 !text-sm'>
+        注册
+    </button>
+    </div>
+<div class='hidden md:block w-10 h-10 rounded-full overflow-hidden shadow-neo-flat border-2 border-base'>
+        <img src='https://design.gemcoder.com/staticResource/echoAiSystemImages/a34ea39be3ad90b46406f6954d3a6f45.png' class='w-full h-full object-cover' alt='User'/>
+    </div>
+    </div>
+    </div>
+    </header>
+<!-- [/MODULE] 456_主导航栏 -- 网站主导航，包含logo、导航菜单、用户操作按钮 -->
+<!-- [/MODULE] 123_导航栏区域 -- 包含网站主导航栏 -->
+<main class='max-w-7xl mx-auto px-6 mt-12 space-y-24'>
+        <!-- [MODULE] 789_首页模块 -->
+<section id='home'>
+        <div class='flex items-center gap-3 mb-8'>
+        <span class='w-2 h-8 bg-primary rounded-full shadow-neo-sm'>
+        </span>
+<h2 class='text-2xl font-bold font-display'>
+        一、首页
+    </h2>
+    </div>
+<!-- [MODULE] a1b_首页:英雄搜索区域 -->
+<div class='neo-card overflow-hidden relative'>
+        <!-- Background Decorative Elements -->
+<div class='absolute top-0 right-0 w-96 h-96 bg-gradient-to-br from-primary/10 to-transparent rounded-full blur-3xl -translate-y-1/2 translate-x-1/2 pointer-events-none'>
+        </div>
+<div class='absolute bottom-0 left-0 w-64 h-64 bg-accent-warm/10 rounded-full blur-3xl translate-y-1/2 -translate-x-1/2 pointer-events-none'>
+        </div>
+<div class='grid lg:grid-cols-2 items-center gap-12 p-8 md:p-16 relative z-10'>
+        <!-- Content -->
+<div class='space-y-8'>
+        <div >
+        <span class='px-4 py-2 rounded-full shadow-neo-pressed text-xs font-bold text-accent-warm uppercase tracking-wider bg-base inline-block mb-4'>
+        技能共享 · 服务交换
+    </span>
+<h1 class='text-4xl md:text-5xl lg:text-6xl font-display font-bold text-text-main leading-[1.1] mb-6'>
+        连接技能，
+<br />
+<span class='text-primary italic'>
+        交换价值
+    </span>
+    </h1>
+<p class='text-lg text-text-muted leading-relaxed max-w-md'>
+        在 Skillon，每个人既是老师也是学生。出售你的专业技能，或者用你的技能交换他人的知识，让学习更高效，让技能更有价值。
+    </p>
+    </div>
+<!-- Search Box -->
+<div class='relative'>
+        <input type='text' class='neo-input !pl-14 !py-5 text-lg' placeholder='搜索你需要的服务或技能...'/>
+<i class='fa-solid fa-search absolute left-5 top-1/2 -translate-y-1/2 text-text-muted text-xl'>
+        </i>
+<button class='absolute right-3 top-1/2 -translate-y-1/2 neo-btn-accent !py-2 !px-6'>
+        搜索
+    </button>
+    </div>
+<!-- Quick Categories -->
+<div class='flex flex-wrap gap-2'>
+        <span class='text-sm text-text-muted mr-2'>
+        热门：
+    </span>
+<a href='javascript:void(0);' class='px-4 py-2 bg-base shadow-neo-pressed rounded-full text-sm text-primary hover:shadow-neo-flat smooth-transition'>
+        平面设计
+    </a>
+<a href='javascript:void(0);' class='px-4 py-2 bg-base shadow-neo-pressed rounded-full text-sm text-text-muted hover:shadow-neo-flat hover:text-primary smooth-transition'>
+        编程开发
+    </a>
+<a href='javascript:void(0);' class='px-4 py-2 bg-base shadow-neo-pressed rounded-full text-sm text-text-muted hover:shadow-neo-flat hover:text-primary smooth-transition'>
+        语言学习
+    </a>
+<a href='javascript:void(0);' class='px-4 py-2 bg-base shadow-neo-pressed rounded-full text-sm text-text-muted hover:shadow-neo-flat hover:text-primary smooth-transition'>
+        市场营销
+    </a>
+    </div>
+    </div>
+<!-- Hero Image -->
+<div class='relative'>
+        <div class='aspect-[4/5] md:aspect-square rounded-[3rem] bg-base shadow-neo-float p-4 flex items-center justify-center relative border border-white/30'>
+        <div class='w-full h-full rounded-[2.5rem] overflow-hidden relative group'>
+        <img src='https://design.gemcoder.com/staticResource/echoAiSystemImages/d2c19641b1fa82c29c251d7b14142d1e.png' alt='Hero' class='w-full h-full object-cover smooth-transition duration-1000 group-hover:scale-105'/>
+    </div>
+    </div>
+<!-- Floating Badge -->
+<div class='absolute -bottom-6 -left-6 bg-base rounded-2xl p-4 shadow-neo-float border border-white/40'>
+        <div class='flex items-center gap-3'>
+        <div class='w-10 h-10 rounded-full bg-primary/20 text-primary flex items-center justify-center'>
+        <i class='fa-solid fa-users text-lg'>
+        </i>
+    </div>
+<div >
+        <div class='text-xs text-text-muted font-bold'>
+        已连接
+    </div>
+<div class='text-sm font-bold text-text-main'>
+        10,000+ 技能者
+    </div>
+    </div>
+    </div>
+    </div>
+    </div>
+    </div>
+    </div>
+<!-- [/MODULE] a1b_首页:英雄搜索区域 -- 包含大标题、搜索框、热门搜索标签 -->
+<!-- [MODULE] c2d_首页:服务分类展示 -->
+<div class='mt-16'>
+        <div class='flex items-center justify-between mb-8'>
+        <h3 class='text-xl font-bold text-text-main'>
+        热门服务分类
+    </h3>
+<a href='javascript:void(0);' class='text-sm text-primary font-medium hover:underline'>
+        查看全部
+<i class='fa-solid fa-arrow-right ml-1 text-xs'>
+        </i>
+    </a>
+    </div>
+<div class='grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-6'>
+        <!-- Category Item -->
+<div class='neo-card p-6 text-center hover:-translate-y-1 smooth-transition cursor-pointer group'>
+        <div class='w-14 h-14 mx-auto rounded-full bg-base shadow-neo-flat flex items-center justify-center text-2xl text-primary mb-4 group-hover:bg-primary/20 smooth-transition'>
+        <i class='fa-solid fa-paintbrush'>
+        </i>
+    </div>
+<h4 class='font-medium text-text-main'>
+        设计创意
+    </h4>
+<p class='text-xs text-text-muted mt-1'>
+        1,234 项服务
+    </p>
+    </div>
+<div class='neo-card p-6 text-center hover:-translate-y-1 smooth-transition cursor-pointer group'>
+        <div class='w-14 h-14 mx-auto rounded-full bg-base shadow-neo-flat flex items-center justify-center text-2xl text-primary mb-4 group-hover:bg-primary/20 smooth-transition'>
+        <i class='fa-solid fa-code'>
+        </i>
+    </div>
+<h4 class='font-medium text-text-main'>
+        开发编程
+    </h4>
+<p class='text-xs text-text-muted mt-1'>
+        2,456 项服务
+    </p>
+    </div>
+<div class='neo-card p-6 text-center hover:-translate-y-1 smooth-transition cursor-pointer group'>
+        <div class='w-14 h-14 mx-auto rounded-full bg-base shadow-neo-flat flex items-center justify-center text-2xl text-primary mb-4 group-hover:bg-primary/20 smooth-transition'>
+        <i class='fa-solid fa-comments'>
+        </i>
+    </div>
+<h4 class='font-medium text-text-main'>
+        语言学习
+    </h4>
+<p class='text-xs text-text-muted mt-1'>
+        890 项服务
+    </p>
+    </div>
+<div class='neo-card p-6 text-center hover:-translate-y-1 smooth-transition cursor-pointer group'>
+        <div class='w-14 h-14 mx-auto rounded-full bg-base shadow-neo-flat flex items-center justify-center text-2xl text-primary mb-4 group-hover:bg-primary/20 smooth-transition'>
+        <i class='fa-solid fa-bullhorn'>
+        </i>
+    </div>
+<h4 class='font-medium text-text-main'>
+        市场营销
+    </h4>
+<p class='text-xs text-text-muted mt-1'>
+        678 项服务
+    </p>
+    </div>
+<div class='neo-card p-6 text-center hover:-translate-y-1 smooth-transition cursor-pointer group'>
+        <div class='w-14 h-14 mx-auto rounded-full bg-base shadow-neo-flat flex items-center justify-center text-2xl text-primary mb-4 group-hover:bg-primary/20 smooth-transition'>
+        <i class='fa-solid fa-camera'>
+        </i>
+    </div>
+<h4 class='font-medium text-text-main'>
+        摄影摄像
+    </h4>
+<p class='text-xs text-text-muted mt-1'>
+        456 项服务
+    </p>
+    </div>
+<div class='neo-card p-6 text-center hover:-translate-y-1 smooth-transition cursor-pointer group'>
+        <div class='w-14 h-14 mx-auto rounded-full bg-base shadow-neo-flat flex items-center justify-center text-2xl text-primary mb-4 group-hover:bg-primary/20 smooth-transition'>
+        <i class='fa-solid fa-music'>
+        </i>
+    </div>
+<h4 class='font-medium text-text-main'>
+        音乐音频
+    </h4>
+<p class='text-xs text-text-muted mt-1'>
+        234 项服务
+    </p>
+    </div>
+    </div>
+    </div>
+<!-- [/MODULE] c2d_首页:服务分类展示 -- 展示热门服务分类，支持点击跳转 -->
+<!-- [MODULE] d3e_首页:热门服务展示 -->
+<div class='mt-16'>
+        <div class='flex items-center justify-between mb-8'>
+        <h3 class='text-xl font-bold text-text-main'>
+        热门服务推荐
+    </h3>
+<a href='javascript:void(0);' class='text-sm text-primary font-medium hover:underline'>
+        查看更多
+<i class='fa-solid fa-arrow-right ml-1 text-xs'>
+        </i>
+    </a>
+    </div>
+<div class='grid md:grid-cols-2 lg:grid-cols-3 gap-8'>
+        <!-- Service Card -->
+<div class='neo-card p-4 hover:-translate-y-1 smooth-transition group'>
+        <div class='h-48 w-full rounded-2xl overflow-hidden mb-5 relative shadow-neo-pressed'>
+        <img src='https://design.gemcoder.com/staticResource/echoAiSystemImages/f8707e789f321ea86408d745fe836e02.png' alt='Service' class='w-full h-full object-cover opacity-90 group-hover:scale-105 smooth-transition duration-700'/>
+<div class='absolute top-3 right-3 bg-base/80 backdrop-blur-sm px-3 py-1 rounded-full text-xs font-bold text-text-main shadow-sm'>
+        ¥199起
+    </div>
+    </div>
+<div class='px-2 pb-2'>
+        <div class='flex items-center gap-2 text-xs text-text-muted mb-2'>
+        <i class='fa-solid fa-tag'>
+        </i>
+设计创意
+    </div>
+<h3 class='text-lg font-bold text-text-main mb-2 group-hover:text-primary smooth-transition'>
+        专业UI/UX设计 - 网站APP界面设计
+    </h3>
+<div class='flex items-center justify-between mb-3'>
+        <div class='flex items-center gap-1 text-accent-warm'>
+        <i class='fa-solid fa-star text-xs'>
+        </i>
+<i class='fa-solid fa-star text-xs'>
+        </i>
+<i class='fa-solid fa-star text-xs'>
+        </i>
+<i class='fa-solid fa-star text-xs'>
+        </i>
+<i class='fa-solid fa-star-half-stroke text-xs'>
+        </i>
+<span class='text-xs text-text-muted ml-1'>
+        4.8 (126)
+    </span>
+    </div>
+    </div>
+<div class='flex items-center justify-between'>
+        <div class='flex items-center gap-2'>
+        <div class='w-8 h-8 rounded-full overflow-hidden shadow-neo-sm border border-white'>
+        <img src='https://design.gemcoder.com/staticResource/echoAiSystemImages/f8736ad8f6318ed4bdf08a479f98dc74.png' class='w-full h-full object-cover'/>
+    </div>
+<span class='text-sm font-medium text-text-main'>
+        张明设计
+    </span>
+    </div>
+<button class='neo-btn-primary !px-4 !py-1.5 !text-sm'>
+        查看
+    </button>
+    </div>
+    </div>
+    </div>
+<div class='neo-card p-4 hover:-translate-y-1 smooth-transition group'>
+        <div class='h-48 w-full rounded-2xl overflow-hidden mb-5 relative shadow-neo-pressed'>
+        <img src='https://design.gemcoder.com/staticResource/echoAiSystemImages/e3702853bfae9c078ed70a7ef849574f.png' alt='Service' class='w-full h-full object-cover opacity-90 group-hover:scale-105 smooth-transition duration-700'/>
+<div class='absolute top-3 right-3 bg-base/80 backdrop-blur-sm px-3 py-1 rounded-full text-xs font-bold text-text-main shadow-sm'>
+        ¥599起
+    </div>
+    </div>
+<div class='px-2 pb-2'>
+        <div class='flex items-center gap-2 text-xs text-text-muted mb-2'>
+        <i class='fa-solid fa-tag'>
+        </i>
+开发编程
+    </div>
+<h3 class='text-lg font-bold text-text-main mb-2 group-hover:text-primary smooth-transition'>
+        全栈开发 - 网站小程序定制开发
+    </h3>
+<div class='flex items-center justify-between mb-3'>
+        <div class='flex items-center gap-1 text-accent-warm'>
+        <i class='fa-solid fa-star text-xs'>
+        </i>
+<i class='fa-solid fa-star text-xs'>
+        </i>
+<i class='fa-solid fa-star text-xs'>
+        </i>
+<i class='fa-solid fa-star text-xs'>
+        </i>
+<i class='fa-solid fa-star text-xs'>
+        </i>
+<span class='text-xs text-text-muted ml-1'>
+        5.0 (89)
+    </span>
+    </div>
+    </div>
+<div class='flex items-center justify-between'>
+        <div class='flex items-center gap-2'>
+        <div class='w-8 h-8 rounded-full overflow-hidden shadow-neo-sm border border-white'>
+        <img src='https://design.gemcoder.com/staticResource/echoAiSystemImages/8e02ebd3efc2fa036fef9de2e8a987a7.png' class='w-full h-full object-cover'/>
+    </div>
+<span class='text-sm font-medium text-text-main'>
+        李开发
+    </span>
+    </div>
+<button class='neo-btn-primary !px-4 !py-1.5 !text-sm'>
+        查看
+    </button>
+    </div>
+    </div>
+    </div>
+<div class='neo-card p-4 hover:-translate-y-1 smooth-transition group'>
+        <div class='h-48 w-full rounded-2xl overflow-hidden mb-5 relative shadow-neo-pressed'>
+        <img src='https://design.gemcoder.com/staticResource/echoAiSystemImages/94ea6cd7975ba3e159a8fc228b07924c.png' alt='Service' class='w-full h-full object-cover opacity-90 group-hover:scale-105 smooth-transition duration-700'/>
+<div class='absolute top-3 right-3 bg-base/80 backdrop-blur-sm px-3 py-1 rounded-full text-xs font-bold text-text-main shadow-sm'>
+        ¥88/小时
+    </div>
+    </div>
+<div class='px-2 pb-2'>
+        <div class='flex items-center gap-2 text-xs text-text-muted mb-2'>
+        <i class='fa-solid fa-tag'>
+        </i>
+语言学习
+    </div>
+<h3 class='text-lg font-bold text-text-main mb-2 group-hover:text-primary smooth-transition'>
+        雅思口语一对一辅导 母语外教
+    </h3>
+<div class='flex items-center justify-between mb-3'>
+        <div class='flex items-center gap-1 text-accent-warm'>
+        <i class='fa-solid fa-star text-xs'>
+        </i>
+<i class='fa-solid fa-star text-xs'>
+        </i>
+<i class='fa-solid fa-star text-xs'>
+        </i>
+<i class='fa-solid fa-star text-xs'>
+        </i>
+<i class='fa-regular fa-star text-xs'>
+        </i>
+<span class='text-xs text-text-muted ml-1'>
+        4.2 (156)
+    </span>
+    </div>
+    </div>
+<div class='flex items-center justify-between'>
+        <div class='flex items-center gap-2'>
+        <div class='w-8 h-8 rounded-full overflow-hidden shadow-neo-sm border border-white'>
+        <img src='https://design.gemcoder.com/staticResource/echoAiSystemImages/3ac2a903dd6ecfdb629005f3b677fb1c.png' class='w-full h-full object-cover'/>
+    </div>
+<span class='text-sm font-medium text-text-main'>
+        Sarah Chen
+    </span>
+    </div>
+<button class='neo-btn-primary !px-4 !py-1.5 !text-sm'>
+        查看
+    </button>
+    </div>
+    </div>
+    </div>
+    </div>
+    </div>
+<!-- [/MODULE] d3e_首页:热门服务展示 -- 展示热门推荐服务卡片 -->
+<!-- [MODULE] e4f_首页:技能交换推荐 -->
+<div class='mt-16'>
+        <div class='flex items-center justify-between mb-8'>
+        <h3 class='text-xl font-bold text-text-main'>
+        AI推荐技能交换
+    </h3>
+<a href='javascript:void(0);' class='text-sm text-primary font-medium hover:underline'>
+        查看更多
+<i class='fa-solid fa-arrow-right ml-1 text-xs'>
+        </i>
+    </a>
+    </div>
+<div class='grid md:grid-cols-2 lg:grid-cols-3 gap-8'>
+        <!-- Skill Exchange Card -->
+<div class='neo-card p-6 hover:-translate-y-1 smooth-transition group'>
+        <div class='flex items-start justify-between mb-4'>
+        <div class='flex items-center gap-3'>
+        <div class='w-12 h-12 rounded-full overflow-hidden shadow-neo-flat border-2 border-white'>
+        <img src='https://design.gemcoder.com/staticResource/echoAiSystemImages/4d61c763fe3856d9773e3e734e54f5bb.png' class='w-full h-full object-cover'/>
+    </div>
+<div >
+        <h4 class='font-bold text-text-main group-hover:text-primary smooth-transition'>
+        王同学
+    </h4>
+<p class='text-xs text-text-muted'>
+        浙江大学 · 计算机
+    </p>
+    </div>
+    </div>
+<span class='px-3 py-1 bg-accent-warm/10 text-accent-warm rounded-full text-xs font-bold'>
+        AI匹配
+    </span>
+    </div>
+<div class='mb-4'>
+        <p class='text-sm font-semibold text-text-main mb-1'>
+        <i class='fa-solid fa-gift text-primary mr-2'>
+        </i>
+我提供：
+    </p>
+<p class='text-sm text-text-muted'>
+        Python编程教学 数据分析 机器学习入门
+    </p>
+    </div>
+<div class='mb-6'>
+        <p class='text-sm font-semibold text-text-main mb-1'>
+        <i class='fa-solid fa-handshake text-primary mr-2'>
+        </i>
+我想要：
+    </p>
+<p class='text-sm text-text-muted'>
+        产品设计 平面设计 指导作品集
+    </p>
+    </div>
+<div class='flex gap-2'>
+        <button class='neo-btn-accent w-full !py-2.5 !text-sm'>
+        申请交换
+    </button>
+<button class='neo-icon-box w-10 h-10 !text-sm'>
+        <i class='fa-regular fa-heart'>
+        </i>
+    </button>
+    </div>
+    </div>
+<div class='neo-card p-6 hover:-translate-y-1 smooth-transition group'>
+        <div class='flex items-start justify-between mb-4'>
+        <div class='flex items-center gap-3'>
+        <div class='w-12 h-12 rounded-full overflow-hidden shadow-neo-flat border-2 border-white'>
+        <img src='https://design.gemcoder.com/staticResource/echoAiSystemImages/679316a8d81e78a17dfabee4716cd87d.png' class='w-full h-full object-cover'/>
+    </div>
+<div >
+        <h4 class='font-bold text-text-main group-hover:text-primary smooth-transition'>
+        刘设计
+    </h4>
+<p class='text-xs text-text-muted'>
+        自由设计师 · 5年经验
+    </p>
+    </div>
+    </div>
+<span class='px-3 py-1 bg-accent-success/10 text-accent-success rounded-full text-xs font-bold'>
+        新发布
+    </span>
+    </div>
+<div class='mb-4'>
+        <p class='text-sm font-semibold text-text-main mb-1'>
+        <i class='fa-solid fa-gift text-primary mr-2'>
+        </i>
+我提供：
+    </p>
+<p class='text-sm text-text-muted'>
+        UI设计 Figma动效设计 品牌视觉设计
+    </p>
+    </div>
+<div class='mb-6'>
+        <p class='text-sm font-semibold text-text-main mb-1'>
+        <i class='fa-solid fa-handshake text-primary mr-2'>
+        </i>
+我想要：
+    </p>
+<p class='text-sm text-text-muted'>
+        前端开发 Vue/React 项目协作
+    </p>
+    </div>
+<div class='flex gap-2'>
+        <button class='neo-btn-accent w-full !py-2.5 !text-sm'>
+        申请交换
+    </button>
+<button class='neo-icon-box w-10 h-10 !text-sm'>
+        <i class='fa-regular fa-heart'>
+        </i>
+    </button>
+    </div>
+    </div>
+<div class='neo-card p-6 hover:-translate-y-1 smooth-transition group'>
+        <div class='flex items-start justify-between mb-4'>
+        <div class='flex items-center gap-3'>
+        <div class='w-12 h-12 rounded-full overflow-hidden shadow-neo-flat border-2 border-white'>
+        <img src='https://design.gemcoder.com/staticResource/echoAiSystemImages/c737d2374513973ebf015b863c745e49.png' class='w-full h-full object-cover'/>
+    </div>
+<div >
+        <h4 class='font-bold text-text-main group-hover:text-primary smooth-transition'>
+        David
+    </h4>
+<p class='text-xs text-text-muted'>
+        母语外教 · 雅思培训师
+    </p>
+    </div>
+    </div>
+<span class='px-3 py-1 bg-primary/10 text-primary rounded-full text-xs font-bold'>
+        热门
+    </span>
+    </div>
+<div class='mb-4'>
+        <p class='text-sm font-semibold text-text-main mb-1'>
+        <i class='fa-solid fa-gift text-primary mr-2'>
+        </i>
+我提供：
+    </p>
+<p class='text-sm text-text-muted'>
+        英语口语 雅思听力 商务英语
+    </p>
+    </div>
+<div class='mb-6'>
+        <p class='text-sm font-semibold text-text-main mb-1'>
+        <i class='fa-solid fa-handshake text-primary mr-2'>
+        </i>
+我想要：
+    </p>
+<p class='text-sm text-text-muted'>
+        中文学习 中国文化 摄影技巧
+    </p>
+    </div>
+<div class='flex gap-2'>
+        <button class='neo-btn-accent w-full !py-2.5 !text-sm'>
+        申请交换
+    </button>
+<button class='neo-icon-box w-10 h-10 !text-sm'>
+        <i class='fa-regular fa-heart'>
+        </i>
+    </button>
+    </div>
+    </div>
+    </div>
+    </div>
+<!-- [/MODULE] e4f_首页:技能交换推荐 -- 展示AI推荐的技能交换卡片 -->
+    </section>
+<!-- [/MODULE] 789_首页模块 -- Skillon平台首页，包含搜索、分类、热门服务、技能交换推荐 -->
+<!-- [MODULE] f5g_服务模块 -->
+<section id='services'>
+        <div class='flex items-center gap-3 mb-8'>
+        <span class='w-2 h-8 bg-accent-warm rounded-full shadow-neo-sm'>
+        </span>
+<h2 class='text-2xl font-bold font-display'>
+        二、服务列表
+    </h2>
+    </div>
+<!-- [MODULE] g6h_服务:搜索筛选区域 -->
+<div class='neo-card p-6 mb-8'>
+        <div class='grid md:grid-cols-3 gap-6'>
+        <!-- Search -->
+<div >
+        <label class='block text-sm font-medium text-text-muted mb-2 ml-2'>
+        搜索服务
+    </label>
+<div class='relative'>
+        <input type='text' class='neo-input !py-3.5 !pl-12' placeholder='搜索服务名称...'/>
+<i class='fa-solid fa-search absolute left-4 top-1/2 -translate-y-1/2 text-text-muted'>
+        </i>
+    </div>
+    </div>
+<!-- Category -->
+<div >
+        <label class='block text-sm font-medium text-text-muted mb-2 ml-2'>
+        服务分类
+    </label>
+<select class='neo-input !py-3.5 appearance-none cursor-pointer'>
+        <option >
+        全部分类
+    </option>
+<option >
+        设计创意
+    </option>
+<option >
+        开发编程
+    </option>
+<option >
+        语言学习
+    </option>
+<option >
+        市场营销
+    </option>
+    </select>
+    </div>
+<!-- Price Range -->
+<div >
+        <label class='block text-sm font-medium text-text-muted mb-2 ml-2'>
+        价格范围
+    </label>
+<div class='flex items-center gap-4'>
+        <div class='flex-1 h-3 rounded-full shadow-neo-pressed overflow-hidden'>
+        <div class='w-1/2 h-full bg-primary rounded-full'>
+        </div>
+    </div>
+<span class='text-sm text-text-muted font-medium'>
+        0-500¥
+    </span>
+    </div>
+    </div>
+    </div>
+<hr class='my-6 border-base-dark/30'/>
+<div class='flex flex-wrap items-center gap-3'>
+        <span class='text-sm text-text-muted'>
+        排序：
+    </span>
+<button class='neo-tab neo-tab-active'>
+        默认排序
+    </button>
+<button class='neo-tab'>
+        价格 ↓
+    </button>
+<button class='neo-tab'>
+        价格 ↑
+    </button>
+<button class='neo-tab'>
+        销量
+    </button>
+<button class='neo-tab'>
+        评分
+    </button>
+<button class='neo-tab'>
+        最新发布
+    </button>
+<div class='flex-1'>
+        </div>
+<span class='text-sm text-text-muted'>
+        共
+<span class='text-primary font-bold'>
+        1,234
+    </span>
+个服务
+    </span>
+    </div>
+    </div>
+<!-- [/MODULE] g6h_服务:搜索筛选区域 -- 包含搜索框、分类筛选、价格筛选、排序功能 -->
+<!-- [MODULE] h7i_服务:服务列表展示 -->
+<div class='grid md:grid-cols-2 lg:grid-cols-3 gap-8'>
+        <!-- Service Item 1 -->
+<div class='neo-card p-4 hover:-translate-y-1 smooth-transition group'>
+        <div class='h-48 w-full rounded-2xl overflow-hidden mb-5 relative shadow-neo-pressed'>
+        <img src='https://design.gemcoder.com/staticResource/echoAiSystemImages/2d784d64b85d314351a5d94a46002ead.png' alt='Service' class='w-full h-full object-cover opacity-90 group-hover:scale-105 smooth-transition duration-700'/>
+<div class='absolute top-3 right-3 bg-base/80 backdrop-blur-sm px-3 py-1 rounded-full text-xs font-bold text-text-main shadow-sm'>
+        ¥299
+    </div>
+    </div>
+<div class='px-2 pb-2'>
+        <div class='flex items-center gap-2 text-xs text-text-muted mb-2'>
+        <i class='fa-solid fa-tag'>
+        </i>
+设计创意
+    </div>
+<h3 class='text-lg font-bold text-text-main mb-2 group-hover:text-primary smooth-transition'>
+        品牌Logo设计 企业商标设计 包满意
+    </h3>
+<div class='flex items-center justify-between mb-3'>
+        <div class='flex items-center gap-1 text-accent-warm'>
+        <i class='fa-solid fa-star text-xs'>
+        </i>
+<i class='fa-solid fa-star text-xs'>
+        </i>
+<i class='fa-solid fa-star text-xs'>
+        </i>
+<i class='fa-solid fa-star text-xs'>
+        </i>
+<i class='fa-solid fa-star-half-stroke text-xs'>
+        </i>
+<span class='text-xs text-text-muted ml-1'>
+        4.7 (92)
+    </span>
+    </div>
+<span class='text-xs text-text-muted'>
+        销量 156
+    </span>
+    </div>
+<div class='flex items-center justify-between'>
+        <div class='flex items-center gap-2'>
+        <div class='w-8 h-8 rounded-full overflow-hidden shadow-neo-sm border border-white'>
+        <img src='https://design.gemcoder.com/staticResource/echoAiSystemImages/1c3279d236df8b11c36ee9a62ed2ab9f.png' class='w-full h-full object-cover'/>
+    </div>
+<span class='text-sm font-medium text-text-main'>
+        设计小屋
+    </span>
+    </div>
+<button class='neo-btn-primary !px-4 !py-1.5 !text-sm'>
+        查看详情
+    </button>
+    </div>
+    </div>
+    </div>
+<!-- Service Item 2 -->
+<div class='neo-card p-4 hover:-translate-y-1 smooth-transition group'>
+        <div class='h-48 w-full rounded-2xl overflow-hidden mb-5 relative shadow-neo-pressed'>
+        <img src='https://design.gemcoder.com/staticResource/echoAiSystemImages/52b0c96fb418e467b7a983897a298da2.png' alt='Service' class='w-full h-full object-cover opacity-90 group-hover:scale-105 smooth-transition duration-700'/>
+<div class='absolute top-3 right-3 bg-base/80 backdrop-blur-sm px-3 py-1 rounded-full text-xs font-bold text-text-main shadow-sm'>
+        ¥1299
+    </div>
+    </div>
+<div class='px-2 pb-2'>
+        <div class='flex items-center gap-2 text-xs text-text-muted mb-2'>
+        <i class='fa-solid fa-tag'>
+        </i>
+开发编程
+    </div>
+<h3 class='text-lg font-bold text-text-main mb-2 group-hover:text-primary smooth-transition'>
+        企业官网开发 响应式设计 定制开发
+    </h3>
+<div class='flex items-center justify-between mb-3'>
+        <div class='flex items-center gap-1 text-accent-warm'>
+        <i class='fa-solid fa-star text-xs'>
+        </i>
+<i class='fa-solid fa-star text-xs'>
+        </i>
+<i class='fa-solid fa-star text-xs'>
+        </i>
+<i class='fa-solid fa-star text-xs'>
+        </i>
+<i class='fa-solid fa-star text-xs'>
+        </i>
+<span class='text-xs text-text-muted ml-1'>
+        5.0 (48)
+    </span>
+    </div>
+<span class='text-xs text-text-muted'>
+        销量 63
+    </span>
+    </div>
+<div class='flex items-center justify-between'>
+        <div class='flex items-center gap-2'>
+        <div class='w-8 h-8 rounded-full overflow-hidden shadow-neo-sm border border-white'>
+        <img src='https://design.gemcoder.com/staticResource/echoAiSystemImages/819d9abc6bbe42165d8cd55e4e684e43.png' class='w-full h-full object-cover'/>
+    </div>
+<span class='text-sm font-medium text-text-main'>
+        码农工作室
+    </span>
+    </div>
+<button class='neo-btn-primary !px-4 !py-1.5 !text-sm'>
+        查看详情
+    </button>
+    </div>
+    </div>
+    </div>
+<!-- Service Item 3 -->
+<div class='neo-card p-4 hover:-translate-y-1 smooth-transition group'>
+        <div class='h-48 w-full rounded-2xl overflow-hidden mb-5 relative shadow-neo-pressed'>
+        <img src='https://design.gemcoder.com/staticResource/echoAiSystemImages/f249c0e87bc56e98d7b45ae98976e36d.png' alt='Service' class='w-full h-full object-cover opacity-90 group-hover:scale-105 smooth-transition duration-700'/>
+<div class='absolute top-3 right-3 bg-base/80 backdrop-blur-sm px-3 py-1 rounded-full text-xs font-bold text-text-main shadow-sm'>
+        ¥399/月
+    </div>
+    </div>
+<div class='px-2 pb-2'>
+        <div class='flex items-center gap-2 text-xs text-text-muted mb-2'>
+        <i class='fa-solid fa-tag'>
+        </i>
+市场营销
+    </div>
+<h3 class='text-lg font-bold text-text-main mb-2 group-hover:text-primary smooth-transition'>
+        新媒体运营 小红书代运营 内容策划
+    </h3>
+<div class='flex items-center justify-between mb-3'>
+        <div class='flex items-center gap-1 text-accent-warm'>
+        <i class='fa-solid fa-star text-xs'>
+        </i>
+<i class='fa-solid fa-star text-xs'>
+        </i>
+<i class='fa-solid fa-star text-xs'>
+        </i>
+<i class='fa-solid fa-star text-xs'>
+        </i>
+<i class='fa-regular fa-star text-xs'>
+        </i>
+<span class='text-xs text-text-muted ml-1'>
+        4.1 (76)
+    </span>
+    </div>
+<span class='text-xs text-text-muted'>
+        销量 102
+    </span>
+    </div>
+<div class='flex items-center justify-between'>
+        <div class='flex items-center gap-2'>
+        <div class='w-8 h-8 rounded-full overflow-hidden shadow-neo-sm border border-white'>
+        <img src='https://design.gemcoder.com/staticResource/echoAiSystemImages/965ea657ca073eaa0b415f5f0662f197.png' class='w-full h-full object-cover'/>
+    </div>
+<span class='text-sm font-medium text-text-main'>
+        营销星球
+    </span>
+    </div>
+<button class='neo-btn-primary !px-4 !py-1.5 !text-sm'>
+        查看详情
+    </button>
+    </div>
+    </div>
+    </div>
+<!-- Service Item 4 -->
+<div class='neo-card p-4 hover:-translate-y-1 smooth-transition group'>
+        <div class='h-48 w-full rounded-2xl overflow-hidden mb-5 relative shadow-neo-pressed'>
+        <img src='https://design.gemcoder.com/staticResource/echoAiSystemImages/3690cbfe5c885d92340d1a0c708dee0c.png' alt='Service' class='w-full h-full object-cover opacity-90 group-hover:scale-105 smooth-transition duration-700'/>
+<div class='absolute top-3 right-3 bg-base/80 backdrop-blur-sm px-3 py-1 rounded-full text-xs font-bold text-text-main shadow-sm'>
+        ¥699
+    </div>
+    </div>
+<div class='px-2 pb-2'>
+        <div class='flex items-center gap-2 text-xs text-text-muted mb-2'>
+        <i class='fa-solid fa-tag'>
+        </i>
+摄影摄像
+    </div>
+<h3 class='text-lg font-bold text-text-main mb-2 group-hover:text-primary smooth-transition'>
+        个人写真 产品摄影 商业修图
+    </h3>
+<div class='flex items-center justify-between mb-3'>
+        <div class='flex items-center gap-1 text-accent-warm'>
+        <i class='fa-solid fa-star text-xs'>
+        </i>
+<i class='fa-solid fa-star text-xs'>
+        </i>
+<i class='fa-solid fa-star text-xs'>
+        </i>
+<i class='fa-solid fa-star text-xs'>
+        </i>
+<i class='fa-solid fa-star-half-stroke text-xs'>
+        </i>
+<span class='text-xs text-text-muted ml-1'>
+        4.6 (37)
+    </span>
+    </div>
+<span class='text-xs text-text-muted'>
+        销量 45
+    </span>
+    </div>
+<div class='flex items-center justify-between'>
+        <div class='flex items-center gap-2'>
+        <div class='w-8 h-8 rounded-full overflow-hidden shadow-neo-sm border border-white'>
+        <img src='https://design.gemcoder.com/staticResource/echoAiSystemImages/0c9bf93036dd2dcb874785342a39d4e8.png' class='w-full h-full object-cover'/>
+    </div>
+<span class='text-sm font-medium text-text-main'>
+        光影工作室
+    </span>
+    </div>
+<button class='neo-btn-primary !px-4 !py-1.5 !text-sm'>
+        查看详情
+    </button>
+    </div>
+    </div>
+    </div>
+<!-- Service Item 5 -->
+<div class='neo-card p-4 hover:-translate-y-1 smooth-transition group'>
+        <div class='h-48 w-full rounded-2xl overflow-hidden mb-5 relative shadow-neo-pressed'>
+        <img src='https://design.gemcoder.com/staticResource/echoAiSystemImages/730978209ba30cbc8ee2a0194f449be7.png' alt='Service' class='w-full h-full object-cover opacity-90 group-hover:scale-105 smooth-transition duration-700'/>
+<div class='absolute top-3 right-3 bg-base/80 backdrop-blur-sm px-3 py-1 rounded-full text-xs font-bold text-text-main shadow-sm'>
+        ¥120/课时
+    </div>
+    </div>
+<div class='px-2 pb-2'>
+        <div class='flex items-center gap-2 text-xs text-text-muted mb-2'>
+        <i class='fa-solid fa-tag'>
+        </i>
+音乐音频
+    </div>
+<h3 class='text-lg font-bold text-text-main mb-2 group-hover:text-primary smooth-transition'>
+        吉他零基础一对一教学 线上课程
+    </h3>
+<div class='flex items-center justify-between mb-3'>
+        <div class='flex items-center gap-1 text-accent-warm'>
+        <i class='fa-solid fa-star text-xs'>
+        </i>
+<i class='fa-solid fa-star text-xs'>
+        </i>
+<i class='fa-solid fa-star text-xs'>
+        </i>
+<i class='fa-solid fa-star text-xs'>
+        </i>
+<i class='fa-solid fa-star text-xs'>
+        </i>
+<span class='text-xs text-text-muted ml-1'>
+        5.0 (64)
+    </span>
+    </div>
+<span class='text-xs text-text-muted'>
+        销量 89
+    </span>
+    </div>
+<div class='flex items-center justify-between'>
+        <div class='flex items-center gap-2'>
+        <div class='w-8 h-8 rounded-full overflow-hidden shadow-neo-sm border border-white'>
+        <img src='https://design.gemcoder.com/staticResource/echoAiSystemImages/f1740581714c8b75851983c6af5ecee8.png' class='w-full h-full object-cover'/>
+    </div>
+<span class='text-sm font-medium text-text-main'>
+        音乐教室
+    </span>
+    </div>
+<button class='neo-btn-primary !px-4 !py-1.5 !text-sm'>
+        查看详情
+    </button>
+    </div>
+    </div>
+    </div>
+<!-- Service Item 6 -->
+<div class='neo-card p-4 hover:-translate-y-1 smooth-transition group'>
+        <div class='h-48 w-full rounded-2xl overflow-hidden mb-5 relative shadow-neo-pressed'>
+        <img src='https://design.gemcoder.com/staticResource/echoAiSystemImages/3a9030524773a962328e795ddabff23e.png' alt='Service' class='w-full h-full object-cover opacity-90 group-hover:scale-105 smooth-transition duration-700'/>
+<div class='absolute top-3 right-3 bg-base/80 backdrop-blur-sm px-3 py-1 rounded-full text-xs font-bold text-text-main shadow-sm'>
+        ¥800
+    </div>
+    </div>
+<div class='px-2 pb-2'>
+        <div class='flex items-center gap-2 text-xs text-text-muted mb-2'>
+        <i class='fa-solid fa-tag'>
+        </i>
+市场营销
+    </div>
+<h3 class='text-lg font-bold text-text-main mb-2 group-hover:text-primary smooth-transition'>
+        SEO优化 网站关键词排名优化
+    </h3>
+<div class='flex items-center justify-between mb-3'>
+        <div class='flex items-center gap-1 text-accent-warm'>
+        <i class='fa-solid fa-star text-xs'>
+        </i>
+<i class='fa-solid fa-star text-xs'>
+        </i>
+<i class='fa-solid fa-star text-xs'>
+        </i>
+<i class='fa-solid fa-star text-xs'>
+        </i>
+<i class='fa-regular fa-star text-xs'>
+        </i>
+<span class='text-xs text-text-muted ml-1'>
+        4.0 (29)
+    </span>
+    </div>
+<span class='text-xs text-text-muted'>
+        销量 31
+    </span>
+    </div>
+<div class='flex items-center justify-between'>
+        <div class='flex items-center gap-2'>
+        <div class='w-8 h-8 rounded-full overflow-hidden shadow-neo-sm border border-white'>
+        <img src='https://design.gemcoder.com/staticResource/echoAiSystemImages/fe2de16cfdf3b8bfe8355bf550102b32.png' class='w-full h-full object-cover'/>
+    </div>
+<span class='text-sm font-medium text-text-main'>
+        SEO专家
+    </span>
+    </div>
+<button class='neo-btn-primary !px-4 !py-1.5 !text-sm'>
+        查看详情
+    </button>
+    </div>
+    </div>
+    </div>
+    </div>
+<!-- [/MODULE] h7i_服务:服务列表展示 -- 展示服务列表卡片 -->
+<!-- [MODULE] i8j_服务:分页 -->
+<div class='mt-12 flex justify-center'>
+        <div class='neo-card px-6 py-3 inline-flex items-center gap-2'>
+        <button class='w-10 h-10 rounded-full flex items-center justify-center text-text-muted hover:text-primary smooth-transition'>
+        <i class='fa-solid fa-chevron-left'>
+        </i>
+    </button>
+<button class='w-10 h-10 rounded-full bg-primary text-white flex items-center justify-center shadow-neo-sm'>
+        1
+    </button>
+<button class='w-10 h-10 rounded-full flex items-center justify-center text-text-muted hover:text-primary smooth-transition'>
+        2
+    </button>
+<button class='w-10 h-10 rounded-full flex items-center justify-center text-text-muted hover:text-primary smooth-transition'>
+        3
+    </button>
+<span class='px-2 text-text-muted'>
+        ...
+    </span>
+<button class='w-10 h-10 rounded-full flex items-center justify-center text-text-muted hover:text-primary smooth-transition'>
+        24
+    </button>
+<button class='w-10 h-10 rounded-full flex items-center justify-center text-text-muted hover:text-primary smooth-transition'>
+        <i class='fa-solid fa-chevron-right'>
+        </i>
+    </button>
+    </div>
+    </div>
+<!-- [/MODULE] i8j_服务:分页 -- 分页导航 -->
+    </section>
+<!-- [/MODULE] f5g_服务模块 -- 服务列表页面，包含搜索筛选和服务列表展示 -->
+<!-- [MODULE] j9k_技能交换模块 -->
+<section id='exchange'>
+        <div class='flex items-center gap-3 mb-8'>
+        <span class='w-2 h-8 bg-accent-success rounded-full shadow-neo-sm'>
+        </span>
+<h2 class='text-2xl font-bold font-display'>
+        三、技能交换
+    </h2>
+    </div>
+<!-- [MODULE] ka1_技能交换:AI推荐区域 -->
+<div class='neo-card p-8 mb-8 bg-gradient-to-r from-primary/5 to-transparent'>
+        <div class='flex items-center justify-between mb-6'>
+        <div >
+        <h3 class='text-xl font-bold text-text-main flex items-center gap-2'>
+        <i class='fa-solid fa-robot text-primary'>
+        </i>
+AI智能匹配
+    </h3>
+<p class='text-text-muted mt-1'>
+        基于你的技能标签，为你推荐最匹配的技能交换伙伴
+    </p>
+    </div>
+<button class='neo-btn-accent'>
+        重新匹配
+    </button>
+    </div>
+<div class='grid md:grid-cols-3 gap-6'>
+        <!-- AI Match Card -->
+<div class='bg-base neo-card p-5 hover:-translate-y-1 smooth-transition'>
+        <div class='flex items-center gap-3 mb-4'>
+        <div class='w-12 h-12 rounded-full overflow-hidden shadow-neo-flat'>
+        <img src='https://design.gemcoder.com/staticResource/echoAiSystemImages/4d8687d8609a5feddc32ccdb500f1a95.png' class='w-full h-full object-cover'/>
+    </div>
+<div >
+        <h4 class='font-bold text-text-main'>
+        陈设计师
+    </h4>
+<div class='flex items-center gap-1 text-xs text-primary'>
+        <i class='fa-solid fa-percentage'>
+        </i>
+<span >
+        匹配度 96%
+    </span>
+    </div>
+    </div>
+    </div>
+<div class='space-y-2 mb-4'>
+        <div class='flex items-center gap-2 text-sm'>
+        <span class='text-text-muted w-16'>
+        提供：
+    </span>
+<span class='bg-primary/10 text-primary px-2 py-0.5 rounded-full text-xs'>
+        UI设计
+    </span>
+<span class='bg-primary/10 text-primary px-2 py-0.5 rounded-full text-xs'>
+        Figma
+    </span>
+    </div>
+<div class='flex items-center gap-2 text-sm'>
+        <span class='text-text-muted w-16'>
+        想要：
+    </span>
+<span class='bg-accent-warm/10 text-accent-warm px-2 py-0.5 rounded-full text-xs'>
+        前端开发
+    </span>
+    </div>
+    </div>
+<button class='neo-btn-primary w-full !py-2.5 !text-sm'>
+        立即交换
+    </button>
+    </div>
+<div class='bg-base neo-card p-5 hover:-translate-y-1 smooth-transition'>
+        <div class='flex items-center gap-3 mb-4'>
+        <div class='w-12 h-12 rounded-full overflow-hidden shadow-neo-flat'>
+        <img src='https://design.gemcoder.com/staticResource/echoAiSystemImages/75950e2d0ae208f561522b3b42a35be6.png' class='w-full h-full object-cover'/>
+    </div>
+<div >
+        <h4 class='font-bold text-text-main'>
+        王开发
+    </h4>
+<div class='flex items-center gap-1 text-xs text-primary'>
+        <i class='fa-solid fa-percentage'>
+        </i>
+<span >
+        匹配度 92%
+    </span>
+    </div>
+    </div>
+    </div>
+<div class='space-y-2 mb-4'>
+        <div class='flex items-center gap-2 text-sm'>
+        <span class='text-text-muted w-16'>
+        提供：
+    </span>
+<span class='bg-primary/10 text-primary px-2 py-0.5 rounded-full text-xs'>
+        Python
+    </span>
+<span class='bg-primary/10 text-primary px-2 py-0.5 rounded-full text-xs'>
+        数据分析
+    </span>
+    </div>
+<div class='flex items-center gap-2 text-sm'>
+        <span class='text-text-muted w-16'>
+        想要：
+    </span>
+<span class='bg-accent-warm/10 text-accent-warm px-2 py-0.5 rounded-full text-xs'>
+        设计
+    </span>
+    </div>
+    </div>
+<button class='neo-btn-primary w-full !py-2.5 !text-sm'>
+        立即交换
+    </button>
+    </div>
+<div class='bg-base neo-card p-5 hover:-translate-y-1 smooth-transition'>
+        <div class='flex items-center gap-3 mb-4'>
+        <div class='w-12 h-12 rounded-full overflow-hidden shadow-neo-flat'>
+        <img src='https://design.gemcoder.com/staticResource/echoAiSystemImages/d55d6a6bf8c2173cbfe4d546a6aa292b.png' class='w-full h-full object-cover'/>
+    </div>
+<div >
+        <h4 class='font-bold text-text-main'>
+        David
+    </h4>
+<div class='flex items-center gap-1 text-xs text-primary'>
+        <i class='fa-solid fa-percentage'>
+        </i>
+<span >
+        匹配度 88%
+    </span>
+    </div>
+    </div>
+    </div>
+<div class='space-y-2 mb-4'>
+        <div class='flex items-center gap-2 text-sm'>
+        <span class='text-text-muted w-16'>
+        提供：
+    </span>
+<span class='bg-primary/10 text-primary px-2 py-0.5 rounded-full text-xs'>
+        英语口语
+    </span>
+    </div>
+<div class='flex items-center gap-2 text-sm'>
+        <span class='text-text-muted w-16'>
+        想要：
+    </span>
+<span class='bg-accent-warm/10 text-accent-warm px-2 py-0.5 rounded-full text-xs'>
+        中文
+    </span>
+<span class='bg-accent-warm/10 text-accent-warm px-2 py-0.5 rounded-full text-xs'>
+        摄影
+    </span>
+    </div>
+    </div>
+<button class='neo-btn-primary w-full !py-2.5 !text-sm'>
+        立即交换
+    </button>
+    </div>
+    </div>
+    </div>
+<!-- [/MODULE] ka1_技能交换:AI推荐区域 -- AI智能推荐匹配的技能交换 -->
+<!-- [MODULE] lb2_技能交换:筛选和列表 -->
+<div class='neo-card p-6 mb-8'>
+        <div class='grid md:grid-cols-4 gap-6'>
+        <div >
+        <label class='block text-sm font-medium text-text-muted mb-2 ml-2'>
+        搜索技能
+    </label>
+<div class='relative'>
+        <input type='text' class='neo-input !py-3.5 !pl-12' placeholder='搜索技能...'/>
+<i class='fa-solid fa-search absolute left-4 top-1/2 -translate-y-1/2 text-text-muted'>
+        </i>
+    </div>
+    </div>
+<div >
+        <label class='block text-sm font-medium text-text-muted mb-2 ml-2'>
+        技能分类
+    </label>
+<select class='neo-input !py-3.5 appearance-none cursor-pointer'>
+        <option >
+        全部分类
+    </option>
+<option >
+        IT技术
+    </option>
+<option >
+        设计创作
+    </option>
+<option >
+        语言学习
+    </option>
+<option >
+        生活艺术
+    </option>
+    </select>
+    </div>
+<div >
+        <label class='block text-sm font-medium text-text-muted mb-2 ml-2'>
+        我提供
+    </label>
+<select class='neo-input !py-3.5 appearance-none cursor-pointer'>
+        <option >
+        不限
+    </option>
+<option >
+        IT技术
+    </option>
+<option >
+        设计创作
+    </option>
+<option >
+        语言学习
+    </option>
+    </select>
+    </div>
+<div >
+        <label class='block text-sm font-medium text-text-muted mb-2 ml-2'>
+        排序方式
+    </label>
+<select class='neo-input !py-3.5 appearance-none cursor-pointer'>
+        <option >
+        默认排序
+    </option>
+<option >
+        最新发布
+    </option>
+<option >
+        匹配度优先
+    </option>
+    </select>
+    </div>
+    </div>
+    </div>
+<div class='grid md:grid-cols-2 lg:grid-cols-3 gap-8'>
+        <!-- Skill Card 1 -->
+<div class='neo-card p-6 hover:-translate-y-1 smooth-transition group'>
+        <div class='flex items-start justify-between mb-4'>
+        <div class='flex items-center gap-3'>
+        <div class='w-12 h-12 rounded-full overflow-hidden shadow-neo-flat border-2 border-white'>
+        <img src='https://design.gemcoder.com/staticResource/echoAiSystemImages/93861207f58d47296ad1ec5b94dcdcb5.png' class='w-full h-full object-cover'/>
+    </div>
+<div >
+        <h4 class='font-bold text-text-main group-hover:text-primary smooth-transition'>
+        周设计师
+    </h4>
+<p class='text-xs text-text-muted'>
+        4年经验 · 上海
+    </p>
+    </div>
+    </div>
+    </div>
+<div class='mb-4'>
+        <p class='text-sm font-semibold text-text-main mb-2'>
+        <i class='fa-solid fa-gift text-primary mr-2'>
+        </i>
+我可以提供：
+    </p>
+<div class='flex flex-wrap gap-2'>
+        <span class='bg-primary/10 text-primary px-3 py-1 rounded-full text-xs'>
+        平面设计
+    </span>
+<span class='bg-primary/10 text-primary px-3 py-1 rounded-full text-xs'>
+        品牌设计
+    </span>
+<span class='bg-primary/10 text-primary px-3 py-1 rounded-full text-xs'>
+        LOGO设计
+    </span>
+    </div>
+    </div>
+<div class='mb-6'>
+        <p class='text-sm font-semibold text-text-main mb-2'>
+        <i class='fa-solid fa-handshake text-primary mr-2'>
+        </i>
+我希望学习：
+    </p>
+<div class='flex flex-wrap gap-2'>
+        <span class='bg-accent-warm/10 text-accent-warm px-3 py-1 rounded-full text-xs'>
+        新媒体运营
+    </span>
+<span class='bg-accent-warm/10 text-accent-warm px-3 py-1 rounded-full text-xs'>
+        市场营销
+    </span>
+    </div>
+    </div>
+<p class='text-sm text-text-muted mb-5'>
+        5年设计经验，希望能够和运营同学互换技能，共同进步。
+    </p>
+<div class='flex gap-2'>
+        <button class='neo-btn-accent w-full !py-2.5 !text-sm'>
+        申请交换
+    </button>
+<button class='neo-icon-box w-10 h-10 !text-sm'>
+        <i class='fa-regular fa-bookmark'>
+        </i>
+    </button>
+    </div>
+    </div>
+<!-- Skill Card 2 -->
+<div class='neo-card p-6 hover:-translate-y-1 smooth-transition group'>
+        <div class='flex items-start justify-between mb-4'>
+        <div class='flex items-center gap-3'>
+        <div class='w-12 h-12 rounded-full overflow-hidden shadow-neo-flat border-2 border-white'>
+        <img src='https://design.gemcoder.com/staticResource/echoAiSystemImages/89a10215ae4c55e69031d8edcd2c42ff.png' class='w-full h-full object-cover'/>
+    </div>
+<div >
+        <h4 class='font-bold text-text-main group-hover:text-primary smooth-transition'>
+        赵运营
+    </h4>
+<p class='text-xs text-text-muted'>
+        3年经验 · 北京
+    </p>
+    </div>
+    </div>
+<span class='px-3 py-1 bg-primary/10 text-primary rounded-full text-xs font-bold'>
+        新发布
+    </span>
+    </div>
+<div class='mb-4'>
+        <p class='text-sm font-semibold text-text-main mb-2'>
+        <i class='fa-solid fa-gift text-primary mr-2'>
+        </i>
+我可以提供：
+    </p>
+<div class='flex flex-wrap gap-2'>
+        <span class='bg-primary/10 text-primary px-3 py-1 rounded-full text-xs'>
+        新媒体运营
+    </span>
+<span class='bg-primary/10 text-primary px-3 py-1 rounded-full text-xs'>
+        内容创作
+    </span>
+<span class='bg-primary/10 text-primary px-3 py-1 rounded-full text-xs'>
+        小红书运营
+    </span>
+    </div>
+    </div>
+<div class='mb-6'>
+        <p class='text-sm font-semibold text-text-main mb-2'>
+        <i class='fa-solid fa-handshake text-primary mr-2'>
+        </i>
+我希望学习：
+    </p>
+<div class='flex flex-wrap gap-2'>
+        <span class='bg-accent-warm/10 text-accent-warm px-3 py-1 rounded-full text-xs'>
+        PS设计
+    </span>
+<span class='bg-accent-warm/10 text-accent-warm px-3 py-1 rounded-full text-xs'>
+        视频剪辑
+    </span>
+    </div>
+    </div>
+<p class='text-sm text-text-muted mb-5'>
+        运营一枚，想学习设计相关知识，可以教你从小红书从零到一万粉。
+    </p>
+<div class='flex gap-2'>
+        <button class='neo-btn-accent w-full !py-2.5 !text-sm'>
+        申请交换
+    </button>
+<button class='neo-icon-box w-10 h-10 !text-sm'>
+        <i class='fa-regular fa-bookmark'>
+        </i>
+    </button>
+    </div>
+    </div>
+<!-- Skill Card 3 -->
+<div class='neo-card p-6 hover:-translate-y-1 smooth-transition group'>
+        <div class='flex items-start justify-between mb-4'>
+        <div class='flex items-center gap-3'>
+        <div class='w-12 h-12 rounded-full overflow-hidden shadow-neo-flat border-2 border-white'>
+        <img src='https://design.gemcoder.com/staticResource/echoAiSystemImages/4d2ccf0c7385ce54e6d0099ddf99a530.png' class='w-full h-full object-cover'/>
+    </div>
+<div >
+        <h4 class='font-bold text-text-main group-hover:text-primary smooth-transition'>
+        料理达人
+    </h4>
+<p class='text-xs text-text-muted'>
+        8年经验 · 广州
+    </p>
+    </div>
+    </div>
+    </div>
+<div class='mb-4'>
+        <p class='text-sm font-semibold text-text-main mb-2'>
+        <i class='fa-solid fa-gift text-primary mr-2'>
+        </i>
+我可以提供：
+    </p>
+<div class='flex flex-wrap gap-2'>
+        <span class='bg-primary/10 text-primary px-3 py-1 rounded-full text-xs'>
+        日式料理
+    </span>
+<span class='bg-primary/10 text-primary px-3 py-1 rounded-full text-xs'>
+        烘焙
+    </span>
+<span class='bg-primary/10 text-primary px-3 py-1 rounded-full text-xs'>
+        甜点制作
+    </span>
+    </div>
+    </div>
+<div class='mb-6'>
+        <p class='text-sm font-semibold text-text-main mb-2'>
+        <i class='fa-solid fa-handshake text-primary mr-2'>
+        </i>
+我希望学习：
+    </p>
+<div class='flex flex-wrap gap-2'>
+        <span class='bg-accent-warm/10 text-accent-warm px-3 py-1 rounded-full text-xs'>
+        摄影
+    </span>
+<span class='bg-accent-warm/10 text-accent-warm px-3 py-1 rounded-full text-xs'>
+        后期修图
+    </span>
+    </div>
+    </div>
+<p class='text-sm text-text-muted mb-5'>
+        西餐厅主厨，喜欢美食摄影，希望能学习摄影技巧，交换日式料理教学。
+    </p>
+<div class='flex gap-2'>
+        <button class='neo-btn-accent w-full !py-2.5 !text-sm'>
+        申请交换
+    </button>
+<button class='neo-icon-box w-10 h-10 !text-sm'>
+        <i class='fa-regular fa-bookmark'>
+        </i>
+    </button>
+    </div>
+    </div>
+    </div>
+<!-- [/MODULE] lb2_技能交换:筛选和列表 -- 技能交换筛选和列表展示 -->
+<!-- [MODULE] mc3_技能交换:发布按钮 -->
+<div class='mt-10 text-center'>
+        <button class='neo-btn-accent !px-12'>
+        <i class='fa-solid fa-plus mr-2'>
+        </i>
+发布我的技能交换
+    </button>
+    </div>
+<!-- [/MODULE] mc3_技能交换:发布按钮 -- 发布技能交换入口 -->
+    </section>
+<!-- [/MODULE] j9k_技能交换模块 -- 技能交换模块，包含AI推荐、筛选和列表 -->
+<!-- [MODULE] nd4_订单模块 -->
+<section id='orders'>
+        <div class='flex items-center gap-3 mb-8'>
+        <span class='w-2 h-8 bg-text-main rounded-full shadow-neo-sm'>
+        </span>
+<h2 class='text-2xl font-bold font-display'>
+        四、我的订单
+    </h2>
+    </div>
+<!-- [MODULE] oe5_订单:状态筛选 -->
+<div class='neo-card p-6 mb-8'>
+        <div class='flex flex-wrap gap-2'>
+        <button class='neo-tab neo-tab-active'>
+        全部订单
+    </button>
+<button class='neo-tab'>
+        待支付
+    </button>
+<button class='neo-tab'>
+        已支付
+    </button>
+<button class='neo-tab'>
+        服务中
+    </button>
+<button class='neo-tab'>
+        待验收
+    </button>
+<button class='neo-tab'>
+        已完成
+    </button>
+<button class='neo-tab'>
+        已取消
+    </button>
+    </div>
+    </div>
+<!-- [/MODULE] oe5_订单:状态筛选 -- 订单状态筛选标签 -->
+<!-- [MODULE] pf6_订单:订单列表 -->
+<div class='space-y-6'>
+        <!-- Order Item 1 -->
+<div class='neo-card p-6 hover:-translate-y-0.5 smooth-transition'>
+        <div class='flex flex-col md:flex-row md:items-center justify-between gap-4'>
+        <div class='flex-1'>
+        <div class='flex items-center gap-3 mb-3'>
+        <span class='px-3 py-1 bg-yellow-100 text-yellow-600 rounded-full text-xs font-bold'>
+        待支付
+    </span>
+<span class='text-sm text-text-muted'>
+        订单号:
+<span class='text-text-main font-medium'>
+        SK202405120001
+    </span>
+    </span>
+<span class='text-sm text-text-muted'>
+        创建时间: 2024-05-12
+    </span>
+    </div>
+<div class='flex gap-4 items-start'>
+        <div class='w-20 h-20 rounded-xl overflow-hidden shadow-neo-sm flex-shrink-0'>
+        <img src='https://design.gemcoder.com/staticResource/echoAiSystemImages/e85c8dfe149fc305b44c343c61aa26c4.png' class='w-full h-full object-cover'/>
+    </div>
+<div class='flex-1'>
+        <h4 class='font-bold text-text-main mb-1 hover:text-primary cursor-pointer smooth-transition'>
+        品牌Logo设计 企业商标设计 包满意
+    </h4>
+<p class='text-sm text-text-muted'>
+        卖家：设计小屋
+    </p>
+    </div>
+    </div>
+    </div>
+<div class='text-right flex flex-col gap-2'>
+        <div >
+        <span class='text-sm text-text-muted'>
+        订单总额：
+    </span>
+<span class='text-xl font-bold text-accent-warm'>
+        ¥299
+    </span>
+    </div>
+<div class='flex gap-2 justify-end'>
+        <button class='neo-btn-primary !px-4 !py-2 !text-sm'>
+        取消订单
+    </button>
+<button class='neo-btn-accent !px-4 !py-2 !text-sm'>
+        立即支付
+    </button>
+    </div>
+    </div>
+    </div>
+    </div>
+<!-- Order Item 2 -->
+<div class='neo-card p-6 hover:-translate-y-0.5 smooth-transition'>
+        <div class='flex flex-col md:flex-row md:items-center justify-between gap-4'>
+        <div class='flex-1'>
+        <div class='flex items-center gap-3 mb-3'>
+        <span class='px-3 py-1 bg-blue-100 text-blue-600 rounded-full text-xs font-bold'>
+        服务中
+    </span>
+<span class='text-sm text-text-muted'>
+        订单号:
+<span class='text-text-main font-medium'>
+        SK202405100023
+    </span>
+    </span>
+<span class='text-sm text-text-muted'>
+        创建时间: 2024-05-10
+    </span>
+    </div>
+<div class='flex gap-4 items-start'>
+        <div class='w-20 h-20 rounded-xl overflow-hidden shadow-neo-sm flex-shrink-0'>
+        <img src='https://design.gemcoder.com/staticResource/echoAiSystemImages/629781c983c684ffc1e6f42c2078106a.png' class='w-full h-full object-cover'/>
+    </div>
+<div class='flex-1'>
+        <h4 class='font-bold text-text-main mb-1 hover:text-primary cursor-pointer smooth-transition'>
+        企业官网开发 响应式设计 定制开发
+    </h4>
+<p class='text-sm text-text-muted'>
+        卖家：码农工作室
+    </p>
+    </div>
+    </div>
+    </div>
+<div class='text-right flex flex-col gap-2'>
+        <div >
+        <span class='text-sm text-text-muted'>
+        订单总额：
+    </span>
+<span class='text-xl font-bold text-accent-warm'>
+        ¥1299
+    </span>
+    </div>
+<div class='flex gap-2 justify-end'>
+        <button class='neo-btn-primary !px-4 !py-2 !text-sm'>
+        联系卖家
+    </button>
+<button class='neo-btn-accent !px-4 !py-2 !text-sm'>
+        查看详情
+    </button>
+    </div>
+    </div>
+    </div>
+    </div>
+<!-- Order Item 3 -->
+<div class='neo-card p-6 hover:-translate-y-0.5 smooth-transition'>
+        <div class='flex flex-col md:flex-row md:items-center justify-between gap-4'>
+        <div class='flex-1'>
+        <div class='flex items-center gap-3 mb-3'>
+        <span class='px-3 py-1 bg-green-100 text-green-600 rounded-full text-xs font-bold'>
+        已完成
+    </span>
+<span class='text-sm text-text-muted'>
+        订单号:
+<span class='text-text-main font-medium'>
+        SK202405050108
+    </span>
+    </span>
+<span class='text-sm text-text-muted'>
+        创建时间: 2024-05-05
+    </span>
+    </div>
+<div class='flex gap-4 items-start'>
+        <div class='w-20 h-20 rounded-xl overflow-hidden shadow-neo-sm flex-shrink-0'>
+        <img src='https://design.gemcoder.com/staticResource/echoAiSystemImages/27c5c90c1cd1e74e9f8a921e57b64964.png' class='w-full h-full object-cover'/>
+    </div>
+<div class='flex-1'>
+        <h4 class='font-bold text-text-main mb-1 hover:text-primary cursor-pointer smooth-transition'>
+        新媒体运营 小红书代运营 内容策划
+    </h4>
+<p class='text-sm text-text-muted'>
+        卖家：营销星球
+    </p>
+    </div>
+    </div>
+    </div>
+<div class='text-right flex flex-col gap-2'>
+        <div >
+        <span class='text-sm text-text-muted'>
+        订单总额：
+    </span>
+<span class='text-xl font-bold text-accent-warm'>
+        ¥399
+    </span>
+    </div>
+<div class='flex gap-2 justify-end'>
+        <button class='neo-btn-primary !px-4 !py-2 !text-sm'>
+        再次购买
+    </button>
+<button class='neo-btn-accent !px-4 !py-2 !text-sm'>
+        去评价
+    </button>
+    </div>
+    </div>
+    </div>
+    </div>
+<!-- Order Item 4 -->
+<div class='neo-card p-6 hover:-translate-y-0.5 smooth-transition'>
+        <div class='flex flex-col md:flex-row md:items-center justify-between gap-4'>
+        <div class='flex-1'>
+        <div class='flex items-center gap-3 mb-3'>
+        <span class='px-3 py-1 bg-gray-100 text-gray-500 rounded-full text-xs font-bold'>
+        已取消
+    </span>
+<span class='text-sm text-text-muted'>
+        订单号:
+<span class='text-text-main font-medium'>
+        SK202404280045
+    </span>
+    </span>
+<span class='text-sm text-text-muted'>
+        创建时间: 2024-04-28
+    </span>
+    </div>
+<div class='flex gap-4 items-start'>
+        <div class='w-20 h-20 rounded-xl overflow-hidden shadow-neo-sm flex-shrink-0'>
+        <img src='https://design.gemcoder.com/staticResource/echoAiSystemImages/cbb686f3995f5c7791f7b38369a0c36d.png' class='w-full h-full object-cover'/>
+    </div>
+<div class='flex-1'>
+        <h4 class='font-bold text-text-main mb-1 hover:text-primary cursor-pointer smooth-transition'>
+        个人写真 产品摄影 商业修图
+    </h4>
+<p class='text-sm text-text-muted'>
+        卖家：光影工作室
+    </p>
+    </div>
+    </div>
+    </div>
+<div class='text-right flex flex-col gap-2'>
+        <div >
+        <span class='text-sm text-text-muted'>
+        订单总额：
+    </span>
+<span class='text-xl font-bold text-accent-warm'>
+        ¥699
+    </span>
+    </div>
+<div class='flex gap-2 justify-end'>
+        <button class='neo-btn-primary !px-4 !py-2 !text-sm'>
+        再次购买
+    </button>
+<button class='neo-btn-accent !px-4 !py-2 !text-sm'>
+        查看详情
+    </button>
+    </div>
+    </div>
+    </div>
+    </div>
+    </div>
+<!-- [/MODULE] pf6_订单:订单列表 -- 展示不同状态的订单列表 -->
+<!-- [MODULE] qg7_订单:分页 -->
+<div class='mt-12 flex justify-center'>
+        <div class='neo-card px-6 py-3 inline-flex items-center gap-2'>
+        <button class='w-10 h-10 rounded-full flex items-center justify-center text-text-muted hover:text-primary smooth-transition'>
+        <i class='fa-solid fa-chevron-left'>
+        </i>
+    </button>
+<button class='w-10 h-10 rounded-full bg-primary text-white flex items-center justify-center shadow-neo-sm'>
+        1
+    </button>
+<button class='w-10 h-10 rounded-full flex items-center justify-center text-text-muted hover:text-primary smooth-transition'>
+        2
+    </button>
+<button class='w-10 h-10 rounded-full flex items-center justify-center text-text-muted hover:text-primary smooth-transition'>
+        3
+    </button>
+<span class='px-2 text-text-muted'>
+        ...
+    </span>
+<button class='w-10 h-10 rounded-full flex items-center justify-center text-text-muted hover:text-primary smooth-transition'>
+        8
+    </button>
+<button class='w-10 h-10 rounded-full flex items-center justify-center text-text-muted hover:text-primary smooth-transition'>
+        <i class='fa-solid fa-chevron-right'>
+        </i>
+    </button>
+    </div>
+    </div>
+<!-- [/MODULE] qg7_订单:分页 -- 订单分页 -->
+    </section>
+<!-- [/MODULE] nd4_订单模块 -- 订单列表页面，包含筛选和订单列表 -->
+<!-- [MODULE] rh8_个人中心模块 -->
+<section >
+        <div class='flex items-center gap-3 mb-8'>
+        <span class='w-2 h-8 bg-primary rounded-full shadow-neo-sm'>
+        </span>
+<h2 class='text-2xl font-bold font-display'>
+        五、个人中心
+    </h2>
+    </div>
+<div class='grid lg:grid-cols-4 gap-8'>
+        <!-- [MODULE] si9_个人中心:用户信息 -->
+<div class='lg:col-span-1'>
+        <div class='neo-card p-8 text-center'>
+        <div class='w-24 h-24 mx-auto rounded-full overflow-hidden shadow-neo-float border-4 border-base mb-4'>
+        <img src='https://design.gemcoder.com/staticResource/echoAiSystemImages/92e515358b57bc7ea571eeb7b8db4f95.png' class='w-full h-full object-cover'/>
+    </div>
+<h3 class='text-xl font-bold text-text-main mb-1'>
+        张小明
+    </h3>
+<p class='text-sm text-text-muted mb-4'>
+        Level 3 · 技能达人
+    </p>
+<div class='grid grid-cols-3 gap-4 py-4 border-y border-base-dark/20 mb-4'>
+        <div >
+        <div class='text-xl font-bold text-primary'>
+        24
+    </div>
+<div class='text-xs text-text-muted'>
+        订单
+    </div>
+    </div>
+<div >
+        <div class='text-xl font-bold text-primary'>
+        8
+    </div>
+<div class='text-xs text-text-muted'>
+        交换
+    </div>
+    </div>
+<div >
+        <div class='text-xl font-bold text-primary'>
+        2.4k
+    </div>
+<div class='text-xs text-text-muted'>
+        积分
+    </div>
+    </div>
+    </div>
+<button class='neo-btn-primary w-full'>
+        编辑资料
+    </button>
+    </div>
+<div class='neo-card p-6 mt-6'>
+        <h4 class='font-bold text-text-main mb-4 flex items-center gap-2'>
+        <i class='fa-solid fa-medal text-primary'>
+        </i>
+我的徽章
+    </h4>
+<div class='grid grid-cols-4 gap-3'>
+        <div class='w-12 h-12 rounded-full bg-base shadow-neo-flat flex items-center justify-center text-2xl text-primary' title='新手入门'>
+        <i class='fa-solid fa-flag'>
+        </i>
+    </div>
+<div class='w-12 h-12 rounded-full bg-base shadow-neo-flat flex items-center justify-center text-2xl text-primary' title='完成首单'>
+        <i class='fa-solid fa-check-circle'>
+        </i>
+    </div>
+<div class='w-12 h-12 rounded-full bg-base shadow-neo-flat flex items-center justify-center text-2xl text-primary' title='好评卖家'>
+        <i class='fa-solid fa-thumbs-up'>
+        </i>
+    </div>
+<div class='w-12 h-12 rounded-full bg-base shadow-neo-pressed flex items-center justify-center text-2xl text-text-light' title='技能大师'>
+        <i class='fa-solid fa-rocket'>
+        </i>
+    </div>
+    </div>
+    </div>
+    </div>
+<!-- [/MODULE] si9_个人中心:用户信息 -- 用户基本信息展示和徽章 -->
+<!-- [MODULE] tj0_个人中心:功能菜单 -->
+<div class='lg:col-span-3'>
+        <div class='grid md:grid-cols-2 gap-6'>
+        <!-- Menu Item 1 -->
+<div class='neo-card p-6 hover:-translate-y-1 smooth-transition cursor-pointer group'>
+        <div class='flex items-center gap-4'>
+        <div class='neo-icon-box w-14 h-14'>
+        <i class='fa-solid fa-rectangle-list text-2xl'>
+        </i>
+    </div>
+<div class='flex-1'>
+        <h4 class='text-lg font-bold text-text-main group-hover:text-primary smooth-transition'>
+        我的订单
+    </h4>
+<p class='text-sm text-text-muted'>
+        查看所有订单，跟踪订单状态
+    </p>
+    </div>
+<i class='fa-solid fa-chevron-right text-text-light group-hover:text-primary smooth-transition'>
+        </i>
+    </div>
+    </div>
+<!-- Menu Item 2 -->
+<div class='neo-card p-6 hover:-translate-y-1 smooth-transition cursor-pointer group'>
+        <div class='flex items-center gap-4'>
+        <div class='neo-icon-box w-14 h-14'>
+        <i class='fa-solid fa-handshake text-2xl'>
+        </i>
+    </div>
+<div class='flex-1'>
+        <h4 class='text-lg font-bold text-text-main group-hover:text-primary smooth-transition'>
+        技能交换
+    </h4>
+<p class='text-sm text-text-muted'>
+        我的发布和交换申请
+    </p>
+    </div>
+<i class='fa-solid fa-chevron-right text-text-light group-hover:text-primary smooth-transition'>
+        </i>
+    </div>
+    </div>
+<!-- Menu Item 3 -->
+<div class='neo-card p-6 hover:-translate-y-1 smooth-transition cursor-pointer group'>
+        <div class='flex items-center gap-4'>
+        <div class='neo-icon-box w-14 h-14'>
+        <i class='fa-solid fa-star text-2xl'>
+        </i>
+    </div>
+<div class='flex-1'>
+        <h4 class='text-lg font-bold text-text-main group-hover:text-primary smooth-transition'>
+        我的评价
+    </h4>
+<p class='text-sm text-text-muted'>
+        查看和管理我的评价
+    </p>
+    </div>
+<i class='fa-solid fa-chevron-right text-text-light group-hover:text-primary smooth-transition'>
+        </i>
+    </div>
+    </div>
+<!-- Menu Item 4 -->
+<div class='neo-card p-6 hover:-translate-y-1 smooth-transition cursor-pointer group'>
+        <div class='flex items-center gap-4'>
+        <div class='neo-icon-box w-14 h-14'>
+        <i class='fa-solid fa-heart text-2xl'>
+        </i>
+    </div>
+<div class='flex-1'>
+        <h4 class='text-lg font-bold text-text-main group-hover:text-primary smooth-transition'>
+        我的收藏
+    </h4>
+<p class='text-sm text-text-muted'>
+        收藏的服务和技能
+    </p>
+    </div>
+<i class='fa-solid fa-chevron-right text-text-light group-hover:text-primary smooth-transition'>
+        </i>
+    </div>
+    </div>
+<!-- Menu Item 5 -->
+<div class='neo-card p-6 hover:-translate-y-1 smooth-transition cursor-pointer group'>
+        <div class='flex items-center gap-4'>
+        <div class='neo-icon-box w-14 h-14'>
+        <i class='fa-solid fa-ticket text-2xl'>
+        </i>
+    </div>
+<div class='flex-1'>
+        <h4 class='text-lg font-bold text-text-main group-hover:text-primary smooth-transition'>
+        优惠券
+    </h4>
+<p class='text-sm text-text-muted'>
+        我的优惠券和红包
+    </p>
+    </div>
+<i class='fa-solid fa-chevron-right text-text-light group-hover:text-primary smooth-transition'>
+        </i>
+    </div>
+    </div>
+<!-- Menu Item 6 -->
+<div class='neo-card p-6 hover:-translate-y-1 smooth-transition cursor-pointer group'>
+        <div class='flex items-center gap-4'>
+        <div class='neo-icon-box w-14 h-14'>
+        <i class='fa-solid fa-comment-dots text-2xl'>
+        </i>
+    </div>
+<div class='flex-1'>
+        <h4 class='text-lg font-bold text-text-main group-hover:text-primary smooth-transition'>
+        我的投诉
+    </h4>
+<p class='text-sm text-text-muted'>
+        投诉记录和处理进度
+    </p>
+    </div>
+<i class='fa-solid fa-chevron-right text-text-light group-hover:text-primary smooth-transition'>
+        </i>
+    </div>
+    </div>
+<!-- Menu Item 7 -->
+<div class='neo-card p-6 hover:-translate-y-1 smooth-transition cursor-pointer group'>
+        <div class='flex items-center gap-4'>
+        <div class='neo-icon-box w-14 h-14'>
+        <i class='fa-solid fa-money-bill-transfer text-2xl'>
+        </i>
+    </div>
+<div class='flex-1'>
+        <h4 class='text-lg font-bold text-text-main group-hover:text-primary smooth-transition'>
+        交易记录
+    </h4>
+<p class='text-sm text-text-muted'>
+        资金流水和明细
+    </p>
+    </div>
+<i class='fa-solid fa-chevron-right text-text-light group-hover:text-primary smooth-transition'>
+        </i>
+    </div>
+    </div>
+<!-- Menu Item 8 -->
+<div class='neo-card p-6 hover:-translate-y-1 smooth-transition cursor-pointer group'>
+        <div class='flex items-center gap-4'>
+        <div class='neo-icon-box w-14 h-14'>
+        <i class='fa-solid fa-gear text-2xl'>
+        </i>
+    </div>
+<div class='flex-1'>
+        <h4 class='text-lg font-bold text-text-main group-hover:text-primary smooth-transition'>
+        账户设置
+    </h4>
+<p class='text-sm text-text-muted'>
+        修改密码、绑定手机邮箱
+    </p>
+    </div>
+<i class='fa-solid fa-chevron-right text-text-light group-hover:text-primary smooth-transition'>
+        </i>
+    </div>
+    </div>
+    </div>
+<!-- [MODULE] uk1_个人中心:最近活动 -->
+<div class='neo-card p-6 mt-6'>
+        <h4 class='font-bold text-text-main mb-4 flex items-center gap-2'>
+        <i class='fa-solid fa-clock-rotate-left text-primary'>
+        </i>
+最近浏览
+    </h4>
+<div class='grid grid-cols-2 md:grid-cols-4 gap-4'>
+        <div class='group cursor-pointer'>
+        <div class='aspect-square rounded-xl overflow-hidden shadow-neo-sm mb-2'>
+        <img src='https://design.gemcoder.com/staticResource/echoAiSystemImages/927fc382d59fbd7d6f58ad7010da4955.png' class='w-full h-full object-cover group-hover:scale-105 smooth-transition'/>
+    </div>
+<p class='text-sm font-medium text-text-main group-hover:text-primary smooth-transition truncate'>
+        UI设计服务
+    </p>
+<p class='text-xs text-text-muted'>
+        ¥199起
+    </p>
+    </div>
+<div class='group cursor-pointer'>
+        <div class='aspect-square rounded-xl overflow-hidden shadow-neo-sm mb-2'>
+        <img src='https://design.gemcoder.com/staticResource/echoAiSystemImages/d8ec5e4ae616573bac4bf276f9714da4.png' class='w-full h-full object-cover group-hover:scale-105 smooth-transition'/>
+    </div>
+<p class='text-sm font-medium text-text-main group-hover:text-primary smooth-transition truncate'>
+        Python教学
+    </p>
+<p class='text-xs text-text-muted'>
+        技能交换
+    </p>
+    </div>
+<div class='group cursor-pointer'>
+        <div class='aspect-square rounded-xl overflow-hidden shadow-neo-sm mb-2'>
+        <img src='https://design.gemcoder.com/staticResource/echoAiSystemImages/16573f63f67ed2f6784b28d232fb9fb7.png' class='w-full h-full object-cover group-hover:scale-105 smooth-transition'/>
+    </div>
+<p class='text-sm font-medium text-text-main group-hover:text-primary smooth-transition truncate'>
+        英语口语一对一
+    </p>
+<p class='text-xs text-text-muted'>
+        ¥88/小时
+    </p>
+    </div>
+<div class='group cursor-pointer'>
+        <div class='aspect-square rounded-xl overflow-hidden shadow-neo-sm mb-2'>
+        <img src='https://design.gemcoder.com/staticResource/echoAiSystemImages/2578e25b459c545b8927eacd8e8ffa4b.png' class='w-full h-full object-cover group-hover:scale-105 smooth-transition'/>
+    </div>
+<p class='text-sm font-medium text-text-main group-hover:text-primary smooth-transition truncate'>
+        日式料理教学
+    </p>
+<p class='text-xs text-text-muted'>
+        技能交换
+    </p>
+    </div>
+    </div>
+    </div>
+<!-- [/MODULE] uk1_个人中心:最近活动 -- 最近浏览记录 -->
+    </div>
+<!-- [/MODULE] tj0_个人中心:功能菜单 -- 个人中心功能菜单列表 -->
+    </div>
+    </section>
+<!-- [/MODULE] rh8_个人中心模块 -- 个人中心页面 -->
+<!-- [MODULE] vk2_聊天模块 -->
+<section >
+        <div class='flex items-center gap-3 mb-8'>
+        <span class='w-2 h-8 bg-accent-warm rounded-full shadow-neo-sm'>
+        </span>
+<h2 class='text-2xl font-bold font-display'>
+        六、即时聊天
+    </h2>
+    </div>
+<div class='neo-card p-0 overflow-hidden'>
+        <div class='grid md:grid-cols-3 min-h-[600px]'>
+        <!-- [MODULE] wl3_聊天:会话列表 -->
+<div class='md:col-span-1 border-r border-base-dark/20'>
+        <div class='p-4 border-b border-base-dark/20'>
+        <div class='relative'>
+        <input type='text' class='neo-input !py-3 !pl-10 !text-sm' placeholder='搜索会话...'/>
+<i class='fa-solid fa-search absolute left-4 top-1/2 -translate-y-1/2 text-text-muted text-sm'>
+        </i>
+    </div>
+    </div>
+<div class='divide-y divide-base-dark/10'>
+        <!-- Conversation Item 1 -->
+<div class='p-4 flex items-center gap-3 bg-base-dark/10 cursor-pointer'>
+        <div class='w-12 h-12 rounded-full overflow-hidden shadow-neo-sm flex-shrink-0'>
+        <img src='https://design.gemcoder.com/staticResource/echoAiSystemImages/bc252bc14adbfddbd8217e35491a9275.png' class='w-full h-full object-cover'/>
+    </div>
+<div class='flex-1 min-w-0'>
+        <div class='flex items-center justify-between mb-1'>
+        <h4 class='font-medium text-text-main truncate'>
+        陈设计师
+    </h4>
+<span class='text-xs text-text-muted'>
+        刚刚
+    </span>
+    </div>
+<p class='text-sm text-text-muted truncate'>
+        好的，我明天就把设计稿发给你...
+    </p>
+    </div>
+<div class='w-4 h-4 rounded-full bg-accent-warm flex-shrink-0'>
+        </div>
+    </div>
+<!-- Conversation Item 2 -->
+<div class='p-4 flex items-center gap-3 cursor-pointer hover:bg-base-dark/5 smooth-transition'>
+        <div class='w-12 h-12 rounded-full overflow-hidden shadow-neo-sm flex-shrink-0'>
+        <img src='https://design.gemcoder.com/staticResource/echoAiSystemImages/5529df1e27ff51733b85310d588fe273.png' class='w-full h-full object-cover'/>
+    </div>
+<div class='flex-1 min-w-0'>
+        <div class='flex items-center justify-between mb-1'>
+        <h4 class='font-medium text-text-main truncate'>
+        李开发
+    </h4>
+<span class='text-xs text-text-muted'>
+        1小时前
+    </span>
+    </div>
+<p class='text-sm text-text-muted truncate'>
+        项目进度我已经更新了，请看...
+    </p>
+    </div>
+    </div>
+<!-- Conversation Item 3 -->
+<div class='p-4 flex items-center gap-3 cursor-pointer hover:bg-base-dark/5 smooth-transition'>
+        <div class='w-12 h-12 rounded-full overflow-hidden shadow-neo-sm flex-shrink-0'>
+        <img src='https://design.gemcoder.com/staticResource/echoAiSystemImages/d55d6a6bf8c2173cbfe4d546a6aa292b.png' class='w-full h-full object-cover'/>
+    </div>
+<div class='flex-1 min-w-0'>
+        <div class='flex items-center justify-between mb-1'>
+        <h4 class='font-medium text-text-main truncate'>
+        David
+    </h4>
+<span class='text-xs text-text-muted'>
+        昨天
+    </span>
+    </div>
+<p class='text-sm text-text-muted truncate'>
+        See you tomorrow at 3pm!
+    </p>
+    </div>
+    </div>
+<!-- Conversation Item 4 -->
+<div class='p-4 flex items-center gap-3 cursor-pointer hover:bg-base-dark/5 smooth-transition'>
+        <div class='w-12 h-12 rounded-full overflow-hidden shadow-neo-sm flex-shrink-0'>
+        <img src='https://design.gemcoder.com/staticResource/echoAiSystemImages/0d2fccd6df95ffd723aa823c45d839e5.png' class='w-full h-full object-cover'/>
+    </div>
+<div class='flex-1 min-w-0'>
+        <div class='flex items-center justify-between mb-1'>
+        <h4 class='font-medium text-text-main truncate'>
+        赵运营
+    </h4>
+<span class='text-xs text-text-muted'>
+        3天前
+    </span>
+    </div>
+<p class='text-sm text-text-muted truncate'>
+        感谢你的技能交换，收获很...
+    </p>
+    </div>
+    </div>
+    </div>
+    </div>
+<!-- [/MODULE] wl3_聊天:会话列表 -- 会话列表展示 -->
+<!-- [MODULE] xm4_聊天:消息区域 -->
+<div class='md:col-span-2 flex flex-col'>
+        <!-- Chat Header -->
+<div class='p-4 border-b border-base-dark/20 flex items-center justify-between'>
+        <div class='flex items-center gap-3'>
+        <div class='w-10 h-10 rounded-full overflow-hidden shadow-neo-sm'>
+        <img src='https://design.gemcoder.com/staticResource/echoAiSystemImages/bc252bc14adbfddbd8217e35491a9275.png' class='w-full h-full object-cover'/>
+    </div>
+<div >
+        <h4 class='font-medium text-text-main'>
+        陈设计师
+    </h4>
+<p class='text-xs text-accent-success'>
+        在线
+    </p>
+    </div>
+    </div>
+<div class='flex items-center gap-2'>
+        <button class='w-9 h-9 rounded-full shadow-neo-flat flex items-center justify-center text-text-muted hover:text-primary smooth-transition'>
+        <i class='fa-solid fa-circle-info'>
+        </i>
+    </button>
+<button class='w-9 h-9 rounded-full shadow-neo-flat flex items-center justify-center text-text-muted hover:text-primary smooth-transition'>
+        <i class='fa-solid fa-phone'>
+        </i>
+    </button>
+    </div>
+    </div>
+<!-- Chat Messages -->
+<div class='flex-1 p-4 overflow-y-auto space-y-4'>
+        <!-- Date Separator -->
+<div class='flex items-center justify-center my-4'>
+        <span class='px-4 py-1 rounded-full bg-base-dark/20 text-xs text-text-muted'>
+        今天
+    </span>
+    </div>
+<!-- Message - Other -->
+<div class='flex items-end gap-2'>
+        <div class='w-8 h-8 rounded-full overflow-hidden shadow-neo-sm flex-shrink-0'>
+        <img src='https://design.gemcoder.com/staticResource/echoAiSystemImages/bc252bc14adbfddbd8217e35491a9275.png' class='w-full h-full object-cover'/>
+    </div>
+<div class='max-w-[70%]'>
+        <div class='bg-base shadow-neo-flat rounded-2xl rounded-tl-none px-4 py-3'>
+        <p class='text-sm text-text-main'>
+        你好！请问你需要什么样风格的Logo设计呢？可以给我一些参考吗？😊
+    </p>
+    </div>
+<span class='text-xs text-text-muted ml-2'>
+        10:30
+    </span>
+    </div>
+    </div>
+<!-- Message - Me -->
+<div class='flex items-end gap-2 justify-end'>
+        <div class='max-w-[70%]'>
+        <div class='bg-primary/90 text-white shadow-neo-sm rounded-2xl rounded-tr-none px-4 py-3'>
+        <p class='text-sm'>
+        你好，我想要简约风格的，偏向极简主义，颜色用大地色系。我发几张参考图给你看看
+    </p>
+    </div>
+<div class='flex gap-2 mt-2 justify-end'>
+        <div class='w-24 h-24 rounded-xl overflow-hidden shadow-neo-sm'>
+        <img src='https://design.gemcoder.com/staticResource/echoAiSystemImages/bfb611c6b17c3ec6c6d27af5e806a5bd.png' class='w-full h-full object-cover'/>
+    </div>
+<div class='w-24 h-24 rounded-xl overflow-hidden shadow-neo-sm'>
+        <img src='https://design.gemcoder.com/staticResource/echoAiSystemImages/6d88a697e3166bc5a621f8de22722317.png' class='w-full h-full object-cover'/>
+    </div>
+    </div>
+<span class='text-xs text-text-muted mr-2 text-right block'>
+        10:35
+    </span>
+    </div>
+<div class='w-8 h-8 rounded-full overflow-hidden shadow-neo-sm flex-shrink-0'>
+        <img src='https://design.gemcoder.com/staticResource/echoAiSystemImages/d28832c63c68789340757cec51c29856.png' class='w-full h-full object-cover'/>
+    </div>
+    </div>
+<!-- Message - Other -->
+<div class='flex items-end gap-2'>
+        <div class='w-8 h-8 rounded-full overflow-hidden shadow-neo-sm flex-shrink-0'>
+        <img src='https://design.gemcoder.com/staticResource/echoAiSystemImages/bc252bc14adbfddbd8217e35491a9275.png' class='w-full h-full object-cover'/>
+    </div>
+<div class='max-w-[70%]'>
+        <div class='bg-base shadow-neo-flat rounded-2xl rounded-tl-none px-4 py-3'>
+        <p class='text-sm text-text-main'>
+        好的，我明白了，这个风格我很熟悉。我明天会先给你出三个方案，到时候发给你看看！
+    </p>
+    </div>
+<span class='text-xs text-text-muted ml-2'>
+        刚刚
+    </span>
+    </div>
+    </div>
+    </div>
+<!-- Input Area -->
+<div class='p-4 border-t border-base-dark/20'>
+        <div class='flex gap-3 items-end'>
+        <div class='flex gap-2'>
+        <button class='w-10 h-10 rounded-full shadow-neo-flat flex items-center justify-center text-text-muted hover:text-primary smooth-transition'>
+        <i class='fa-solid fa-image'>
+        </i>
+    </button>
+<button class='w-10 h-10 rounded-full shadow-neo-flat flex items-center justify-center text-text-muted hover:text-primary smooth-transition'>
+        <i class='fa-solid fa-face-smile'>
+        </i>
+    </button>
+    </div>
+<div class='flex-1'>
+        <textarea class='neo-input !px-4 !py-3 !text-sm min-h-[50px] max-h-32' placeholder='输入消息...' rows='1'>
+        </textarea>
+    </div>
+<button class='neo-btn-accent !px-6 !py-3'>
+        <i class='fa-solid fa-paper-plane'>
+        </i>
+    </button>
+    </div>
+    </div>
+    </div>
+<!-- [/MODULE] xm4_聊天:消息区域 -- 聊天消息展示和输入发送 -->
+    </div>
+    </div>
+    </section>
+<!-- [/MODULE] vk2_聊天模块 -- 即时聊天页面 -->
+    </main>
+<!-- Footer -->
+<footer class='text-center py-12 text-text-muted text-sm relative z-10 mt-20'>
+        <div class='flex justify-center gap-6 mb-4'>
+        <a href='javascript:void(0);' class='hover:text-primary smooth-transition'>
+        <i class='fa-brands fa-github text-xl'>
+        </i>
+    </a>
+<a href='javascript:void(0);' class='hover:text-primary smooth-transition'>
+        <i class='fa-brands fa-twitter text-xl'>
+        </i>
+    </a>
+<a href='javascript:void(0);' class='hover:text-primary smooth-transition'>
+        <i class='fa-brands fa-instagram text-xl'>
+        </i>
+    </a>
+    </div>
+<p >
+        ©
+2024 Skillon - 技能共享与服务交换平台. All rights reserved.
+    </p>
+<p class='mt-2'>
+        用温暖的设计连接每一份技能 ❤️
+    </p>
+    </footer>
+<!-- [JSMOD] a2b_页面交互 -->
+<script id='tab-interaction'>document.addEventListener('DOMContentLoaded', function () {
+  // 选项卡切换
+  var tabs = document.querySelectorAll('.neo-tab');
+  tabs.forEach(function (tab) {
+    tab.addEventListener('click', function () {
+      tabs.forEach(function (t) {
+        return t.classList.remove('neo-tab-active');
+      });
+      this.classList.add('neo-tab-active');
+    });
+  });
+  // 导航栏点击高亮
+  var navLinks = document.querySelectorAll('nav a');
+  navLinks.forEach(function (link) {
+    link.addEventListener('click', function (e) {
+      e.preventDefault();
+      navLinks.forEach(function (l) {
+        l.classList.remove('bg-base', 'shadow-neo-flat', 'text-text-main');
+        l.classList.add('text-text-muted');
+      });
+      this.classList.add('bg-base', 'shadow-neo-flat', 'text-text-main');
+      this.classList.remove('text-text-muted');
+      var targetId = this.getAttribute('href').substring(1);
+      var targetElement = document.getElementById(targetId);
+      if (targetElement) {
+        targetElement.scrollIntoView({
+          behavior: 'smooth',
+          block: 'start'
+        });
+      }
+    });
+  });
+});</script>
+<!-- [/JSMOD] a2b_页面交互 -- 处理选项卡切换和导航高亮 -->
+    </body>
+    </html>

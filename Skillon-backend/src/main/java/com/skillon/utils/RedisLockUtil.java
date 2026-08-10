@@ -3,10 +3,12 @@ package com.skillon.utils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.stereotype.Component;
+import lombok.extern.slf4j.Slf4j;
 
 import java.util.concurrent.TimeUnit;
 
 @Component
+@Slf4j
 public class RedisLockUtil {
 
     @Autowired
@@ -25,8 +27,13 @@ public class RedisLockUtil {
         String key = LOCK_PREFIX + lockKey;
         // 使用Redis的SETNX命令（SET if Not eXists）
         // setIfAbsent 对应 SETNX
-        Boolean success = redisTemplate.opsForValue().setIfAbsent(key, "1", timeoutSeconds, TimeUnit.SECONDS);
-        return Boolean.TRUE.equals(success);
+        try {
+            Boolean success = redisTemplate.opsForValue().setIfAbsent(key, "1", timeoutSeconds, TimeUnit.SECONDS);
+            return Boolean.TRUE.equals(success);
+        } catch (RuntimeException ex) {
+            log.warn("Redis lock unavailable, skipping distributed job: {}", lockKey);
+            return false;
+        }
     }
 
     /**
@@ -36,6 +43,10 @@ public class RedisLockUtil {
      */
     public void unlock(String lockKey) {
         String key = LOCK_PREFIX + lockKey;
-        redisTemplate.delete(key);
+        try {
+            redisTemplate.delete(key);
+        } catch (RuntimeException ex) {
+            log.debug("Redis lock release failed: {}", lockKey, ex);
+        }
     }
 }

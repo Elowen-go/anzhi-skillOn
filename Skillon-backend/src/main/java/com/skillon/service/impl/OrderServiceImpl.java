@@ -3,20 +3,31 @@ package com.skillon.service.impl;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.skillon.entity.FinanceRecord;
+import com.skillon.entity.Coupon;
+import com.skillon.constant.OrderStatus;
 import com.skillon.entity.Message;
+import com.skillon.entity.Merchant;
 import com.skillon.entity.Order;
 import com.skillon.entity.ServiceEntity;
+import com.skillon.entity.UserCoupon;
 import com.skillon.mapper.OrderMapper;
 import com.skillon.service.FinanceService;
 import com.skillon.service.MessageService;
+import com.skillon.service.MerchantService;
 import com.skillon.service.OrderService;
 import com.skillon.service.ServiceService;
+import com.skillon.service.CouponService;
+import com.skillon.service.UserCouponService;
 import org.springframework.stereotype.Service;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
@@ -31,12 +42,23 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
 
     private final ServiceService serviceService;
     private final MessageService messageService;
+    private final MerchantService merchantService;
     private final FinanceService financeService;
+    private final CouponService couponService;
+    private final UserCouponService userCouponService;
 
-    public OrderServiceImpl(ServiceService serviceService, MessageService messageService, FinanceService financeService) {
+    @Value("${system.user-id}")
+    private Long systemUserId;
+
+    public OrderServiceImpl(ServiceService serviceService, MessageService messageService,
+                            MerchantService merchantService, FinanceService financeService,
+                            CouponService couponService, UserCouponService userCouponService) {
         this.serviceService = serviceService;
         this.messageService = messageService;
+        this.merchantService = merchantService;
         this.financeService = financeService;
+        this.couponService = couponService;
+        this.userCouponService = userCouponService;
     }
 
     /**
@@ -47,10 +69,44 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
     @Transactional(rollbackFor = Exception.class)
     @Override
     public Order createOrder(Order order) {
+        ServiceEntity service = order.getServiceId() == null ? null : serviceService.getById(order.getServiceId());
+        if (service == null || service.getPrice() == null || !Integer.valueOf(1).equals(service.getStatus())) {
+            throw new IllegalArgumentException("服务不存在或未上架");
+        }
+        if (order.getUserId() == null || !service.getMerchantId().equals(order.getMerchantId())) {
+            throw new IllegalArgumentException("订单所属用户或商家无效");
+        }
+
+        BigDecimal originalPrice = service.getPrice().setScale(2, RoundingMode.HALF_UP);
+        BigDecimal discountAmount = BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP);
+        if (order.getUserCouponId() != null) {
+            UserCoupon userCoupon = userCouponService.getById(order.getUserCouponId());
+            Coupon coupon = userCoupon == null ? null : couponService.getById(userCoupon.getCouponId());
+            LocalDateTime now = LocalDateTime.now();
+            if (userCoupon == null || !order.getUserId().equals(userCoupon.getUserId())
+                    || !Integer.valueOf(0).equals(userCoupon.getStatus())
+                    || coupon == null || !service.getMerchantId().equals(coupon.getMerchantId())
+                    || !Integer.valueOf(2).equals(coupon.getStatus())
+                    || (coupon.getStartTime() != null && now.isBefore(coupon.getStartTime()))
+                    || (coupon.getEndTime() != null && now.isAfter(coupon.getEndTime()))
+                    || (coupon.getMinOrderAmount() != null && originalPrice.compareTo(coupon.getMinOrderAmount()) < 0)) {
+                throw new IllegalArgumentException("优惠券不可用于当前订单");
+            }
+            if (Integer.valueOf(1).equals(coupon.getType())) {
+                discountAmount = coupon.getValue().min(originalPrice);
+            } else if (Integer.valueOf(2).equals(coupon.getType())) {
+                discountAmount = originalPrice.multiply(BigDecimal.ONE.subtract(coupon.getValue()));
+            } else {
+                throw new IllegalArgumentException("优惠券类型无效");
+            }
+            discountAmount = discountAmount.max(BigDecimal.ZERO).min(originalPrice).setScale(2, RoundingMode.HALF_UP);
+        }
+        order.setMerchantId(service.getMerchantId());
+        order.setOriginalPrice(originalPrice);
+        order.setDiscountAmount(discountAmount);
+        order.setPrice(originalPrice.subtract(discountAmount).setScale(2, RoundingMode.HALF_UP));
         // 检查并扣减库存（仅对限量服务生效）
         if (order.getServiceId() != null) {
-            ServiceEntity service = serviceService.getById(order.getServiceId());
-            
             if (service != null && Boolean.TRUE.equals(service.getIsLimited())) {
                 // 限量服务：检查库存是否充足
                 if (service.getStock() == null || service.getStock() <= 0) {
@@ -67,17 +123,12 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
 
         // 创建订单
         order.setOrderNo("ORDER" + System.currentTimeMillis() + UUID.randomUUID().toString().substring(0, 8).toUpperCase());
-        order.setStatus(0);
+        order.setStatus(OrderStatus.UNPAID);
         order.setCreateTime(LocalDateTime.now());
         order.setUpdateTime(LocalDateTime.now());
-        save(order);
-
-        Message message = new Message();
-        message.setSenderId(1L);
-        message.setReceiverId(order.getMerchantId());
-        message.setContent("您有一个新的订单 " + order.getOrderNo() + " 待处理");
-        message.setType(2);
-        messageService.sendMessage(message);
+        if (!save(order)) {
+            throw new IllegalStateException("订单创建失败");
+        }
 
         return order;
     }
@@ -98,13 +149,23 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
         if (status != null) {
             queryWrapper.eq(Order::getStatus, status);
         }
+        queryWrapper.orderByDesc(Order::getCreateTime);
 
         if (page != null && size != null) {
-            int offset = (page - 1) * size;
-            queryWrapper.last("LIMIT " + offset + ", " + size);
+            return page(new Page<>(Math.max(page, 1), Math.max(size, 1)), queryWrapper).getRecords();
         }
 
         return list(queryWrapper);
+    }
+
+    @Override
+    public long countOrdersByUserId(Long userId, Integer status) {
+        LambdaQueryWrapper<Order> queryWrapper = new LambdaQueryWrapper<Order>()
+                .eq(Order::getUserId, userId);
+        if (status != null) {
+            queryWrapper.eq(Order::getStatus, status);
+        }
+        return count(queryWrapper);
     }
 
     /**
@@ -123,13 +184,23 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
         if (status != null) {
             queryWrapper.eq(Order::getStatus, status);
         }
+        queryWrapper.orderByDesc(Order::getCreateTime);
 
         if (page != null && size != null) {
-            int offset = (page - 1) * size;
-            queryWrapper.last("LIMIT " + offset + ", " + size);
+            return page(new Page<>(Math.max(page, 1), Math.max(size, 1)), queryWrapper).getRecords();
         }
 
         return list(queryWrapper);
+    }
+
+    @Override
+    public long countOrdersByMerchantId(Long merchantId, Integer status) {
+        LambdaQueryWrapper<Order> queryWrapper = new LambdaQueryWrapper<Order>()
+                .eq(Order::getMerchantId, merchantId);
+        if (status != null) {
+            queryWrapper.eq(Order::getStatus, status);
+        }
+        return count(queryWrapper);
     }
 
     /**
@@ -162,16 +233,46 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
      */
     @Override
     public boolean updateOrderStatus(Long orderId, Integer status) {
+        return updateOrderStatus(orderId, status, 1);
+    }
+
+    @Override
+    public boolean updateOrderStatus(Long orderId, Integer status, Integer operatorRole) {
         Order order = getById(orderId);
-        if (order == null) {
+        if (order == null || status == null) {
+            return false;
+        }
+        int currentStatus = order.getStatus() == null ? OrderStatus.UNPAID : order.getStatus();
+        boolean allowed = Integer.valueOf(1).equals(operatorRole)
+                ? OrderStatus.canAdminTransition(currentStatus, status)
+                : Integer.valueOf(2).equals(operatorRole)
+                    && OrderStatus.canMerchantTransition(currentStatus, status);
+        if (!allowed) {
             return false;
         }
         order.setStatus(status);
         order.setUpdateTime(LocalDateTime.now());
-        if (status == 5) {
+        if (status == OrderStatus.IN_SERVICE && order.getServiceTime() == null) {
+            order.setServiceTime(LocalDateTime.now());
+        }
+        if (status == OrderStatus.WAITING_CONFIRMATION) {
             order.setApplyCompleteTime(LocalDateTime.now());
         }
-        return updateById(order);
+        boolean updated = update(order, new LambdaQueryWrapper<Order>()
+                .eq(Order::getId, orderId)
+                .eq(Order::getStatus, currentStatus));
+        if (updated && (status == OrderStatus.WAITING_SERVICE
+                || status == OrderStatus.IN_SERVICE
+                || status == OrderStatus.WAITING_CONFIRMATION)) {
+            String content = switch (status) {
+                case OrderStatus.WAITING_SERVICE -> "订单 " + order.getOrderNo() + " 已接单，商家将按约定时间提供服务。";
+                case OrderStatus.IN_SERVICE -> "订单 " + order.getOrderNo() + " 已开始服务。";
+                case OrderStatus.WAITING_CONFIRMATION -> "订单 " + order.getOrderNo() + " 已完成服务，请及时验收。";
+                default -> null;
+            };
+            sendOrderMessage(getMerchantUserId(order.getMerchantId()), order.getUserId(), content);
+        }
+        return updated;
     }
 
     /**
@@ -183,30 +284,7 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
     @Transactional(rollbackFor = Exception.class)
     @Override
     public boolean payOrder(Long orderId, Integer paymentMethod) {
-        Order order = getById(orderId);
-        if (order == null || order.getStatus() != 0) {
-            return false;
-        }
-        order.setStatus(2); // 支付后状态为待接单
-        order.setPaymentMethod(paymentMethod);
-        order.setPaymentTime(LocalDateTime.now());
-        order.setUpdateTime(LocalDateTime.now());
-        boolean result = updateById(order);
-        if (result) {
-            ServiceEntity service = serviceService.getById(order.getServiceId());
-            if (service != null) {
-                service.setOrderCount(service.getOrderCount() + 1);
-                serviceService.updateById(service);
-            }
-
-            Message message = new Message();
-            message.setSenderId(1L);
-            message.setReceiverId(order.getMerchantId());
-            message.setContent("订单 " + order.getOrderNo() + " 已支付，请及时处理");
-            message.setType(2);
-            messageService.sendMessage(message);
-        }
-        return result;
+        return markOrderPaid(orderId, paymentMethod, null);
     }
 
     /**
@@ -214,25 +292,54 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
      * @param orderId 订单ID
      * @return 是否取消成功
      */
-    @Transactional(rollbackFor = Exception.class)
     @Override
     public boolean cancelOrder(Long orderId) {
+        return cancelOrder(orderId, false);
+    }
+
+    @Transactional(rollbackFor = Exception.class)
+    @Override
+    public boolean cancelOrder(Long orderId, boolean admin) {
         Order order = getById(orderId);
-        if (order == null || order.getStatus() > 5) {
+        if (order == null || order.getStatus() == null
+                || (admin ? !OrderStatus.canCancelBeforeService(order.getStatus())
+                          : !OrderStatus.canUserCancel(order.getStatus()))) {
             return false;
         }
         
         // 如果是限量服务，恢复库存
-        if (order.getServiceId() != null) {
+        int currentStatus = order.getStatus();
+        order.setStatus(OrderStatus.CANCELLED);
+        order.setUpdateTime(LocalDateTime.now());
+        boolean updated = update(order, new LambdaQueryWrapper<Order>()
+                .eq(Order::getId, orderId)
+                .eq(Order::getStatus, currentStatus));
+        if (updated && order.getServiceId() != null) {
             ServiceEntity service = serviceService.getById(order.getServiceId());
             if (service != null && Boolean.TRUE.equals(service.getIsLimited())) {
                 serviceService.increaseStock(order.getServiceId());
             }
         }
-        
-        order.setStatus(9);
-        order.setUpdateTime(LocalDateTime.now());
-        return updateById(order);
+        if (updated && currentStatus != OrderStatus.UNPAID && order.getUserCouponId() != null
+                && !userCouponService.releaseCoupon(order.getUserCouponId(), orderId)) {
+            throw new IllegalStateException("coupon release failed");
+        }
+        return updated;
+    }
+
+    @Transactional(rollbackFor = Exception.class)
+    @Override
+    public boolean rejectOrder(Long orderId) {
+        Order order = getById(orderId);
+        if (order == null || order.getStatus() != OrderStatus.WAITING_ACCEPTANCE) {
+            return false;
+        }
+        boolean updated = cancelOrder(orderId, true);
+        if (updated) {
+            sendOrderMessage(getMerchantUserId(order.getMerchantId()), order.getUserId(),
+                    "订单 " + order.getOrderNo() + " 已被商家拒绝，订单已取消。若已支付，款项将按平台规则处理。");
+        }
+        return updated;
     }
 
     /**
@@ -244,15 +351,14 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
     @Override
     public boolean completeOrder(Long orderId) {
         Order order = getById(orderId);
-        if (order == null) {
+        if (order == null || order.getStatus() != OrderStatus.WAITING_CONFIRMATION) {
             return false;
         }
-        if (order.getStatus() != 1 && order.getStatus() != 2 && order.getStatus() != 5) {
-            return false;
-        }
-        order.setStatus(6);
+        order.setStatus(OrderStatus.COMPLETED);
         order.setUpdateTime(LocalDateTime.now());
-        boolean result = updateById(order);
+        boolean result = update(order, new LambdaQueryWrapper<Order>()
+                .eq(Order::getId, orderId)
+                .eq(Order::getStatus, OrderStatus.WAITING_CONFIRMATION));
         if (result) {
             FinanceRecord financeRecord = new FinanceRecord();
             financeRecord.setMerchantId(order.getMerchantId());
@@ -263,11 +369,14 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
             financeRecord.setRemark("订单收入");
             financeRecord.setCreateTime(LocalDateTime.now());
             financeRecord.setUpdateTime(LocalDateTime.now());
-            financeService.save(financeRecord);
+            if (!financeService.save(financeRecord)) {
+                throw new IllegalStateException("finance record creation failed");
+            }
+            sendOrderMessage(systemUserId, order.getUserId(), "订单 " + order.getOrderNo() + " 已完成，感谢您的使用。");
 
             Message message = new Message();
-            message.setSenderId(1L);
-            message.setReceiverId(order.getMerchantId());
+            message.setSenderId(systemUserId);
+            message.setReceiverId(getMerchantUserId(order.getMerchantId()));
             message.setContent("订单 " + order.getOrderNo() + " 已完成");
             message.setType(2);
             messageService.sendMessage(message);
@@ -298,7 +407,7 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
         QueryWrapper<Order> queryWrapper = new QueryWrapper<>();
         queryWrapper.select("COALESCE(SUM(price), 0) as total")
                 .eq("merchant_id", merchantId)
-                .in("status", 1, 6);
+                .eq("status", OrderStatus.COMPLETED);
         List<Map<String, Object>> result = baseMapper.selectMaps(queryWrapper);
         return result.isEmpty() ? 0 : ((Number) result.get(0).get("total")).doubleValue();
     }
@@ -312,7 +421,8 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
     public long getPendingOrders(Long merchantId) {
         LambdaQueryWrapper<Order> queryWrapper = new LambdaQueryWrapper<Order>()
                 .eq(Order::getMerchantId, merchantId)
-                .in(Order::getStatus, 1, 2);
+                .in(Order::getStatus, OrderStatus.PAID, OrderStatus.WAITING_ACCEPTANCE,
+                        OrderStatus.WAITING_SERVICE, OrderStatus.IN_SERVICE, OrderStatus.WAITING_CONFIRMATION);
         return count(queryWrapper);
     }
 
@@ -332,7 +442,7 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
         QueryWrapper<Order> queryWrapper = new QueryWrapper<>();
         queryWrapper.select("DATE(create_time) as date", "COUNT(*) as orders", "COALESCE(SUM(price), 0) as revenue")
                 .eq("merchant_id", merchantId)
-                .in("status", 1, 6)
+                .eq("status", OrderStatus.COMPLETED)
                 .ge("create_time", startDate)
                 .groupBy("DATE(create_time)")
                 .orderByAsc("DATE(create_time)");
@@ -373,7 +483,7 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
     public List<Object> getTopServices(Long merchantId, int limit) {
         LambdaQueryWrapper<Order> queryWrapper = new LambdaQueryWrapper<Order>()
                 .eq(Order::getMerchantId, merchantId)
-                .in(Order::getStatus, 1, 6);
+                .eq(Order::getStatus, OrderStatus.COMPLETED);
         List<Order> orders = list(queryWrapper);
 
         Map<Long, Integer> serviceOrderCount = new HashMap<>();
@@ -418,7 +528,7 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
         LocalDateTime threshold = now.minusDays(3);
 
         LambdaQueryWrapper<Order> queryWrapper = new LambdaQueryWrapper<Order>()
-                .eq(Order::getStatus, 5)
+                .eq(Order::getStatus, OrderStatus.WAITING_CONFIRMATION)
                 .isNotNull(Order::getApplyCompleteTime)
                 .le(Order::getApplyCompleteTime, threshold);
 
@@ -438,7 +548,7 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
         LocalDateTime threshold = now.minusMinutes(30);
 
         LambdaQueryWrapper<Order> queryWrapper = new LambdaQueryWrapper<Order>()
-                .eq(Order::getStatus, 0)
+                .eq(Order::getStatus, OrderStatus.UNPAID)
                 .isNotNull(Order::getCreateTime)
                 .le(Order::getCreateTime, threshold);
 
@@ -446,16 +556,7 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
 
         for (Order order : orders) {
             // 恢复库存（如果是限量服务）
-            if (order.getServiceId() != null) {
-                ServiceEntity service = serviceService.getById(order.getServiceId());
-                if (service != null && Boolean.TRUE.equals(service.getIsLimited())) {
-                    serviceService.increaseStock(order.getServiceId());
-                }
-            }
-            
-            order.setStatus(9);
-            order.setUpdateTime(now);
-            updateById(order);
+            cancelOrder(order.getId(), true);
         }
     }
 
@@ -468,16 +569,70 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
         LocalDateTime threshold = now.minusHours(24);
 
         LambdaQueryWrapper<Order> queryWrapper = new LambdaQueryWrapper<Order>()
-                .eq(Order::getStatus, 2)
+                .eq(Order::getStatus, OrderStatus.WAITING_ACCEPTANCE)
                 .isNotNull(Order::getPaymentTime)
                 .le(Order::getPaymentTime, threshold);
 
         List<Order> orders = list(queryWrapper);
 
         for (Order order : orders) {
-            order.setStatus(9);
-            order.setUpdateTime(now);
-            updateById(order);
+            cancelOrder(order.getId(), true);
         }
+    }
+
+    @Transactional(rollbackFor = Exception.class)
+    @Override
+    public boolean markOrderPaid(Long orderId, Integer paymentMethod, String tradeNo) {
+        Order order = getById(orderId);
+        if (order == null || order.getStatus() != OrderStatus.UNPAID
+                || paymentMethod == null || paymentMethod < 1 || paymentMethod > 3) {
+            return false;
+        }
+        order.setStatus(OrderStatus.WAITING_ACCEPTANCE);
+        order.setPaymentMethod(paymentMethod);
+        order.setPaymentTime(LocalDateTime.now());
+        order.setTradeNo(tradeNo);
+        order.setUpdateTime(LocalDateTime.now());
+        boolean updated = update(order, new LambdaQueryWrapper<Order>()
+                .eq(Order::getId, orderId)
+                .eq(Order::getStatus, OrderStatus.UNPAID));
+        if (updated) {
+            if (order.getUserCouponId() != null
+                    && !userCouponService.useCoupon(order.getUserCouponId(), orderId)) {
+                throw new IllegalStateException("优惠券已失效，请重新下单");
+            }
+            ServiceEntity service = serviceService.getById(order.getServiceId());
+            if (service != null) {
+                service.setOrderCount(service.getOrderCount() == null ? 1 : service.getOrderCount() + 1);
+                serviceService.updateById(service);
+            }
+            Message message = new Message();
+            message.setSenderId(systemUserId);
+            message.setReceiverId(getMerchantUserId(order.getMerchantId()));
+            message.setContent("Order " + order.getOrderNo() + " paid, please accept it");
+            message.setType(2);
+            messageService.sendMessage(message);
+        }
+        return updated;
+    }
+
+    private Long getMerchantUserId(Long merchantId) {
+        if (merchantId == null) {
+            return null;
+        }
+        Merchant merchant = merchantService.getById(merchantId);
+        return merchant == null ? null : merchant.getUserId();
+    }
+
+    private void sendOrderMessage(Long senderId, Long receiverId, String content) {
+        if (senderId == null || receiverId == null || content == null) {
+            return;
+        }
+        Message message = new Message();
+        message.setSenderId(senderId);
+        message.setReceiverId(receiverId);
+        message.setContent(content);
+        message.setType(2);
+        messageService.sendMessage(message);
     }
 }

@@ -33,7 +33,7 @@ Nginx (80/443端口)
 
 确保生产环境配置正确：
 
-**`.env.production`** (已修复)：
+**`.env.production`**：
 ```env
 VITE_API_BASE_URL = /api
 ```
@@ -203,7 +203,8 @@ config.setAllowedOrigins(Arrays.asList("https://your-domain.com"));
 
 ## 安全建议
 
-1. **修改默认密码** - 数据库、Redis等
+1. **不要提交密钥文件** - 数据库、JWT、支付私钥和 AI Key 使用环境变量或密钥管理服务
+2. **修改默认密码** - 数据库、Redis等
 2. **配置防火墙** - 只开放必要的端口 (80, 443)
 3. **定期备份** - 数据库和文件
 4. **使用HTTPS** - 生产环境必须

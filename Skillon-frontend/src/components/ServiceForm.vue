@@ -147,13 +147,14 @@ import { serviceApi } from '../api/service'
 import { categoryApi } from '../api/category'
 import { merchantApi } from '../api/merchant'
 import { getImageUrl } from '../utils/url'
+import type { Id } from '../types'
 
 // Props
 const props = defineProps<{
   visible: boolean
   isEdit: boolean
-  serviceId?: number
-  currentServiceId?: number
+  serviceId?: Id
+  currentServiceId?: Id
   isAdmin?: boolean
 }>()
 
@@ -191,7 +192,7 @@ const serviceForm = reactive({
   id: 0,
   title: '',
   categoryId: 0,
-  merchantId: 0,
+  merchantId: '',
   price: 0,
   duration: 1,
   description: '',
@@ -248,7 +249,7 @@ const loadMerchants = async () => {
 }
 
 // 加载服务详情
-const loadServiceDetail = async (id: number) => {
+const loadServiceDetail = async (id: Id) => {
   try {
     const response = await serviceApi.getServiceDetail(id) as any
     const service = response.data || response
@@ -386,7 +387,7 @@ const submitForm = async () => {
           
           // 获取商家信息
           try {
-            const merchantResponse = await merchantApi.getMerchantByUserId(parseInt(userId)) as any
+            const merchantResponse = await merchantApi.getMerchantByUserId(userId) as any
             const merchant = merchantResponse.data || merchantResponse
             if (merchant && merchant.id) {
               merchantId = merchant.id
@@ -454,7 +455,7 @@ watch(() => props.visible, async (newVisible) => {
         id: 0,
         title: '',
         categoryId: 0,
-        merchantId: 0,
+        merchantId: '',
         price: 0,
         duration: 1,
         description: '',

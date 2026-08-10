@@ -6,7 +6,6 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.core.io.ClassPathResource;
 
 import java.io.IOException;
-import java.nio.file.Files;
 
 @Data
 @Configuration
@@ -26,8 +25,10 @@ public class AlipayConfig {
         }
         if (privateKeyFile != null && !privateKeyFile.isEmpty()) {
             try {
-                byte[] bytes = Files.readAllBytes(
-                        new ClassPathResource(privateKeyFile.replace("classpath:", "")).getFile().toPath());
+                byte[] bytes;
+                try (var inputStream = new ClassPathResource(privateKeyFile.replace("classpath:", "")).getInputStream()) {
+                    bytes = inputStream.readAllBytes();
+                }
                 String keyContent = new String(bytes, java.nio.charset.StandardCharsets.UTF_8);
                 return cleanPrivateKey(keyContent);
             } catch (IOException e) {

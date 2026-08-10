@@ -7,6 +7,7 @@ import com.skillon.mapper.PromotionMapper;
 import com.skillon.mapper.PromotionServiceMapper;
 import com.skillon.service.PromotionService;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -84,7 +85,12 @@ public class PromotionServiceImpl extends ServiceImpl<PromotionMapper, Promotion
      * @return 创建的促销实体
      */
     @Override
+    @Transactional
     public Promotion createPromotion(Promotion promotion, List<Long> serviceIds) {
+        if (promotion == null || promotion.getStartTime() == null || promotion.getEndTime() == null
+                || !promotion.getStartTime().isBefore(promotion.getEndTime())) {
+            throw new IllegalArgumentException("invalid promotion time range");
+        }
         promotion.setCreateTime(LocalDateTime.now());
         promotion.setUpdateTime(LocalDateTime.now());
         
@@ -102,7 +108,7 @@ public class PromotionServiceImpl extends ServiceImpl<PromotionMapper, Promotion
         
         // 关联服务
         if (serviceIds != null && !serviceIds.isEmpty()) {
-            for (Long serviceId : serviceIds) {
+            for (Long serviceId : serviceIds.stream().distinct().toList()) {
                 com.skillon.entity.PromotionService promotionService = new com.skillon.entity.PromotionService();
                 promotionService.setPromotionId(promotion.getId());
                 promotionService.setServiceId(serviceId);

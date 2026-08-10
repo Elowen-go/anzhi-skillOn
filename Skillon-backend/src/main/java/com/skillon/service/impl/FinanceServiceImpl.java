@@ -60,6 +60,19 @@ public class FinanceServiceImpl extends ServiceImpl<FinanceRecordMapper, Finance
         return baseMapper.selectList(queryWrapper);
     }
 
+    @Override
+    public long countFinanceRecordsByMerchantId(Long merchantId, Integer type, Integer status) {
+        QueryWrapper<FinanceRecord> queryWrapper = new QueryWrapper<>();
+        queryWrapper.eq("merchant_id", merchantId);
+        if (type != null) {
+            queryWrapper.eq("type", type);
+        }
+        if (status != null) {
+            queryWrapper.eq("status", status);
+        }
+        return baseMapper.selectCount(queryWrapper);
+    }
+
     /**
      * 创建提现申请
      * @param merchantId 商户ID
@@ -70,6 +83,9 @@ public class FinanceServiceImpl extends ServiceImpl<FinanceRecordMapper, Finance
     @Transactional(rollbackFor = Exception.class)
     @Override
     public FinanceRecord createWithdrawal(Long merchantId, double amount, String remark) {
+        if (merchantId == null || !Double.isFinite(amount) || amount <= 0) {
+            throw new IllegalArgumentException("withdrawal amount must be positive");
+        }
         // 检查余额是否足够
         double balance = getMerchantBalance(merchantId);
         if (balance < amount) {

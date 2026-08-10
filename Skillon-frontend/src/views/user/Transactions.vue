@@ -116,8 +116,9 @@
 </template>
 
 <script lang="ts" setup>
-import { ref, computed } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import { ElMessage } from 'element-plus'
+import { orderApi } from '../../api/order'
 
 // 筛选条件
 const transactionType = ref('all')
@@ -130,7 +131,7 @@ const pageSize = ref(10)
 const totalTransactions = ref(50)
 
 // 交易数据
-const transactions = ref([
+const demoTransactions = ref([
   {
     id: 'TRX20240115001',
     type: 'service',
@@ -172,6 +173,52 @@ const transactions = ref([
     createdAt: '2024-01-11 11:20:00'
   }
 ])
+void demoTransactions
+
+interface TransactionRow {
+  id: string
+  orderId: string
+  type: 'service'
+  title: string
+  amount: number
+  status: 'pending' | 'paid' | 'completed' | 'cancelled'
+  createdAt: string
+}
+
+const transactions = ref<TransactionRow[]>([])
+
+const loadTransactions = async () => {
+  const userId = localStorage.getItem('userId')
+  if (!userId) {
+    transactions.value = []
+    totalTransactions.value = 0
+    return
+  }
+
+  try {
+    const response = await orderApi.getOrders({ userId, page: 1, size: 100 })
+    const records = response.data?.records || response.data?.data || []
+    transactions.value = records.map((order: any): TransactionRow => ({
+      id: order.orderNo || String(order.id),
+      orderId: String(order.id),
+      type: 'service',
+      title: order.serviceName || '服务订单',
+      amount: Number(order.price || 0),
+      status: order.status === 0
+        ? 'pending'
+        : order.status === 6
+          ? 'completed'
+          : order.status === 9 || order.status === 8
+            ? 'cancelled'
+            : 'paid',
+      createdAt: String(order.createTime || '').replace('T', ' ')
+    }))
+    totalTransactions.value = transactions.value.length
+  } catch {
+    transactions.value = []
+    totalTransactions.value = 0
+  }
+}
 
 // 筛选后的交易列表
 const filteredTransactions = computed(() => {
@@ -219,7 +266,7 @@ const getStatusText = (status: string) => {
   }
 }
 
-const searchTransactions = () => {
+const legacySearchTransactions = () => {
   ElMessage.success('搜索功能开发中')
 }
 
@@ -227,11 +274,11 @@ const exportTransactions = () => {
   ElMessage.success('导出功能开发中')
 }
 
-const viewTransactionDetail = (id: string) => {
+const viewTransactionDetail = (_id: string) => {
   ElMessage.success('查看交易详情功能开发中')
 }
 
-const cancelTransaction = (id: string) => {
+const legacyCancelTransaction = (_id: string) => {
   ElMessage.success('交易已取消')
 }
 
@@ -242,6 +289,26 @@ const handleSizeChange = (size: number) => {
 const handleCurrentChange = (current: number) => {
   currentPage.value = current
 }
+
+const searchTransactions = () => {
+  currentPage.value = 1
+}
+
+const cancelTransaction = async (id: string) => {
+  const row = transactions.value.find(transaction => transaction.id === id)
+  if (!row) return
+  try {
+    await orderApi.cancelOrder(row.orderId)
+    await loadTransactions()
+    ElMessage.success('交易已取消')
+  } catch {
+    // 请求层负责展示后端错误
+  }
+}
+
+onMounted(loadTransactions)
+void legacySearchTransactions
+void legacyCancelTransaction
 </script>
 
 <style scoped>

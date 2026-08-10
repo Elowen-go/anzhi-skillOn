@@ -14,6 +14,9 @@ import com.skillon.annotation.RateLimit;
 import com.skillon.service.ViewCountService;
 import com.skillon.utils.RankUtil;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
@@ -48,17 +51,11 @@ public class SkillExchangeController {
      * @return 创建的技能交换信息
      */
     @PostMapping
-    public Response<SkillExchange> createSkillExchange(@RequestBody SkillExchange skillExchange) {
+    @PreAuthorize("isAuthenticated()")
+    public Response<SkillExchange> createSkillExchange(@RequestBody SkillExchange skillExchange, @AuthenticationPrincipal User user) {
         // 从认证信息中获取用户ID
-        org.springframework.security.core.Authentication authentication = org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication();
-        if (authentication != null && authentication.getPrincipal() instanceof com.skillon.entity.User) {
-            com.skillon.entity.User user = (com.skillon.entity.User) authentication.getPrincipal();
-            skillExchange.setUserId(user.getId());
-        } else if (skillExchange.getUserId() == null) {
-            // 如果认证信息中没有用户ID，且前端也没有传递用户ID，设置一个默认值
-            // 这样即使用户没有登录，也能创建技能交换记录
-            skillExchange.setUserId(1L); // 默认用户ID
-        }
+        skillExchange.setId(null);
+        skillExchange.setUserId(user.getId());
         SkillExchange created = skillExchangeService.createSkillExchange(skillExchange);
         return Response.success(created);
     }
@@ -70,7 +67,12 @@ public class SkillExchangeController {
      * @return 用户创建的技能交换列表
      */
     @GetMapping("/user/{userId}")
-    public Response<List<SkillExchange>> getSkillExchangesByUserId(@PathVariable Long userId) {
+    @PreAuthorize("isAuthenticated()")
+    public Response<List<SkillExchange>> getSkillExchangesByUserId(@PathVariable Long userId,
+                                                                  @AuthenticationPrincipal User user) {
+        if (user == null || (!user.getId().equals(userId) && !isAdmin(user))) {
+            throw new AccessDeniedException("Unauthorized skill exchange access");
+        }
         List<SkillExchange> skillExchanges = skillExchangeService.getSkillExchangesByUserId(userId);
         return Response.success(skillExchanges);
     }
@@ -102,7 +104,7 @@ public class SkillExchangeController {
                 User user = userService.getById(skill.getUserId());
                 if (user != null) {
                     dto.setUsername(user.getUsername());
-                    dto.setUserAvatar(user.getAvatar() != null ? user.getAvatar() : "https://ui-avatars.com/api/?name=" + java.net.URLEncoder.encode(user.getUsername(), java.nio.charset.StandardCharsets.UTF_8) + "&background=D4A373&color=fff&size=40");
+                    dto.setUserAvatar(user.getAvatar() != null ? user.getAvatar() : "/images/placeholder.svg");
                     dto.setUserNickname(user.getNickname());
                 }
             }
@@ -135,12 +137,14 @@ public class SkillExchangeController {
      * @return 申请后的技能交换信息
      */
     @PostMapping("/apply/{skillExchangeId}")
+    @PreAuthorize("isAuthenticated()")
     public Response<SkillExchange> applySkillExchange(
             @PathVariable String skillExchangeId,
-            @RequestParam Long applicantId,
-            @RequestParam(required = false) String applyDescription) {
+            @RequestParam(required = false) Long applicantId,
+            @RequestParam(required = false) String applyDescription,
+            @AuthenticationPrincipal User user) {
         Long id = Long.parseLong(skillExchangeId);
-        SkillExchange skillExchange = skillExchangeService.applySkillExchange(id, applicantId, applyDescription);
+        SkillExchange skillExchange = skillExchangeService.applySkillExchange(id, user.getId(), applyDescription);
         return Response.success(skillExchange);
     }
 
@@ -150,8 +154,14 @@ public class SkillExchangeController {
      * @return 是否成功撤回申请
      */
     @PostMapping("/application/withdraw/{applicationId}")
-    public Response<Boolean> withdrawApplication(@PathVariable String applicationId) {
+    @PreAuthorize("isAuthenticated()")
+    public Response<Boolean> withdrawApplication(@PathVariable String applicationId,
+                                                  @AuthenticationPrincipal User user) {
         Long id = Long.parseLong(applicationId);
+        SkillExchangeApply apply = skillExchangeService.getApplicationById(id);
+        if (apply == null || !user.getId().equals(apply.getApplicantId())) {
+            return Response.error(403, "Unauthorized application access");
+        }
         boolean result = skillExchangeService.withdrawApplication(id);
         return Response.success(result);
     }
@@ -162,8 +172,15 @@ public class SkillExchangeController {
      * @return 技能交换的申请列表
      */
     @GetMapping("/applications/{skillExchangeId}")
-    public Response<List<SkillExchangeApply>> getApplicationsBySkillExchangeId(@PathVariable String skillExchangeId) {
+    @PreAuthorize("isAuthenticated()")
+    public Response<List<SkillExchangeApply>> getApplicationsBySkillExchangeId(
+            @PathVariable String skillExchangeId,
+            @AuthenticationPrincipal User user) {
         Long id = Long.parseLong(skillExchangeId);
+        SkillExchange skillExchange = skillExchangeService.getById(id);
+        if (skillExchange == null || (!user.getId().equals(skillExchange.getUserId()) && !isAdmin(user))) {
+            throw new AccessDeniedException("Unauthorized skill exchange access");
+        }
         List<SkillExchangeApply> applications = skillExchangeService.getApplicationsBySkillExchangeId(id);
         return Response.success(applications);
     }
@@ -174,8 +191,13 @@ public class SkillExchangeController {
      * @return 是否成功接受申请
      */
     @PostMapping("/application/accept/{applicationId}")
-    public Response<Boolean> acceptApplication(@PathVariable String applicationId) {
+    @PreAuthorize("isAuthenticated()")
+    public Response<Boolean> acceptApplication(@PathVariable String applicationId,
+                                                @AuthenticationPrincipal User user) {
         Long id = Long.parseLong(applicationId);
+        if (!isApplicationOwner(id, user)) {
+            return Response.error(403, "Unauthorized application access");
+        }
         boolean result = skillExchangeService.acceptApplication(id);
         return Response.success(result);
     }
@@ -186,8 +208,13 @@ public class SkillExchangeController {
      * @return 是否成功拒绝申请
      */
     @PostMapping("/application/reject/{applicationId}")
-    public Response<Boolean> rejectApplication(@PathVariable String applicationId) {
+    @PreAuthorize("isAuthenticated()")
+    public Response<Boolean> rejectApplication(@PathVariable String applicationId,
+                                                @AuthenticationPrincipal User user) {
         Long id = Long.parseLong(applicationId);
+        if (!isApplicationOwner(id, user)) {
+            return Response.error(403, "Unauthorized application access");
+        }
         boolean result = skillExchangeService.rejectApplication(id);
         return Response.success(result);
     }
@@ -206,7 +233,8 @@ public class SkillExchangeController {
         if (skillExchange != null) {
             // 从Redis获取最新的浏览次数增量，加到原有的浏览次数上
             Long redisViewCount = viewCountService.getSkillExchangeViewCount(skillId);
-            skillExchange.setViewCount(skillExchange.getViewCount() + redisViewCount.intValue());
+            int storedViewCount = skillExchange.getViewCount() == null ? 0 : skillExchange.getViewCount();
+            skillExchange.setViewCount(storedViewCount + (redisViewCount == null ? 0 : redisViewCount.intValue()));
         }
         return Response.success(skillExchange);
     }
@@ -218,6 +246,7 @@ public class SkillExchangeController {
      * @return 更新后的技能交换信息
      */
     @PutMapping("/{id}")
+    @PreAuthorize("isAuthenticated()")
     public Response<SkillExchange> updateSkillExchange(@PathVariable String id, @RequestBody SkillExchange skillExchange) {
         // 从认证信息中获取用户ID
         org.springframework.security.core.Authentication authentication = org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication();
@@ -229,6 +258,10 @@ public class SkillExchangeController {
             if (existing != null && existing.getUserId().equals(user.getId())) {
                 // 确保skillExchange的ID与路径参数一致
                 skillExchange.setId(skillId);
+                skillExchange.setUserId(existing.getUserId());
+                skillExchange.setStatus(existing.getStatus());
+                skillExchange.setApplyCount(existing.getApplyCount());
+                skillExchange.setViewCount(existing.getViewCount());
                 SkillExchange updated = skillExchangeService.updateSkillExchange(skillExchange);
                 return Response.success(updated);
             } else {
@@ -245,6 +278,7 @@ public class SkillExchangeController {
      * @return 是否删除成功
      */
     @DeleteMapping("/{id}")
+    @PreAuthorize("isAuthenticated()")
     public Response<Boolean> deleteSkillExchange(@PathVariable String id) {
         Long skillId = Long.parseLong(id);
         // 从认证信息中获取用户ID
@@ -270,8 +304,13 @@ public class SkillExchangeController {
      * @return 用户提交的技能交换申请列表
      */
     @GetMapping("/my-applications/{applicantId}")
-    public Response<List<SkillExchangeApply>> getMyApplications(@PathVariable String applicantId) {
+    @PreAuthorize("isAuthenticated()")
+    public Response<List<SkillExchangeApply>> getMyApplications(@PathVariable String applicantId,
+                                                                @AuthenticationPrincipal User user) {
         Long id = Long.parseLong(applicantId);
+        if (!user.getId().equals(id) && !isAdmin(user)) {
+            throw new AccessDeniedException("Unauthorized application access");
+        }
         List<SkillExchangeApply> applications = skillExchangeService.getApplicationsByApplicantId(id);
         return Response.success(applications);
     }
@@ -284,10 +323,15 @@ public class SkillExchangeController {
      * @return 匹配的技能交换列表
      */
     @GetMapping("/match")
+    @PreAuthorize("isAuthenticated()")
     public Response<List<SkillExchange>> matchSkillExchanges(
             @RequestParam Long userId,
             @RequestParam(required = false) String userSkills,
-            @RequestParam(required = false) String userCity) {
+            @RequestParam(required = false) String userCity,
+            @AuthenticationPrincipal User currentUser) {
+        if (currentUser == null || (!isAdmin(currentUser) && !currentUser.getId().equals(userId))) {
+            throw new AccessDeniedException("Unauthorized match access");
+        }
         List<SkillExchange> matchedSkillExchanges = skillExchangeService.matchSkillExchanges(userId, userSkills, userCity);
         return Response.success(matchedSkillExchanges);
     }
@@ -298,9 +342,12 @@ public class SkillExchangeController {
      * @return 是否成功完成
      */
     @PostMapping("/complete/{skillExchangeId}")
-    public Response<Boolean> completeSkillExchange(@PathVariable String skillExchangeId, @RequestParam Long userId) {
+    @PreAuthorize("isAuthenticated()")
+    public Response<Boolean> completeSkillExchange(@PathVariable String skillExchangeId,
+                                                   @RequestParam(required = false) Long userId,
+                                                   @AuthenticationPrincipal User user) {
         Long id = Long.parseLong(skillExchangeId);
-        boolean result = skillExchangeService.completeSkillExchange(id, userId);
+        boolean result = skillExchangeService.completeSkillExchange(id, user.getId());
         return Response.success(result);
     }
 
@@ -314,14 +361,16 @@ public class SkillExchangeController {
      * @return 是否成功评价
      */
     @PostMapping("/evaluate/{skillExchangeId}")
+    @PreAuthorize("isAuthenticated()")
     public Response<Boolean> evaluateSkillExchange(
             @PathVariable String skillExchangeId,
-            @RequestParam Long evaluatorId,
+            @RequestParam(required = false) Long evaluatorId,
             @RequestParam Long evaluateeId,
             @RequestParam Integer rating,
-            @RequestParam(required = false) String comment) {
+            @RequestParam(required = false) String comment,
+            @AuthenticationPrincipal User user) {
         Long id = Long.parseLong(skillExchangeId);
-        boolean result = skillExchangeService.evaluateSkillExchange(id, evaluatorId, evaluateeId, rating, comment);
+        boolean result = skillExchangeService.evaluateSkillExchange(id, user.getId(), evaluateeId, rating, comment);
         return Response.success(result);
     }
     
@@ -332,12 +381,30 @@ public class SkillExchangeController {
      * @return 是否已评价
      */
     @GetMapping("/has-evaluated/{skillExchangeId}")
+    @PreAuthorize("isAuthenticated()")
     public Response<Boolean> hasEvaluated(
             @PathVariable String skillExchangeId,
-            @RequestParam Long userId) {
+            @RequestParam Long userId,
+            @AuthenticationPrincipal User currentUser) {
+        if (currentUser == null || (!isAdmin(currentUser) && !currentUser.getId().equals(userId))) {
+            throw new AccessDeniedException("Unauthorized evaluation access");
+        }
         Long id = Long.parseLong(skillExchangeId);
         boolean result = skillExchangeService.hasEvaluated(id, userId);
         return Response.success(result);
+    }
+
+    private boolean isAdmin(User user) {
+        return user != null && Integer.valueOf(1).equals(user.getRole());
+    }
+
+    private boolean isApplicationOwner(Long applicationId, User user) {
+        SkillExchangeApply apply = skillExchangeService.getApplicationById(applicationId);
+        if (apply == null || user == null) {
+            return false;
+        }
+        SkillExchange skillExchange = skillExchangeService.getById(apply.getSkillExchangeId());
+        return skillExchange != null && (user.getId().equals(skillExchange.getUserId()) || isAdmin(user));
     }
 
     // ====================== 管理员接口 ======================
@@ -351,6 +418,7 @@ public class SkillExchangeController {
      * @return 技能交换分页列表
      */
     @GetMapping("/admin/all")
+    @PreAuthorize("hasRole('ADMIN')")
     public Response<com.baomidou.mybatisplus.extension.plugins.pagination.Page<SkillExchange>> adminGetAllSkillExchanges(
             @RequestParam(required = false) String keyword,
             @RequestParam(required = false) Integer status,
@@ -370,6 +438,7 @@ public class SkillExchangeController {
      * @return 申请分页列表
      */
     @GetMapping("/admin/applications")
+    @PreAuthorize("hasRole('ADMIN')")
     public Response<com.baomidou.mybatisplus.extension.plugins.pagination.Page<SkillExchangeApply>> adminGetAllApplications(
             @RequestParam(required = false) String keyword,
             @RequestParam(required = false) Integer status,
@@ -386,6 +455,7 @@ public class SkillExchangeController {
      * @return 是否成功
      */
     @DeleteMapping("/admin/{skillExchangeId}")
+    @PreAuthorize("hasRole('ADMIN')")
     public Response<Boolean> adminDeleteSkillExchange(@PathVariable String skillExchangeId) {
         Long id = Long.parseLong(skillExchangeId);
         boolean result = skillExchangeService.adminDeleteSkillExchange(id);
@@ -399,6 +469,7 @@ public class SkillExchangeController {
      * @return 是否成功
      */
     @PutMapping("/admin/{skillExchangeId}/status")
+    @PreAuthorize("hasRole('ADMIN')")
     public Response<Boolean> adminUpdateSkillExchangeStatus(
             @PathVariable String skillExchangeId,
             @RequestParam Integer status) {
@@ -413,6 +484,7 @@ public class SkillExchangeController {
      * @return 是否成功
      */
     @PutMapping("/admin/application/{applicationId}/accept")
+    @PreAuthorize("hasRole('ADMIN')")
     public Response<Boolean> adminAcceptApplication(@PathVariable String applicationId) {
         Long id = Long.parseLong(applicationId);
         boolean result = skillExchangeService.acceptApplication(id);
@@ -425,6 +497,7 @@ public class SkillExchangeController {
      * @return 是否成功
      */
     @PutMapping("/admin/application/{applicationId}/reject")
+    @PreAuthorize("hasRole('ADMIN')")
     public Response<Boolean> adminRejectApplication(@PathVariable String applicationId) {
         Long id = Long.parseLong(applicationId);
         boolean result = skillExchangeService.rejectApplication(id);
@@ -450,7 +523,7 @@ public class SkillExchangeController {
                         User user = userService.getById(skill.getUserId());
                         if (user != null) {
                             dto.setUsername(user.getUsername());
-                            dto.setUserAvatar(user.getAvatar() != null ? user.getAvatar() : "https://ui-avatars.com/api/?name=" + java.net.URLEncoder.encode(user.getUsername(), java.nio.charset.StandardCharsets.UTF_8) + "&background=D4A373&color=fff&size=40");
+                            dto.setUserAvatar(user.getAvatar() != null ? user.getAvatar() : "/images/placeholder.svg");
                             dto.setUserNickname(user.getNickname());
                         }
                     }

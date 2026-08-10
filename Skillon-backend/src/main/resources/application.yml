@@ -14,24 +14,22 @@ mybatis-plus:
       logic-not-delete-value: 0
 
 server:
-  port: 8080
+  port: ${SERVER_PORT:18080}
 
-# 支付宝沙箱配置
+cors:
+  allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173,http://localhost:5174}
+
+system:
+  user-id: ${SYSTEM_USER_ID:1}
+
 alipay:
-  app-id: 9021000163667861
-  private-key-file: classpath:cert/alipay_private_key.pem
-  public-key: MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEApRNOznaau419Wx4l+zFDCuZkANPl/3WIczf5YD2bRxj1o2AkNGFW6DWLyYGH9m1f7qvWHAW0n7rYmKbWjPn06xQsAfgrKy8HaTxKFHeB2Jl5y/A+HD2Q/OH6DQbnKfgkdDlM0Ipsg7nv4pUogpMmHkS6HMD/vR51E0TFR40/MPLUE0KAStFIOoS7Pdt1AyJhRHU+AQ2Ub/7gTjDs/pPHtmqr4eDIdlwtmN1mBTr6o0DPQBAYejprTF/ImMzf5y9HO3NpQ5zQQUWNK/Wo7LchaQyfAd93s1sf/UNz7dwtYjFr5K3o5hUCD1ESDKvg9IWg9C6ykMppWBhJt+uMIkabMQIDAQAB
-  # 注意：使用沙箱环境的网关地址
-  gateway-url: https://openapi-sandbox.dl.alipaydev.com/gateway.do
-  # 同步回调地址（支付完成后跳转的页面）
-  # 必须指向公网可访问的后端接口，后端再重定向前端
-  return-url: https://glorifier-outcome-schilling.ngrok-free.dev/alipay/return
-  # 异步回调地址（支付宝服务器主动通知，需要公网可访问）
-  # 开发阶段：使用 ngrok 内网穿透生成公网地址
-  # ngrok 公网地址: https://glorifier-outcome-schilling.ngrok-free.dev
-  notify-url: https://glorifier-outcome-schilling.ngrok-free.dev/alipay/notify
+  app-id: ${ALIPAY_APP_ID:}
+  private-key-file: ${ALIPAY_PRIVATE_KEY_FILE:classpath:cert/alipay_private_key.pem}
+  public-key: ${ALIPAY_PUBLIC_KEY:}
+  gateway-url: ${ALIPAY_GATEWAY_URL:https://openapi-sandbox.dl.alipaydev.com/gateway.do}
+  return-url: ${ALIPAY_RETURN_URL:http://localhost:5173/user/orders}
+  notify-url: ${ALIPAY_NOTIFY_URL:http://localhost:${SERVER_PORT:18080}/alipay/notify}
 
-# 日志配置
 logging:
   level:
     root: INFO

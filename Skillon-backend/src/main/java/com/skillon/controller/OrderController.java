@@ -8,10 +8,17 @@ import com.skillon.entity.dto.OrderDTO;
 import com.skillon.service.OrderService;
 import com.skillon.service.ServiceService;
 import com.skillon.service.UserService;
+import com.skillon.service.MerchantService;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.time.LocalDateTime;
 import java.util.stream.Collectors;
+import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
+import com.baomidou.mybatisplus.core.metadata.IPage;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 
 /**
  * 订单控制器
@@ -23,11 +30,13 @@ public class OrderController {
     private final OrderService orderService;
     private final ServiceService serviceService;
     private final UserService userService;
+    private final MerchantService merchantService;
 
-    public OrderController(OrderService orderService, ServiceService serviceService, UserService userService) {
+    public OrderController(OrderService orderService, ServiceService serviceService, UserService userService, MerchantService merchantService) {
         this.orderService = orderService;
         this.serviceService = serviceService;
         this.userService = userService;
+        this.merchantService = merchantService;
     }
 
     /**
@@ -36,11 +45,28 @@ public class OrderController {
      * @return 创建后的订单实体或错误信息
      */
     @PostMapping
-    public Response<OrderDTO> createOrder(@RequestBody Order order) {
+    @PreAuthorize("isAuthenticated()")
+    public Response<OrderDTO> createOrder(@RequestBody Order order, @AuthenticationPrincipal User currentUser) {
+        if (order.getServiceId() == null) {
+            return Response.error(400, "服务不能为空");
+        }
+        ServiceEntity service = serviceService.getServiceById(order.getServiceId());
+        if (service == null || service.getStatus() == null || service.getStatus() != 1) {
+            return Response.error(400, "服务不存在或未上架");
+        }
+        if (order.getServiceTime() == null || !order.getServiceTime().isAfter(LocalDateTime.now())) {
+            return Response.error(400, "服务时间必须晚于当前时间");
+        }
+        if (order.getContactName() == null || order.getContactName().isBlank()
+                || order.getContactPhone() == null || order.getContactPhone().isBlank()) {
+            return Response.error(400, "联系人和联系电话不能为空");
+        }
+        order.setUserId(currentUser.getId());
+        order.setMerchantId(service.getMerchantId());
         Order created = orderService.createOrder(order);
         OrderDTO orderDTO = OrderDTO.fromOrder(created);
         // 获取服务名称
-        ServiceEntity service = serviceService.getServiceById(created.getServiceId());
+        service = serviceService.getServiceById(created.getServiceId());
         if (service != null) {
             orderDTO.setServiceName(service.getTitle());
         }
@@ -56,19 +82,17 @@ public class OrderController {
      * @return 订单实体列表或错误信息
      */
     @GetMapping("/user/{userId}")
+    @PreAuthorize("hasRole('ADMIN') or #userId == principal.id")
     public Response<java.util.Map<String, Object>> getOrdersByUserId(
             @PathVariable Long userId,
             @RequestParam(required = false, defaultValue = "1") Integer page,
             @RequestParam(required = false, defaultValue = "10") Integer size,
             @RequestParam(required = false) Integer status) {
-        // 先获取所有符合条件的订单（不分页）用于计算总数
-        List<Order> allOrders = orderService.getOrdersByUserId(userId, null, null, status);
-        int total = allOrders.size();
-        
-        // 处理分页
-        int start = (page - 1) * size;
-        int end = Math.min(start + size, total);
-        List<Order> paginatedOrders = start < end ? allOrders.subList(start, end) : new java.util.ArrayList<>();
+        if (!isValidPage(page, size)) {
+            return Response.error(400, "page must be >= 1 and size must be between 1 and 100");
+        }
+        long total = orderService.countOrdersByUserId(userId, status);
+        List<Order> paginatedOrders = orderService.getOrdersByUserId(userId, page, size, status);
         
         // 转换为DTO
         List<OrderDTO> orderDTOs = paginatedOrders.stream().map(order -> {
@@ -103,11 +127,24 @@ public class OrderController {
      * @return 订单实体列表或错误信息
      */
     @GetMapping("/merchant/{merchantId}")
-    public Response<List<OrderDTO>> getOrdersByMerchantId(
+    @PreAuthorize("hasRole('ADMIN') or hasRole('MERCHANT')")
+    public Response<java.util.Map<String, Object>> getOrdersByMerchantId(
             @PathVariable Long merchantId,
             @RequestParam(required = false) Integer page,
             @RequestParam(required = false) Integer size,
-            @RequestParam(required = false) Integer status) {
+            @RequestParam(required = false) Integer status,
+            @AuthenticationPrincipal User currentUser) {
+        if (page == null) page = 1;
+        if (size == null) size = 10;
+        if (!isValidPage(page, size)) {
+            return Response.error(400, "page must be >= 1 and size must be between 1 and 100");
+        }
+        if (!isAdmin(currentUser)) {
+            var merchant = merchantService.getByUserId(currentUser.getId());
+            if (merchant == null || !merchantId.equals(merchant.getId())) {
+                return Response.error(403, "无权访问该商家订单");
+            }
+        }
         List<Order> orders = orderService.getOrdersByMerchantId(merchantId, page, size, status);
         List<OrderDTO> orderDTOs = orders.stream().map(order -> {
             OrderDTO dto = OrderDTO.fromOrder(order);
@@ -123,7 +160,10 @@ public class OrderController {
             }
             return dto;
         }).collect(Collectors.toList());
-        return Response.success(orderDTOs);
+        java.util.Map<String, Object> response = new java.util.HashMap<>();
+        response.put("records", orderDTOs);
+        response.put("total", orderService.countOrdersByMerchantId(merchantId, status));
+        return Response.success(response);
     }
 
     /**
@@ -132,8 +172,15 @@ public class OrderController {
      * @return 订单实体或错误信息
      */
     @GetMapping("/{orderId}")
-    public Response<OrderDTO> getOrderById(@PathVariable Long orderId) {
+    @PreAuthorize("isAuthenticated()")
+    public Response<OrderDTO> getOrderById(@PathVariable Long orderId, @AuthenticationPrincipal User currentUser) {
         Order order = orderService.getOrderById(orderId);
+        if (order == null) {
+            return Response.error(404, "订单不存在");
+        }
+        if (!isOrderParticipant(order, currentUser)) {
+            return Response.error(403, "无权访问该订单");
+        }
         OrderDTO orderDTO = OrderDTO.fromOrder(order);
         // 获取服务名称
         ServiceEntity service = serviceService.getServiceById(order.getServiceId());
@@ -155,11 +202,28 @@ public class OrderController {
      * @return 是否更新成功
      */
     @PutMapping("/status/{orderId}")
+    @PreAuthorize("hasRole('ADMIN') or hasRole('MERCHANT')")
     public Response<Boolean> updateOrderStatus(
             @PathVariable Long orderId,
-            @RequestParam Integer status) {
-        boolean result = orderService.updateOrderStatus(orderId, status);
-        return Response.success(result);
+            @RequestParam Integer status,
+            @AuthenticationPrincipal User currentUser) {
+        Order order = orderService.getOrderById(orderId);
+        if (order == null || (!isAdmin(currentUser) && !isMerchantOwner(order, currentUser))) {
+            return Response.error(403, "无权更新该订单");
+        }
+        boolean result = orderService.updateOrderStatus(orderId, status, currentUser.getRole());
+        return result ? Response.success(true) : Response.error(400, "订单状态不允许进行此变更");
+    }
+
+    @PutMapping("/reject/{orderId}")
+    @PreAuthorize("hasRole('MERCHANT')")
+    public Response<Boolean> rejectOrder(@PathVariable Long orderId, @AuthenticationPrincipal User currentUser) {
+        Order order = orderService.getOrderById(orderId);
+        if (order == null || !isMerchantOwner(order, currentUser)) {
+            return Response.error(403, "无权拒绝该订单");
+        }
+        boolean result = orderService.rejectOrder(orderId);
+        return result ? Response.success(true) : Response.error(400, "只有待接单订单可以拒绝");
     }
 
     /**
@@ -169,11 +233,17 @@ public class OrderController {
      * @return 是否支付成功
      */
     @PutMapping("/pay/{orderId}")
+    @PreAuthorize("hasRole('ADMIN') or hasRole('USER')")
     public Response<Boolean> payOrder(
             @PathVariable Long orderId,
-            @RequestParam Integer paymentMethod) {
-        boolean result = orderService.payOrder(orderId, paymentMethod);
-        return Response.success(result);
+            @RequestParam Integer paymentMethod,
+            @AuthenticationPrincipal User currentUser) {
+        Order order = orderService.getOrderById(orderId);
+        if (order == null || (!isAdmin(currentUser) && !currentUser.getId().equals(order.getUserId()))) {
+            return Response.error(403, "无权支付该订单");
+        }
+        boolean result = orderService.markOrderPaid(orderId, paymentMethod, null);
+        return result ? Response.success(true) : Response.error(400, "订单当前状态不允许支付");
     }
 
     /**
@@ -182,9 +252,14 @@ public class OrderController {
      * @return 是否取消成功
      */
     @PutMapping("/cancel/{orderId}")
-    public Response<Boolean> cancelOrder(@PathVariable Long orderId) {
-        boolean result = orderService.cancelOrder(orderId);
-        return Response.success(result);
+    @PreAuthorize("hasRole('ADMIN') or hasRole('USER')")
+    public Response<Boolean> cancelOrder(@PathVariable Long orderId, @AuthenticationPrincipal User currentUser) {
+        Order order = orderService.getOrderById(orderId);
+        if (order == null || (!isAdmin(currentUser) && !currentUser.getId().equals(order.getUserId()))) {
+            return Response.error(403, "无权取消该订单");
+        }
+        boolean result = orderService.cancelOrder(orderId, isAdmin(currentUser));
+        return result ? Response.success(true) : Response.error(400, "订单当前状态不允许取消");
     }
 
     /**
@@ -193,9 +268,14 @@ public class OrderController {
      * @return 是否完成成功
      */
     @PutMapping("/complete/{orderId}")
-    public Response<Boolean> completeOrder(@PathVariable Long orderId) {
+    @PreAuthorize("hasRole('ADMIN') or hasRole('USER')")
+    public Response<Boolean> completeOrder(@PathVariable Long orderId, @AuthenticationPrincipal User currentUser) {
+        Order order = orderService.getOrderById(orderId);
+        if (order == null || (!isAdmin(currentUser) && !currentUser.getId().equals(order.getUserId()))) {
+            return Response.error(403, "无权完成该订单");
+        }
         boolean result = orderService.completeOrder(orderId);
-        return Response.success(result);
+        return result ? Response.success(true) : Response.error(400, "订单当前状态不允许确认完成");
     }
     
     /**
@@ -206,22 +286,21 @@ public class OrderController {
      * @return 订单实体列表或错误信息
      */
     @GetMapping("/all")
+    @PreAuthorize("hasRole('ADMIN')")
     public Response<java.util.Map<String, Object>> getAllOrders(
             @RequestParam(required = false, defaultValue = "1") Integer page,
             @RequestParam(required = false, defaultValue = "10") Integer size,
             @RequestParam(required = false) Integer status) {
-        List<Order> orders = orderService.list();
-        
-        // 按状态筛选
-        if (status != null) {
-            orders = orders.stream().filter(order -> order.getStatus() == status).collect(Collectors.toList());
+        if (!isValidPage(page, size)) {
+            return Response.error(400, "page must be >= 1 and size must be between 1 and 100");
         }
-        
-        // 处理分页
-        int total = orders.size();
-        int start = (page - 1) * size;
-        int end = Math.min(start + size, total);
-        List<Order> paginatedOrders = orders.subList(start, end);
+        QueryWrapper<Order> query = new QueryWrapper<>();
+        if (status != null) {
+            query.eq("status", status);
+        }
+        query.orderByDesc("create_time");
+        IPage<Order> orderPage = orderService.page(new Page<>(page, size), query);
+        List<Order> paginatedOrders = orderPage.getRecords();
         
         // 转换为DTO
         List<OrderDTO> orderDTOs = paginatedOrders.stream().map(order -> {
@@ -242,8 +321,30 @@ public class OrderController {
         // 构建响应对象
         java.util.Map<String, Object> response = new java.util.HashMap<>();
         response.put("data", orderDTOs);
-        response.put("total", total);
+        response.put("total", orderPage.getTotal());
         
         return Response.success(response);
+    }
+
+    private boolean isAdmin(User user) {
+        return user != null && Integer.valueOf(1).equals(user.getRole());
+    }
+
+    private boolean isValidPage(Integer page, Integer size) {
+        return page != null && size != null && page >= 1 && size >= 1 && size <= 100;
+    }
+
+    private boolean isMerchantOwner(Order order, User user) {
+        if (user == null || order == null) {
+            return false;
+        }
+        var merchant = merchantService.getByUserId(user.getId());
+        return merchant != null && merchant.getId().equals(order.getMerchantId());
+    }
+
+    private boolean isOrderParticipant(Order order, User user) {
+        return isAdmin(user)
+                || (user != null && user.getId().equals(order.getUserId()))
+                || isMerchantOwner(order, user);
     }
 }

@@ -26,7 +26,7 @@ public class WithdrawalApply {
 
     private BigDecimal amount;
 
-    private Integer status; // 0-待处理，1-已通过，2-已拒绝
+    private Integer status; // 0-待处理，2-已完成，3-已拒绝
 
     private String bankName;
 

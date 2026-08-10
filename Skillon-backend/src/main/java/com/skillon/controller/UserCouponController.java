@@ -2,8 +2,12 @@ package com.skillon.controller;
 
 import com.skillon.entity.Response;
 import com.skillon.entity.UserCoupon;
+import com.skillon.entity.User;
+import com.skillon.service.OrderService;
 import com.skillon.service.UserCouponService;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 
 import java.util.HashMap;
 import java.util.List;
@@ -14,9 +18,11 @@ import java.util.Map;
 public class UserCouponController {
 
     private final UserCouponService userCouponService;
+    private final OrderService orderService;
 
-    public UserCouponController(UserCouponService userCouponService) {
+    public UserCouponController(UserCouponService userCouponService, OrderService orderService) {
         this.userCouponService = userCouponService;
+        this.orderService = orderService;
     }
 
     /**
@@ -26,8 +32,13 @@ public class UserCouponController {
      * @return 领取结果
      */
     @PostMapping("/claim/{couponId}")
-    public Response<Map<String, Object>> claimCoupon(@RequestParam Long userId, @PathVariable Long couponId) {
-        boolean success = userCouponService.claimCoupon(userId, couponId);
+    @PreAuthorize("isAuthenticated()")
+    public Response<Map<String, Object>> claimCoupon(@RequestParam Long userId, @PathVariable Long couponId,
+                                                     @AuthenticationPrincipal User currentUser) {
+        if (currentUser == null || !currentUser.getId().equals(userId)) {
+            return Response.error(403, "无权操作该用户优惠券");
+        }
+        boolean success = userCouponService.claimCoupon(currentUser.getId(), couponId);
 
         Map<String, Object> result = new HashMap<>();
         result.put("success", success);
@@ -50,7 +61,12 @@ public class UserCouponController {
      * @return 用户优惠券列表
      */
     @GetMapping("/user/{userId}")
-    public Response<List<UserCoupon>> getUserCoupons(@PathVariable Long userId) {
+    @PreAuthorize("isAuthenticated()")
+    public Response<List<UserCoupon>> getUserCoupons(@PathVariable Long userId,
+                                                     @AuthenticationPrincipal User currentUser) {
+        if (currentUser == null || !currentUser.getId().equals(userId)) {
+            return Response.error(403, "无权查看该用户优惠券");
+        }
         List<UserCoupon> userCoupons = userCouponService.getUserCoupons(userId);
         return Response.success(userCoupons);
     }
@@ -62,7 +78,16 @@ public class UserCouponController {
      * @return 使用结果
      */
     @PostMapping("/use/{userCouponId}")
-    public Response<Map<String, Object>> useCoupon(@PathVariable Long userCouponId, @RequestParam Long orderId) {
+    @PreAuthorize("isAuthenticated()")
+    public Response<Map<String, Object>> useCoupon(@PathVariable Long userCouponId, @RequestParam Long orderId,
+                                                   @AuthenticationPrincipal User currentUser) {
+        UserCoupon userCoupon = userCouponService.getById(userCouponId);
+        var order = orderService.getById(orderId);
+        if (currentUser == null || userCoupon == null || order == null
+                || !currentUser.getId().equals(userCoupon.getUserId())
+                || !currentUser.getId().equals(order.getUserId())) {
+            return Response.error(403, "无权使用该优惠券");
+        }
         boolean success = userCouponService.useCoupon(userCouponId, orderId);
 
         Map<String, Object> result = new HashMap<>();
@@ -87,7 +112,12 @@ public class UserCouponController {
      * @return 检查结果
      */
     @GetMapping("/check")
-    public Response<Map<String, Object>> checkClaim(@RequestParam Long userId, @RequestParam Long couponId) {
+    @PreAuthorize("isAuthenticated()")
+    public Response<Map<String, Object>> checkClaim(@RequestParam Long userId, @RequestParam Long couponId,
+                                                    @AuthenticationPrincipal User currentUser) {
+        if (currentUser == null || !currentUser.getId().equals(userId)) {
+            return Response.error(403, "无权查询该用户优惠券");
+        }
         boolean hasClaimed = userCouponService.hasClaimed(userId, couponId);
 
         Map<String, Object> result = new HashMap<>();

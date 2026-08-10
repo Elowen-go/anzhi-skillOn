@@ -14,6 +14,7 @@ public interface SkillExchangeService extends IService<SkillExchange> {
     List<SkillExchange> getSkillExchangesByCity(String city);
     SkillExchange applySkillExchange(Long skillExchangeId, Long applicantId, String applyDescription);
     List<SkillExchangeApply> getApplicationsBySkillExchangeId(Long skillExchangeId);
+    SkillExchangeApply getApplicationById(Long applicationId);
     boolean acceptApplication(Long applicationId);
     boolean rejectApplication(Long applicationId);
     boolean withdrawApplication(Long applicationId);

@@ -1,6 +1,7 @@
 package com.skillon.service.impl;
 
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.skillon.entity.Coupon;
 import com.skillon.entity.UserCoupon;
@@ -83,12 +84,6 @@ public class UserCouponServiceImpl extends ServiceImpl<UserCouponMapper, UserCou
         }
 
         // 检查优惠券是否还有库存
-        if (coupon.getQuantity() != null && coupon.getUsedQuantity() != null) {
-            if (coupon.getUsedQuantity() >= coupon.getQuantity()) {
-                return false;
-            }
-        }
-
         // 检查用户是否已经领取过该优惠券
         if (hasClaimed(userId, couponId)) {
             return false;
@@ -102,12 +97,17 @@ public class UserCouponServiceImpl extends ServiceImpl<UserCouponMapper, UserCou
         userCoupon.setStatus(0); // 未使用
 
         // 更新优惠券已发放数量
-        Coupon updateCoupon = new Coupon();
-        updateCoupon.setId(couponId);
-        updateCoupon.setUsedQuantity(coupon.getUsedQuantity() + 1);
-        couponService.updateById(updateCoupon);
+        boolean reserved = couponService.update(new Coupon(), new LambdaUpdateWrapper<Coupon>()
+                .eq(Coupon::getId, couponId)
+                .eq(Coupon::getStatus, 2)
+                .apply("used_quantity < quantity")
+                .setSql("used_quantity = COALESCE(used_quantity, 0) + 1"));
+        if (!reserved) return false;
 
-        return save(userCoupon);
+        if (!save(userCoupon)) {
+            throw new IllegalStateException("failed to save user coupon");
+        }
+        return true;
     }
     
     /**
@@ -144,7 +144,9 @@ public class UserCouponServiceImpl extends ServiceImpl<UserCouponMapper, UserCou
         // 检查优惠券是否已过期
         Coupon coupon = couponService.getById(userCoupon.getCouponId());
         LocalDateTime now = LocalDateTime.now();
-        if (coupon != null && coupon.getEndTime() != null && now.isAfter(coupon.getEndTime())) {
+        if (coupon == null || coupon.getStatus() == null || coupon.getStatus() != 2
+                || (coupon.getStartTime() != null && now.isBefore(coupon.getStartTime()))
+                || (coupon.getEndTime() != null && now.isAfter(coupon.getEndTime()))) {
             // 更新为已过期状态
             userCoupon.setStatus(2);
             userCoupon.setUpdateTime(now);
@@ -153,10 +155,29 @@ public class UserCouponServiceImpl extends ServiceImpl<UserCouponMapper, UserCou
         }
 
         userCoupon.setStatus(1); // 已使用
-        userCoupon.setUsedTime(LocalDateTime.now());
-        userCoupon.setOrderId(orderId);
+        return update(new UserCoupon(), new LambdaUpdateWrapper<UserCoupon>()
+                .eq(UserCoupon::getId, userCouponId)
+                .eq(UserCoupon::getStatus, 0)
+                .set(UserCoupon::getStatus, 1)
+                .set(UserCoupon::getUsedTime, now)
+                .set(UserCoupon::getOrderId, orderId)
+                .set(UserCoupon::getUpdateTime, now));
+    }
 
-        return updateById(userCoupon);
+    @Override
+    @Transactional
+    public boolean releaseCoupon(Long userCouponId, Long orderId) {
+        if (userCouponId == null || orderId == null) {
+            return true;
+        }
+        return update(new UserCoupon(), new LambdaUpdateWrapper<UserCoupon>()
+                .eq(UserCoupon::getId, userCouponId)
+                .eq(UserCoupon::getOrderId, orderId)
+                .eq(UserCoupon::getStatus, 1)
+                .set(UserCoupon::getStatus, 0)
+                .set(UserCoupon::getUsedTime, null)
+                .set(UserCoupon::getOrderId, null)
+                .set(UserCoupon::getUpdateTime, LocalDateTime.now()));
     }
     
     /**

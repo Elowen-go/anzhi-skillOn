@@ -169,6 +169,8 @@ import * as echarts from 'echarts';
 import financeApi from '../../api/finance';
 import { withdrawalApi } from '../../api/withdrawal';
 import { withdrawalAccountApi } from '../../api/payment';
+import { merchantApi } from '../../api/merchant';
+import { useUserStore } from '../../stores/user';
 import type { WithdrawalAccount, FinanceStats } from '../../types';
 import { ElMessage } from 'element-plus';
 
@@ -178,7 +180,7 @@ let chartInstance: echarts.ECharts | null = null;
 
 // 类型定义
 interface FinanceRecord {
-  id: number;
+  id: string | number;
   type: number;
   amount: number;
   status: number;
@@ -211,6 +213,23 @@ const withdrawalForm = ref({
 });
 const withdrawalAccounts = ref<WithdrawalAccount[]>([]);
 const selectedAccountId = ref<number | null>(null);
+const userStore = useUserStore();
+const merchantId = ref<string | null>(null);
+
+const loadMerchantContext = async () => {
+  if (!userStore.user) {
+    userStore.restoreState();
+  }
+  const userId = userStore.userId;
+  if (!userId) {
+    throw new Error('当前登录用户不存在');
+  }
+  const response = await merchantApi.getMerchantByUserId(String(userId)) as any;
+  if (!response.data?.id) {
+    throw new Error('当前用户尚未绑定商家');
+  }
+  merchantId.value = String(response.data.id);
+};
 
 // 图表配置
 const chartOption = computed(() => {
@@ -261,8 +280,8 @@ const chartOption = computed(() => {
 // 方法
 const getMerchantBalance = async () => {
   try {
-    const merchantId = 1; // 这里应该从用户信息中获取
-    const response = await financeApi.getMerchantBalance(merchantId) as any;
+    if (!merchantId.value) return;
+    const response = await financeApi.getMerchantBalance(merchantId.value) as any;
     balance.value = response.data || 0;
   } catch (error) {
     ElMessage.error('获取余额失败');
@@ -295,8 +314,8 @@ watch(
 
 const getFinanceStats = async () => {
   try {
-    const merchantId = 1; // 这里应该从用户信息中获取
-    const response = await financeApi.getFinanceStats(merchantId, period.value) as any;
+    if (!merchantId.value) return;
+    const response = await financeApi.getFinanceStats(merchantId.value, period.value) as any;
     stats.value = response.data || {};
   } catch (error) {
     ElMessage.error('获取财务统计失败');
@@ -305,16 +324,16 @@ const getFinanceStats = async () => {
 
 const getFinanceRecords = async () => {
   try {
-    const merchantId = 1; // 这里应该从用户信息中获取
+    if (!merchantId.value) return;
     const response = await financeApi.getFinanceRecords(
-      merchantId,
+      merchantId.value,
       pagination.value.current,
       pagination.value.size,
       filter.value.type,
       filter.value.status
     ) as any;
-    records.value = response.data || [];
-    total.value = response.data?.length || 0;
+    records.value = response.data?.records || [];
+    total.value = Number(response.data?.total || 0);
   } catch (error) {
     ElMessage.error('获取财务记录失败');
   }
@@ -398,9 +417,9 @@ const submitWithdrawal = async () => {
   }
   
   try {
-    const merchantId = 1; // 这里应该从用户信息中获取
+    if (!merchantId.value) return;
     await withdrawalApi.submitWithdrawalApply({
-      merchantId,
+      merchantId: merchantId.value,
       amount: withdrawalForm.value.amount,
       bankName: withdrawalForm.value.bankName,
       bankAccount: withdrawalForm.value.bankAccount,
@@ -453,14 +472,17 @@ const getStatusTagType = (status: number) => {
 };
 
 // 生命周期
-onMounted(() => {
-  getMerchantBalance();
-  getFinanceStats();
-  getFinanceRecords();
+onMounted(async () => {
+  try {
+    await loadMerchantContext();
+    await Promise.all([getMerchantBalance(), getFinanceStats(), getFinanceRecords()]);
   // 初始化图表
   setTimeout(() => {
     initChart();
-  }, 100);
+    }, 100);
+  } catch (error) {
+    ElMessage.error(error instanceof Error ? error.message : '加载商家财务信息失败');
+  }
 });
 </script>
 

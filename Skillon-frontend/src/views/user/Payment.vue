@@ -106,7 +106,7 @@ const order = ref({
   serviceName: '',
   price: 0,
   createTime: '',
-  merchantId: 0
+  merchantId: ''
 })
 
 // 支付方式
@@ -209,7 +209,7 @@ const loadOrderDetail = async () => {
       serviceName: actualOrderData.serviceName || '',
       price: actualOrderData.price || 0,
       createTime: actualOrderData.createTime || actualOrderData.createdAt || '',
-      merchantId: actualOrderData.merchantId || 0
+      merchantId: actualOrderData.merchantId ? String(actualOrderData.merchantId) : ''
     }
     
     // 计算剩余时间
@@ -290,7 +290,8 @@ const handlePay = async () => {
       const response = await fetch(`/api/alipay/pay/${orderId}`, {
         method: 'POST',
         headers: {
-          'Content-Type': 'application/json'
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${localStorage.getItem('token') || ''}`
         }
       })
       

@@ -12,6 +12,7 @@ import com.skillon.mapper.UserMapper;
 import com.skillon.service.MessageService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.beans.factory.annotation.Value;
 
 import java.time.LocalDateTime;
 import java.util.Collections;
@@ -23,6 +24,9 @@ import java.util.stream.Stream;
 
 @Service
 public class MessageServiceImpl extends ServiceImpl<MessageMapper, Message> implements MessageService {
+
+    @Value("${system.user-id}")
+    private Long systemUserId;
 
     @Autowired
     private UserMapper userMapper;
@@ -174,7 +178,7 @@ public class MessageServiceImpl extends ServiceImpl<MessageMapper, Message> impl
     @Override
     public boolean sendSystemMessage(Long receiverId, String content, Integer type) {
         Message message = new Message();
-        message.setSenderId(1L);
+        message.setSenderId(systemUserId);
         message.setReceiverId(receiverId);
         message.setContent(content);
         message.setType(type);

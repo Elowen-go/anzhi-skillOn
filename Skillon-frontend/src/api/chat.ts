@@ -40,7 +40,7 @@ export const chatApi = {
   uploadImage: async (file: any) => {
     const formData = new FormData()
     formData.append('file', file)
-    return request.post('/api/files/upload', formData, {
+    return request.post('/files/upload', formData, {
       headers: {
         'Content-Type': 'multipart/form-data'
       }

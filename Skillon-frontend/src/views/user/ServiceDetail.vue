@@ -191,7 +191,7 @@ const collectLoading = ref(false)
 const getUserId = () => {
   const userId = localStorage.getItem('userId')
   if (userId) {
-    return parseInt(userId) || null
+    return userId
   }
   return null
 }
@@ -250,7 +250,7 @@ const loadServiceDetail = async () => {
     // 调用商家API获取商家信息
     try {
       if (actualServiceData.merchantId) {
-        const merchantData = await merchantApi.getMerchantById(Number(actualServiceData.merchantId)) as any
+        const merchantData = await merchantApi.getMerchantById(String(actualServiceData.merchantId)) as any
         
         let actualMerchantData = merchantData.data
         if (actualMerchantData?.data) {
@@ -268,7 +268,7 @@ const loadServiceDetail = async () => {
 
           // 调用服务列表API获取真实服务数量
           try {
-            const servicesData = await serviceApi.getServicesByMerchantId(Number(actualServiceData.merchantId)) as any
+            const servicesData = await serviceApi.getServicesByMerchantId(String(actualServiceData.merchantId)) as any
             const servicesList = servicesData?.data || servicesData?.records || []
             service.value.merchantServiceCount = Array.isArray(servicesList) ? servicesList.length : 0
           } catch {

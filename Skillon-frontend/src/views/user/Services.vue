@@ -121,12 +121,42 @@
     </div>
     
     <!-- 服务列表 -->
-    <div class="service-list">
+    <div v-if="loading" class="service-list-state" aria-live="polite">
+      <div class="empty-state-icon loading-icon">
+        <el-icon :size="30"><Loading /></el-icon>
+      </div>
+      <h3>正在加载服务</h3>
+      <p>正在为你整理可用的技能服务，请稍候。</p>
+    </div>
+
+    <div v-else-if="error" class="service-list-state" aria-live="polite">
+      <div class="empty-state-icon error-state-icon">
+        <el-icon :size="30"><WarningFilled /></el-icon>
+      </div>
+      <h3>服务加载失败</h3>
+      <p>{{ error }}</p>
+      <button class="empty-state-action" type="button" @click="loadServices">
+        重新加载
+      </button>
+    </div>
+
+    <div v-else-if="!serviceList.length" class="service-list-state" aria-live="polite">
+      <div class="empty-state-icon">
+        <el-icon :size="30"><ServiceIcon /></el-icon>
+      </div>
+      <h3>{{ hasActiveFilters ? '没有找到匹配的服务' : '暂时还没有服务' }}</h3>
+      <p>{{ hasActiveFilters ? '可以调整筛选条件，换个关键词再试试。' : '服务正在准备中，稍后再来看看吧。' }}</p>
+      <button v-if="hasActiveFilters" class="empty-state-action" type="button" @click="resetFilters">
+        清除筛选
+      </button>
+    </div>
+
+    <div v-else class="service-list">
       <div class="service-card" v-for="service in serviceList" :key="service.id" @click="handleServiceClick(service.id)">
           <div class="service-image-wrapper">
             <div class="service-image">
               <img :src="getImageUrl(service.image)" alt="服务图片" />
-              <span class="service-price-tag">¥{{ service.price ? service.price.toFixed(0) : '0' }}起</span>
+              <span class="service-price-tag">¥{{ service.price ? service.price.toFixed(2) : '0' }}起</span>
             </div>
           </div>
         <div class="service-content">
@@ -170,15 +200,17 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted, reactive, computed, watch } from 'vue'
+import { ref, onMounted, onBeforeUnmount, reactive, computed, watch } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { serviceApi } from '../../api/service'
 import { categoryApi, type Category } from '../../api/category'
 import { getImageUrl } from '../../utils/url'
+import type { Id } from '../../types'
+import { Loading, Service as ServiceIcon, WarningFilled } from '@element-plus/icons-vue'
 
 // 服务类型定义
 interface Service {
-  id: number
+  id: Id
   title: string
   price: number
   rating: number
@@ -197,15 +229,7 @@ const route = useRoute()
 // 分类数据
 const categories = ref<Category[]>([])
 
-// 级联选择器配置
 const categoryOptions = ref<any[]>([])
-const cascaderProps = {
-  value: 'id',
-  label: 'name',
-  children: 'children',
-  emitPath: false, // 只返回最后选中的值
-  checkStrictly: true // 可以选择任意一级
-}
 
 // 搜索表单
 const searchForm = reactive({
@@ -269,19 +293,12 @@ const updatePriceRange = (clientX: number) => {
 }
 
 // 延迟加载服务列表
-const debouncedLoadServices = () => {
-  if (priceUpdateTimer) {
-    clearTimeout(priceUpdateTimer)
-  }
-  priceUpdateTimer = window.setTimeout(() => {
-    currentPage.value = 1
-    loadServices()
-  }, 300) // 300ms 延迟
-}
 
 // 开始拖动
 const startDrag = (e: MouseEvent | TouchEvent) => {
+  e.preventDefault()
   isDragging.value = true
+  document.body.classList.add('price-dragging')
   const clientX = 'touches' in e ? e.touches[0].clientX : e.clientX
   updatePriceRange(clientX)
   
@@ -303,6 +320,7 @@ const doDrag = (e: MouseEvent | TouchEvent) => {
 // 结束拖动
 const stopDrag = () => {
   isDragging.value = false
+  document.body.classList.remove('price-dragging')
   window.removeEventListener('mousemove', doDrag)
   window.removeEventListener('mouseup', stopDrag)
   window.removeEventListener('touchmove', doDrag)
@@ -317,6 +335,18 @@ const stopDrag = () => {
     loadServices()
   }, 300)
 }
+
+onBeforeUnmount(() => {
+  isDragging.value = false
+  document.body.classList.remove('price-dragging')
+  window.removeEventListener('mousemove', doDrag)
+  window.removeEventListener('mouseup', stopDrag)
+  window.removeEventListener('touchmove', doDrag)
+  window.removeEventListener('touchend', stopDrag)
+  if (priceUpdateTimer) {
+    clearTimeout(priceUpdateTimer)
+  }
+})
 
 // 点击外部关闭下拉框
 onMounted(() => {
@@ -348,9 +378,25 @@ const loading = ref(false)
 // 错误信息
 const error = ref('')
 
+const hasActiveFilters = computed(() => Boolean(
+  searchForm.keyword || searchForm.category || searchForm.priceRange || searchForm.sort
+))
+
+const resetFilters = () => {
+  searchForm.keyword = ''
+  searchForm.category = ''
+  searchForm.priceRange = ''
+  searchForm.sort = ''
+  priceRangePercent.value = 100
+  maxPrice.value = '500元'
+  currentPage.value = 1
+  loadServices()
+}
+
 // 加载服务列表
 const loadServices = async () => {
   loading.value = true
+  error.value = ''
   try {
     const params: any = {
       page: currentPage.value,
@@ -397,7 +443,7 @@ const loadServices = async () => {
       merchantName: service.merchantName || '商家',
       sales: service.orderCount || 0,
       orders: service.orderCount || 0,
-      image: service.coverImage || 'https://trae-api-cn.mchost.guru/api/ide/v1/text_to_image?prompt=service%20cover&image_size=landscape_16_9',
+      image: service.coverImage || '/images/placeholder.svg',
       tags: service.tags ? service.tags.split(',') : [],
       avatar: service.merchantAvatar || service.merchantLogo || ''
     })) : []
@@ -416,20 +462,10 @@ const handleSearch = () => {
   loadServices()
 }
 
-// 重置
-const resetForm = () => {
-  searchForm.keyword = ''
-  searchForm.category = ''
-  searchForm.priceRange = ''
-  searchForm.sort = ''
-  currentPage.value = 1
-  loadServices()
-}
-
 // 服务点击
-const handleServiceClick = (serviceId: number) => {
+const handleServiceClick = (serviceId: Id) => {
   // 跳转到服务详情页
-  router.push(`/user/service/${serviceId}`)
+  router.push(`/user/service/${String(serviceId)}`)
 }
 
 // 分页
@@ -691,6 +727,10 @@ onMounted(async () => {
   box-shadow: 
     inset 2px 2px 4px rgba(205, 199, 192, 0.5),
     inset -2px -2px 4px rgba(255, 255, 255, 0.8);
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: none;
+  cursor: grab;
 }
 
 .price-fill {
@@ -714,8 +754,21 @@ onMounted(async () => {
   box-shadow: 
     3px 3px 6px rgba(205, 199, 192, 0.6),
     -3px -3px 6px rgba(255, 255, 255, 0.9);
-  cursor: pointer;
+  cursor: grab;
   z-index: 10;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: none;
+}
+
+.price-track:active,
+.price-slider:active {
+  cursor: grabbing;
+}
+
+:global(body.price-dragging) {
+  user-select: none;
+  -webkit-user-select: none;
 }
 
 .sort-section {
@@ -770,6 +823,84 @@ onMounted(async () => {
 .count-number {
   color: #D4A373;
   font-weight: 600;
+}
+
+.service-list-state {
+  min-height: 300px;
+  margin-bottom: 40px;
+  padding: 48px 24px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  border: 1px solid rgba(212, 163, 115, 0.14);
+  border-radius: 28px;
+  background: rgba(235, 229, 223, 0.58);
+  box-shadow:
+    inset 4px 4px 10px rgba(205, 199, 192, 0.38),
+    inset -4px -4px 10px rgba(255, 255, 255, 0.74);
+}
+
+.empty-state-icon {
+  width: 68px;
+  height: 68px;
+  margin-bottom: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  color: #D4A373;
+  background: #EBE5DF;
+  box-shadow:
+    6px 6px 12px rgba(205, 199, 192, 0.62),
+    -6px -6px 12px rgba(255, 255, 255, 0.88);
+}
+
+.loading-icon .el-icon {
+  animation: service-loading 1.2s linear infinite;
+}
+
+.error-state-icon {
+  color: #C98A72;
+}
+
+.service-list-state h3 {
+  margin: 0 0 8px;
+  color: #4A4238;
+  font-size: 19px;
+  font-weight: 600;
+}
+
+.service-list-state p {
+  margin: 0;
+  color: #857F79;
+  font-size: 14px;
+}
+
+.empty-state-action {
+  margin-top: 22px;
+  padding: 9px 18px;
+  border: none;
+  border-radius: 18px;
+  color: #ffffff;
+  background: #D4A373;
+  box-shadow:
+    4px 4px 8px rgba(196, 147, 99, 0.34),
+    -3px -3px 8px rgba(255, 255, 255, 0.72);
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.empty-state-action:hover {
+  background: #c49363;
+  transform: translateY(-1px);
+}
+
+@keyframes service-loading {
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 .service-list {

@@ -1,9 +1,10 @@
 import request from './request'
+import type { Id } from '../types'
 
 export const merchantApi = {
   // 商家入驻申请
   applyForMerchant: async (data: {
-    userId: number | string
+    userId: Id
     merchantName: string
     contactName: string
     contactPhone: string
@@ -16,17 +17,17 @@ export const merchantApi = {
   },
 
   // 根据用户ID获取商家信息
-  getMerchantByUserId: async (userId: number | string) => {
+  getMerchantByUserId: async (userId: Id) => {
     return request.get(`/merchants/user/${userId}`)
   },
 
   // 根据商家ID获取商家信息
-  getMerchantById: async (merchantId: number) => {
+  getMerchantById: async (merchantId: Id) => {
     return request.get(`/merchants/${merchantId}`)
   },
 
   // 更新商家信息
-  updateMerchant: async (merchantId: number, data: any) => {
+  updateMerchant: async (merchantId: Id, data: any) => {
     return request.put(`/merchants/${merchantId}`, data)
   },
 
@@ -47,22 +48,22 @@ export const merchantApi = {
   },
 
   // 更新商家状态（管理端）
-  updateMerchantStatus: async (id: number, status: number) => {
+  updateMerchantStatus: async (id: Id, status: number) => {
     return request.put(`/merchants/status/${id}`, {}, { params: { isEnabled: status } })
   },
 
   // 删除商家（管理端）
-  deleteMerchant: async (id: number) => {
+  deleteMerchant: async (id: Id) => {
     return request.delete(`/merchants/${id}`)
   },
   
   // 审核商家通过（管理端）
-  approveMerchant: async (id: number) => {
+  approveMerchant: async (id: Id) => {
     return request.put(`/merchants/audit/${id}/approve`)
   },
   
   // 审核商家拒绝（管理端）
-  rejectMerchant: async (id: number, reason: string) => {
+  rejectMerchant: async (id: Id, reason: string) => {
     return request.put(`/merchants/audit/${id}/reject`, {}, { params: { reason } })
   }
 }

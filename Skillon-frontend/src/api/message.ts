@@ -1,11 +1,11 @@
 import request from './request'
 
 export interface Message {
-  id: number
-  senderId: number
+  id: string | number
+  senderId: string | number
   senderName?: string
   senderAvatar?: string
-  receiverId: number
+  receiverId: string | number
   receiverName?: string
   content: string
   type: number
@@ -25,17 +25,17 @@ export interface MessageResponse {
 export const messageApi = {
   // 发送消息
   sendMessage: async (message: {
-    senderId: number
-    receiverId: number
+    senderId: string | number
+    receiverId: string | number
     content: string
     type: number
   }) => {
-    return request.post('/api/messages', message)
+    return request.post('/messages', message)
   },
 
   // 获取接收者的消息列表（分页）
   getMessagesByReceiverId: async (
-    receiverId: number,
+    receiverId: string | number,
     page: number = 1,
     size: number = 10,
     type?: number
@@ -44,45 +44,45 @@ export const messageApi = {
     params.append('page', page.toString())
     params.append('size', size.toString())
     if (type) params.append('type', type.toString())
-    return request.get(`/api/messages/receiver/${receiverId}?${params.toString()}`)
+    return request.get(`/messages/receiver/${receiverId}?${params.toString()}`)
   },
 
   // 获取接收者的未读消息列表
-  getUnreadMessages: async (receiverId: number) => {
-    return request.get(`/api/messages/unread/${receiverId}`)
+  getUnreadMessages: async (receiverId: string | number) => {
+    return request.get(`/messages/unread/${receiverId}`)
   },
 
   // 获取未读消息数量
-  getUnreadCount: async (receiverId: number) => {
-    return request.get(`/api/messages/unread-count/${receiverId}`)
+  getUnreadCount: async (receiverId: string | number) => {
+    return request.get(`/messages/unread-count/${receiverId}`)
   },
 
   // 发送系统消息
   sendSystemMessage: async (
-    receiverId: number,
+    receiverId: string | number,
     content: string,
     type: number = 1
   ) => {
-    return request.post(`/api/messages/system/${receiverId}?content=${content}&type=${type}`)
+    return request.post(`/messages/system/${receiverId}?content=${encodeURIComponent(content)}&type=${type}`)
   },
 
   // 标记消息为已读
-  markAsRead: async (messageId: number) => {
-    return request.put(`/api/messages/read/${messageId}`)
+  markAsRead: async (messageId: string | number) => {
+    return request.put(`/messages/read/${messageId}`)
   },
 
   // 标记接收者所有消息为已读
-  markAllAsRead: async (receiverId: number) => {
-    return request.put(`/api/messages/read-all/${receiverId}`)
+  markAllAsRead: async (receiverId: string | number) => {
+    return request.put(`/messages/read-all/${receiverId}`)
   },
 
   // 获取消息详情
-  getMessageById: async (messageId: number) => {
-    return request.get(`/api/messages/${messageId}`)
+  getMessageById: async (messageId: string | number) => {
+    return request.get(`/messages/${messageId}`)
   },
 
   // 删除消息
-  deleteMessage: async (messageId: number, userId: number | string) => {
-    return request.delete(`/api/messages/${messageId}?userId=${userId}`)
+  deleteMessage: async (messageId: string | number, userId: string | number) => {
+    return request.delete(`/messages/${messageId}?userId=${userId}`)
   }
 }

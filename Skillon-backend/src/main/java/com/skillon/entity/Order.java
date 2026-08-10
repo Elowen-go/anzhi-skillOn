@@ -29,6 +29,9 @@ public class Order {
     private String contactPhone;
     private String remark;
     private String refundReason;
+    private Long userCouponId;
+    private BigDecimal originalPrice;
+    private BigDecimal discountAmount;
     @TableLogic
     private Integer isDeleted;
     private LocalDateTime createTime;

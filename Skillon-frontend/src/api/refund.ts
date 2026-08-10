@@ -1,46 +1,47 @@
 import request from './request'
+import type { Id } from '../types'
 
 export const refundApi = {
   applyForRefund: (data: any) => {
     return request({
-      url: '/api/refunds',
+      url: '/refunds',
       method: 'post',
       data
     })
   },
 
-  getByOrderId: (orderId: string) => {
+  getByOrderId: (orderId: Id) => {
     return request({
-      url: `/api/refunds/order/${orderId}`,
+      url: `/refunds/order/${orderId}`,
       method: 'get'
     })
   },
 
-  getByUserId: (userId: number | string) => {
+  getByUserId: (userId: Id) => {
     return request({
-      url: `/api/refunds/user/${userId}`,
+      url: `/refunds/user/${userId}`,
       method: 'get'
     })
   },
 
-  getById: (id: number) => {
+  getById: (id: Id) => {
     return request({
-      url: `/api/refunds/${id}`,
+      url: `/refunds/${id}`,
       method: 'get'
     })
   },
 
-  processRefund: (id: number, status: number, processingNotes: string) => {
+  processRefund: (id: Id, status: number, processingNotes: string) => {
     return request({
-      url: `/api/refunds/process/${id}`,
+      url: `/refunds/process/${id}`,
       method: 'put',
       params: { status, processingNotes }
     })
   },
 
-  deleteRefund: (id: number) => {
+  deleteRefund: (id: Id) => {
     return request({
-      url: `/api/refunds/${id}`,
+      url: `/refunds/${id}`,
       method: 'delete'
     })
   }

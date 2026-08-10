@@ -113,7 +113,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted, watch } from 'vue'
+import { ref, onMounted, watch } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import {
   House,
@@ -128,7 +128,6 @@ import {
   Setting,
   Menu
 } from '@element-plus/icons-vue'
-import { getImageUrl } from '../../utils/url'
 
 const router = useRouter()
 const route = useRoute()
@@ -137,7 +136,7 @@ const isCollapse = ref(false)
 const activeMenu = ref('/admin/home')
 const breadcrumb = ref([{ title: '仪表盘', path: '/admin/home' }])
 const username = ref('管理员')
-const userAvatar = ref('https://trae-api-cn.mchost.guru/api/ide/v1/text_to_image?prompt=admin%20avatar%20icon&image_size=square')
+const userAvatar = ref('/images/placeholder.svg')
 
 const toggleCollapse = () => {
   isCollapse.value = !isCollapse.value

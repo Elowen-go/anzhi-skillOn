@@ -203,7 +203,7 @@ const username = computed(() => {
 })
 const userAvatar = computed(() => {
   const user = userStore.user
-  return getImageUrl(user?.avatar || 'https://cube.elemecdn.com/3/7c/3ea6beec64369c2642b92c6726f1epng.png')
+  return getImageUrl(user?.avatar || '/images/placeholder.svg')
 })
 
 // 消息相关状态
@@ -225,7 +225,7 @@ const fetchUnreadCount = async () => {
   if (!userStore.isLoggedIn || !userStore.user?.id) return
 
   try {
-    const res = await messageApi.getUnreadCount(Number(userStore.user.id))
+    const res = await messageApi.getUnreadCount(userStore.user.id)
     if (res.code === 200 && res.data) {
       unreadCount.value = res.data
     }
@@ -238,7 +238,7 @@ const fetchChatUnreadCount = async () => {
   if (!userStore.isLoggedIn || !userStore.user?.id) return
 
   try {
-    const res = await chatApi.getTotalUnreadCount(Number(userStore.user.id))
+    const res = await chatApi.getTotalUnreadCount(userStore.user.id)
     if (res.code === 200 && res.data) {
       chatUnreadCount.value = res.data
     }
@@ -253,7 +253,7 @@ const fetchMessages = async (page = 1, append = false) => {
   messageLoading.value = true
   try {
     const res = await messageApi.getMessagesByReceiverId(
-      Number(userStore.user.id),
+      userStore.user.id,
       page,
       messageSize.value,
       messageType.value || undefined
@@ -300,7 +300,7 @@ const markAllAsRead = async () => {
   if (!userStore.user?.id) return
 
   try {
-    const res = await messageApi.markAllAsRead(Number(userStore.user.id))
+    const res = await messageApi.markAllAsRead(userStore.user.id)
     if (res.code === 200) {
       ElMessage.success('已全部标为已读')
       unreadCount.value = 0

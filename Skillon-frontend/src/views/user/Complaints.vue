@@ -161,7 +161,7 @@ const loadComplaints = async () => {
       return
     }
 
-    const response = await complaintApi.getUserComplaints(parseInt(userId)) as any
+    const response = await complaintApi.getUserComplaints(userId) as any
     const complaintList = response.data?.data || response.data || []
 
     // 转换状态

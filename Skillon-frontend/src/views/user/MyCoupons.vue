@@ -113,18 +113,19 @@ import { ElMessage } from 'element-plus'
 import { Tickets, SuccessFilled, Clock, ArrowLeft } from '@element-plus/icons-vue'
 import { userCouponApi } from '../../api/userCoupon'
 import { marketingApi } from '../../api/marketing'
+import type { Id } from '../../types'
 
 interface UserCoupon {
-  id: number
-  userId: number
-  couponId: number
+  id: Id
+  userId: Id
+  couponId: Id
   claimTime: string
   status: number
   usedTime?: string
-  orderId?: number
+  orderId?: Id
   coupon?: {
-    id: number
-    merchantId: number
+    id: Id
+    merchantId: Id
     name: string
     type: number
     value: number
@@ -139,7 +140,7 @@ interface UserCoupon {
 const loading = ref(false)
 const activeTab = ref('all')
 const userCoupons = ref<UserCoupon[]>([])
-const allCoupons = ref<Map<number, any>>(new Map())
+const allCoupons = ref<Map<Id, any>>(new Map())
 
 const stats = computed(() => {
   return {
@@ -165,7 +166,7 @@ const filteredCoupons = computed(() => {
 const getUserId = () => {
   const userId = localStorage.getItem('userId')
   if (userId) {
-    return parseInt(userId) || null
+    return userId
   }
   return null
 }

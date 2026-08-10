@@ -266,7 +266,7 @@ const formatDate = (dateStr: string) => {
 const getUserId = () => {
   const userId = localStorage.getItem('userId')
   if (userId) {
-    return parseInt(userId) || null
+    return userId
   }
   return null
 }
@@ -307,7 +307,7 @@ const loadMerchantInfo = async () => {
     const id = route.params.id as string
     
     // 调用API获取商家信息
-    const merchantData = await merchantApi.getMerchantById(Number(id)) as any
+    const merchantData = await merchantApi.getMerchantById(id) as any
     
     if (merchantData?.data) {
       let actualMerchantData = merchantData.data
@@ -347,7 +347,7 @@ const loadMerchantInfo = async () => {
     }
     
     // 调用API获取商家服务列表
-    const servicesData = await serviceApi.getServicesByMerchantId(Number(id)) as any
+    const servicesData = await serviceApi.getServicesByMerchantId(id) as any
     
     if (servicesData?.data) {
       let actualServicesData = servicesData.data
@@ -402,7 +402,7 @@ const loadMerchantInfo = async () => {
 const loadMerchantCoupons = async () => {
   try {
     const merchantId = route.params.id as string
-    const response = await marketingApi.coupon.getAvailableCouponsByMerchantId(Number(merchantId)) as any
+    const response = await marketingApi.coupon.getAvailableCouponsByMerchantId(merchantId) as any
     
     if (response?.data) {
       let actualData = response.data

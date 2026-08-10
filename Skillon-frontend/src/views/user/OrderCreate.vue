@@ -191,6 +191,7 @@ import { orderApi } from '../../api/order'
 import { userCouponApi } from '../../api/userCoupon'
 import { marketingApi } from '../../api/marketing'
 import { getImageUrl } from '../../utils/url'
+import type { Id } from '../../types'
 
 const router = useRouter()
 const route = useRoute()
@@ -205,7 +206,7 @@ const service = ref({
   title: '',
   price: 0,
   image: '',
-  merchantId: 1
+  merchantId: ''
 })
 
 // 订单表单
@@ -219,16 +220,16 @@ const orderForm = ref({
 
 // 优惠券相关
 interface UserCoupon {
-  id: number
-  userId: number
-  couponId: number
+  id: string | number
+  userId: string | number
+  couponId: string | number
   coupon?: any
 }
 
 const availableCoupons = ref<UserCoupon[]>([])
-const allCoupons = ref<Map<number, any>>(new Map())
+const allCoupons = ref<Map<Id, any>>(new Map())
 const selectedCoupon = ref<any>(null)
-const selectedCouponId = ref<number | null>(null)
+const selectedCouponId = ref<string | number | null>(null)
 const merchantCoupons = ref<any[]>([])
 const loadingMerchantCoupons = ref(false)
 const claimingId = ref<number | null>(null)
@@ -263,10 +264,10 @@ const actualPrice = computed(() => {
 })
 
 // 从localStorage获取用户ID
-const getUserId = () => {
+const getUserId = (): string | null => {
   const userId = localStorage.getItem('userId')
   if (userId) {
-    return parseInt(userId) || null
+    return userId
   }
   return null
 }
@@ -298,7 +299,7 @@ const loadServiceDetail = async () => {
       title: actualServiceData.title || '',
       price: actualServiceData.price || 0,
       image: actualServiceData.coverImage || '',
-      merchantId: actualServiceData.merchantId || 1
+      merchantId: actualServiceData.merchantId?.toString() || ''
     }
   } catch (error) {
     ElMessage.error('加载服务详情失败')
@@ -332,7 +333,7 @@ const loadAvailableCoupons = async () => {
         availableCoupons.value = unusedCoupons.filter((uc: any) => {
           if (!uc.coupon) return false
           // 如果优惠券是当前商家的，或者没有商家限制，则可用
-          return uc.coupon.merchantId === service.value.merchantId
+          return String(uc.coupon.merchantId) === String(service.value.merchantId)
         })
         
       }
@@ -486,16 +487,13 @@ const handleSubmit = async () => {
     }
 
     const orderData = {
-      serviceId: Number(service.value.id),
-      price: service.value.price,
-      userId: userId,
-      merchantId: service.value.merchantId,
+      serviceId: service.value.id,
       contactName: orderForm.value.contactName,
       contactPhone: orderForm.value.contactPhone,
       serviceAddress: orderForm.value.serviceAddress,
       serviceTime: serviceTime,
       remark: orderForm.value.remark,
-      couponId: selectedCoupon.value?.couponId || null
+      userCouponId: selectedCoupon.value?.id || null
     }
     
     const response = await orderApi.createOrder(orderData) as any

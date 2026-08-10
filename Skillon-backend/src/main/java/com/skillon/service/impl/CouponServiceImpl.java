@@ -76,6 +76,18 @@ public class CouponServiceImpl extends ServiceImpl<CouponMapper, Coupon> impleme
      */
     @Override
     public Coupon createCoupon(Coupon coupon) {
+        if (coupon == null || coupon.getMerchantId() == null || coupon.getType() == null
+                || (coupon.getType() != 1 && coupon.getType() != 2)
+                || coupon.getValue() == null || coupon.getValue().signum() < 0
+                || coupon.getQuantity() == null || coupon.getQuantity() <= 0
+                || coupon.getStartTime() == null || coupon.getEndTime() == null
+                || !coupon.getStartTime().isBefore(coupon.getEndTime())) {
+            throw new IllegalArgumentException("invalid coupon fields");
+        }
+        if (coupon.getType() == 2 && (coupon.getValue().signum() <= 0
+                || coupon.getValue().compareTo(java.math.BigDecimal.ONE) > 0)) {
+            throw new IllegalArgumentException("discount must be greater than 0 and at most 1");
+        }
         coupon.setUsedQuantity(0);
         coupon.setCreateTime(LocalDateTime.now());
         coupon.setUpdateTime(LocalDateTime.now());

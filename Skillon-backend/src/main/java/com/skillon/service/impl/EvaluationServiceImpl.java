@@ -3,6 +3,7 @@ package com.skillon.service.impl;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.skillon.entity.Evaluation;
+import com.skillon.constant.OrderStatus;
 import com.skillon.entity.Merchant;
 import com.skillon.entity.Order;
 import com.skillon.entity.ServiceEntity;
@@ -13,6 +14,7 @@ import com.skillon.service.OrderService;
 import com.skillon.service.ServiceService;
 import jakarta.annotation.Resource;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -79,14 +81,23 @@ public class EvaluationServiceImpl extends ServiceImpl<EvaluationMapper, Evaluat
      * @return 是否创建成功
      */
     @Override
+    @Transactional(rollbackFor = Exception.class)
     public boolean createEvaluation(Evaluation evaluation) {
+        Order order = evaluation.getOrderId() == null ? null : orderService.getById(evaluation.getOrderId());
+        if (order == null || order.getStatus() != OrderStatus.COMPLETED
+                || !order.getUserId().equals(evaluation.getUserId())
+                || !order.getServiceId().equals(evaluation.getServiceId())
+                || Integer.valueOf(1).equals(order.getIsEvaluated())
+                || getByOrderId(order.getId()) != null
+                || evaluation.getRating() == null || evaluation.getRating() < 1 || evaluation.getRating() > 5) {
+            return false;
+        }
         evaluation.setCreateTime(LocalDateTime.now());
         evaluation.setUpdateTime(LocalDateTime.now());
         boolean result = save(evaluation);
         
         // 更新订单的评价状态
         if (result && evaluation.getOrderId() != null) {
-            Order order = orderService.getById(evaluation.getOrderId());
             if (order != null) {
                 order.setIsEvaluated(1);
                 order.setUpdateTime(LocalDateTime.now());

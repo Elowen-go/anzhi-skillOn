@@ -1,13 +1,14 @@
 import request from './request'
+import type { Id } from '../types'
 
 interface Service {
-  id: number
+  id: Id
   title: string
   description: string
   price: number
   category: string
   status: string
-  merchantId: number
+  merchantId: Id
   stock: number
   isLimited: boolean
   createdAt: string
@@ -28,7 +29,7 @@ export const serviceApi = {
   },
   
   // 获取商家的服务列表（只返回审核通过的）
-  getServicesByMerchantId: async (merchantId: number, params?: {
+  getServicesByMerchantId: async (merchantId: Id, params?: {
     keyword?: string
     status?: string
   }) => {
@@ -36,7 +37,7 @@ export const serviceApi = {
   },
   
   // 获取商家的所有服务列表（包括各种状态）
-  getAllServicesByMerchantId: async (merchantId: number, params?: {
+  getAllServicesByMerchantId: async (merchantId: Id, params?: {
     keyword?: string
     status?: string
   }) => {
@@ -52,7 +53,7 @@ export const serviceApi = {
   },
   
   // 获取服务详情
-  getServiceDetail: async (id: string | number) => {
+  getServiceDetail: async (id: Id) => {
     return request.get(`/service/${id}`)
   },
   
@@ -62,47 +63,47 @@ export const serviceApi = {
   },
   
   // 更新服务
-  updateService: async (id: number, data: Partial<Service>) => {
+  updateService: async (id: Id, data: Partial<Service>) => {
     return request.put(`/service/${id}`, data)
   },
   
   // 删除服务
-  deleteService: async (id: number) => {
+  deleteService: async (id: Id) => {
     return request.delete(`/service/${id}`)
   },
   
   // 上架/下架服务
-  updateServiceStatus: async (id: number, status: string) => {
+  updateServiceStatus: async (id: Id, status: string) => {
     return request.put(`/service/status/${id}`, null, { params: { status: status === 'active' ? 1 : 0 } })
   },
   
   // 更新服务库存
-  updateServiceStock: async (id: number, stock: number) => {
+  updateServiceStock: async (id: Id, stock: number) => {
     return request.put(`/service/stock/${id}`, { stock })
   },
   
   // 批量更新服务状态
-  batchUpdateStatus: async (ids: number[], status: number) => {
+  batchUpdateStatus: async (ids: Id[], status: number) => {
     return request.put(`/service/batch/status`, ids, { params: { status } })
   },
   
   // 批量删除服务
-  batchDelete: async (ids: number[]) => {
+  batchDelete: async (ids: Id[]) => {
     return request.delete(`/service/batch`, { data: ids })
   },
   
   // 根据用户ID获取服务列表
-  getServicesByUserId: async (userId: number | string) => {
+  getServicesByUserId: async (userId: Id) => {
     return request.get(`/service/user/${userId}`)
   },
 
   // 审核通过服务
-  approveService: async (id: number) => {
+  approveService: async (id: Id) => {
     return request.put(`/service/audit/${id}/approve`)
   },
 
   // 审核拒绝服务
-  rejectService: async (id: number, reason: string) => {
+  rejectService: async (id: Id, reason: string) => {
     return request.put(`/service/audit/${id}/reject`, null, { params: { reason } })
   },
   

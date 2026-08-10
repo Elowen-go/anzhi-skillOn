@@ -1,6 +1,8 @@
 package com.skillon.controller;
 
 import com.skillon.entity.Response;
+import jakarta.servlet.http.HttpServletRequest;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.FileSystemResource;
 import org.springframework.core.io.Resource;
@@ -8,166 +10,177 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.CrossOrigin;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestMethod;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.File;
 import java.io.IOException;
+import java.io.InputStream;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.util.Locale;
 import java.util.UUID;
 
-
-/**
- * 文件控制器
- */
+@Slf4j
 @RestController
 @RequestMapping({"/api/files", "/files"})
-@CrossOrigin(origins = "*", methods = {RequestMethod.GET, RequestMethod.POST, RequestMethod.PUT, RequestMethod.DELETE})
 public class FileController {
+
+    private static final long MAX_IMAGE_SIZE = 10 * 1024 * 1024;
+    private static final String[] ALLOWED_EXTENSIONS = {".jpg", ".jpeg", ".png", ".gif", ".webp"};
 
     @Value("${file.upload.path}")
     private String uploadPath;
 
-    @Value("${file.upload.url}")
-    private String uploadUrl;
-
-    /**
-     * 上传文件
-     * @param file 文件对象
-     * @return 文件访问URL或错误信息
-     */
     @PostMapping("/upload")
+    @PreAuthorize("isAuthenticated()")
     public Response<String> uploadFile(@RequestParam("file") MultipartFile file) {
-        if (file.isEmpty()) {
-            return Response.error(400, "文件不能为空");
-        }
-
-        try {
-            // 确保上传目录存在
-            File directory = new File(uploadPath);
-            if (!directory.exists()) {
-                directory.mkdirs();
-            }
-
-            // 生成唯一文件名
-            String originalFilename = file.getOriginalFilename();
-            String fileExtension = originalFilename.substring(originalFilename.lastIndexOf("."));
-            String fileName = UUID.randomUUID().toString() + fileExtension;
-
-            // 保存文件
-            File dest = new File(uploadPath + File.separator + fileName);
-            file.transferTo(dest);
-
-            // 返回文件名（不是完整URL，更灵活）
-            return Response.success(fileName);
-        } catch (IOException e) {
-            e.printStackTrace();
-            return Response.error(500, "文件上传失败");
-        }
+        return saveImage(file, uploadPath, "");
     }
 
-    /**
-     * 下载文件（支持子目录）
-     * @param filePath 文件路径或错误信息
-     * @return 文件资源或错误信息
-     */
+    @PostMapping("/badge-upload")
+    @PreAuthorize("hasRole('ADMIN')")
+    public Response<String> uploadBadge(@RequestParam("file") MultipartFile file) {
+        return saveImage(file, uploadPath + File.separator + "badges", "badges/");
+    }
+
     @GetMapping("/**")
-    public ResponseEntity<Resource> downloadFile(jakarta.servlet.http.HttpServletRequest request) {
+    public ResponseEntity<Resource> downloadFile(HttpServletRequest request) {
         try {
-            String requestURI = request.getRequestURI();
-            System.out.println("收到文件请求: " + requestURI);
-            
-            String filePath;
-            if (requestURI.startsWith("/api/files/")) {
-                filePath = requestURI.substring("/api/files/".length());
-            } else if (requestURI.startsWith("/files/")) {
-                filePath = requestURI.substring("/files/".length());
-            } else {
+            String filePath = extractFilePath(request.getRequestURI());
+            if (filePath == null) {
                 return ResponseEntity.status(HttpStatus.NOT_FOUND).body(null);
             }
-            
-            // URL解码处理中文文件名
-            filePath = java.net.URLDecoder.decode(filePath, "UTF-8");
-            System.out.println("解码后的文件路径: " + filePath);
-            System.out.println("uploadPath: " + uploadPath);
-            
-            File file = new File(uploadPath + File.separator + filePath);
-            System.out.println("完整文件路径: " + file.getAbsolutePath());
-            System.out.println("文件是否存在: " + file.exists());
-            
-            if (!file.exists()) {
+
+            filePath = java.net.URLDecoder.decode(filePath, java.nio.charset.StandardCharsets.UTF_8);
+            Path root = Paths.get(uploadPath).toAbsolutePath().normalize();
+            Path requested = root.resolve(filePath).normalize();
+            if (!requested.startsWith(root)) {
+                return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(null);
+            }
+
+            File file = requested.toFile();
+            if (!file.exists() || !file.isFile()) {
                 return ResponseEntity.status(HttpStatus.NOT_FOUND).body(null);
             }
 
             Resource resource = new FileSystemResource(file);
-            HttpHeaders headers = new HttpHeaders();
-            // URL编码文件名，避免中文导致的错误
-            String encodedFileName = java.net.URLEncoder.encode(file.getName(), "UTF-8");
-            headers.add(HttpHeaders.CONTENT_DISPOSITION, "inline; filename*=UTF-8''" + encodedFileName);
-
-            // 根据文件类型设置Content-Type
-            MediaType mediaType = MediaType.IMAGE_PNG;
-            String fileName = file.getName().toLowerCase();
-            if (fileName.endsWith(".jpg") || fileName.endsWith(".jpeg")) {
-                mediaType = MediaType.IMAGE_JPEG;
-            } else if (fileName.endsWith(".png")) {
-                mediaType = MediaType.IMAGE_PNG;
-            } else if (fileName.endsWith(".gif")) {
-                mediaType = MediaType.IMAGE_GIF;
-            } else if (fileName.endsWith(".webp")) {
-                mediaType = new MediaType("image", "webp");
-            }
+            String encodedFileName = java.net.URLEncoder.encode(file.getName(), java.nio.charset.StandardCharsets.UTF_8);
 
             return ResponseEntity.ok()
-                    .headers(headers)
+                    .header(HttpHeaders.CONTENT_DISPOSITION, "inline; filename*=UTF-8''" + encodedFileName)
                     .contentLength(file.length())
-                    .contentType(mediaType)
+                    .contentType(resolveMediaType(file.getName()))
                     .body(resource);
         } catch (Exception e) {
-            e.printStackTrace();
+            log.error("File download failed", e);
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(null);
         }
     }
-    
-    /**
-     * 上传徽章图片
-     * @param file 徽章图片文件
-     * @return 文件访问URL或错误信息
-     */
-    @PostMapping("/badge-upload")
-    public Response<String> uploadBadge(@RequestParam("file") MultipartFile file) {
-        if (file.isEmpty()) {
-            return Response.error(400, "文件不能为空");
+
+    private Response<String> saveImage(MultipartFile file, String targetPath, String returnPrefix) {
+        if (file.isEmpty() || file.getSize() > MAX_IMAGE_SIZE) {
+            return Response.error(400, "File is empty or too large");
         }
 
         try {
-            // 徽章上传目录
-            String badgePath = uploadPath + File.separator + "badges";
-            File directory = new File(badgePath);
-            if (!directory.exists()) {
-                directory.mkdirs();
+            File directory = new File(targetPath);
+            if (!directory.exists() && !directory.mkdirs()) {
+                return Response.error(500, "Upload directory creation failed");
             }
 
-            // 生成唯一文件名
-            String originalFilename = file.getOriginalFilename();
-            String fileExtension = originalFilename.substring(originalFilename.lastIndexOf("."));
-            String fileName = UUID.randomUUID().toString() + fileExtension;
+            String fileExtension = getAllowedExtension(file.getOriginalFilename());
+            if (fileExtension == null || !isValidImageContent(file, fileExtension)) {
+                return Response.error(400, "Only jpg, jpeg, png, gif and webp images are supported");
+            }
 
-            // 保存文件
-            File dest = new File(badgePath + File.separator + fileName);
+            String fileName = UUID.randomUUID() + fileExtension;
+            File dest = new File(directory, fileName);
             file.transferTo(dest);
-
-            // 返回文件名（不是完整URL，更灵活）
-            return Response.success("badges/" + fileName);
+            return Response.success(returnPrefix + fileName);
         } catch (IOException e) {
-            e.printStackTrace();
-            return Response.error(500, "徽章上传失败");
+            log.error("File upload failed", e);
+            return Response.error(500, "File upload failed");
         }
+    }
+
+    private String extractFilePath(String requestURI) {
+        if (requestURI.startsWith("/api/files/")) {
+            return requestURI.substring("/api/files/".length());
+        }
+        if (requestURI.startsWith("/files/")) {
+            return requestURI.substring("/files/".length());
+        }
+        return null;
+    }
+
+    private MediaType resolveMediaType(String fileName) {
+        String lower = fileName.toLowerCase(Locale.ROOT);
+        if (lower.endsWith(".jpg") || lower.endsWith(".jpeg")) {
+            return MediaType.IMAGE_JPEG;
+        }
+        if (lower.endsWith(".gif")) {
+            return MediaType.IMAGE_GIF;
+        }
+        if (lower.endsWith(".webp")) {
+            return new MediaType("image", "webp");
+        }
+        return MediaType.IMAGE_PNG;
+    }
+
+    private String getAllowedExtension(String originalFilename) {
+        if (originalFilename == null) {
+            return null;
+        }
+        String lower = originalFilename.toLowerCase(Locale.ROOT);
+        for (String extension : ALLOWED_EXTENSIONS) {
+            if (lower.endsWith(extension)) {
+                return extension;
+            }
+        }
+        return null;
+    }
+
+    private boolean isValidImageContent(MultipartFile file, String extension) throws IOException {
+        byte[] header = new byte[12];
+        int length;
+        try (InputStream inputStream = file.getInputStream()) {
+            length = inputStream.read(header);
+        }
+        if (length < 4) {
+            return false;
+        }
+        return switch (extension) {
+            case ".jpg", ".jpeg" -> isJpeg(header, length);
+            case ".png" -> isPng(header, length);
+            case ".gif" -> isGif(header, length);
+            case ".webp" -> isWebp(header, length);
+            default -> false;
+        };
+    }
+
+    private boolean isJpeg(byte[] header, int length) {
+        return length >= 3 && (header[0] & 0xFF) == 0xFF && (header[1] & 0xFF) == 0xD8 && (header[2] & 0xFF) == 0xFF;
+    }
+
+    private boolean isPng(byte[] header, int length) {
+        return length >= 8
+                && (header[0] & 0xFF) == 0x89 && header[1] == 0x50 && header[2] == 0x4E && header[3] == 0x47
+                && header[4] == 0x0D && header[5] == 0x0A && header[6] == 0x1A && header[7] == 0x0A;
+    }
+
+    private boolean isGif(byte[] header, int length) {
+        return length >= 6 && header[0] == 0x47 && header[1] == 0x49 && header[2] == 0x46
+                && header[3] == 0x38 && (header[4] == 0x37 || header[4] == 0x39) && header[5] == 0x61;
+    }
+
+    private boolean isWebp(byte[] header, int length) {
+        return length >= 12 && header[0] == 0x52 && header[1] == 0x49 && header[2] == 0x46 && header[3] == 0x46
+                && header[8] == 0x57 && header[9] == 0x45 && header[10] == 0x42 && header[11] == 0x50;
     }
 }

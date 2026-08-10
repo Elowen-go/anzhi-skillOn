@@ -10,6 +10,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.security.access.prepost.PreAuthorize;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -34,7 +35,7 @@ public class CategoryController {
      * @return 分类实体列表或错误信息
      */
     @GetMapping
-    @Cacheable(value = "categories", key = "'all'")
+    @Cacheable(value = "categories", key = "'all:' + #name")
     @RateLimit(window = 60, limit = 30)
     public Response<List<Category>> getAllCategories(@RequestParam(required = false) String name) {
         QueryWrapper<Category> queryWrapper = new QueryWrapper<>();
@@ -103,6 +104,7 @@ public class CategoryController {
      * @return 创建后的分类实体
      */
     @PostMapping
+    @PreAuthorize("hasRole('ADMIN')")
     @CacheEvict(value = "categories", allEntries = true)
     public Response<Category> createCategory(@RequestBody Category category) {
         category.setCreateTime(LocalDateTime.now());
@@ -122,6 +124,7 @@ public class CategoryController {
      * @return 更新后的分类实体
      */
     @PutMapping("/{id}")
+    @PreAuthorize("hasRole('ADMIN')")
     @CacheEvict(value = "categories", allEntries = true)
     public Response<Category> updateCategory(@PathVariable Long id, @RequestBody Category category) {
         category.setId(id);
@@ -140,6 +143,7 @@ public class CategoryController {
      * @return 是否删除成功
      */
     @DeleteMapping("/{id}")
+    @PreAuthorize("hasRole('ADMIN')")
     @CacheEvict(value = "categories", allEntries = true)
     public Response<Boolean> deleteCategory(@PathVariable Long id) {
         boolean result = categoryService.removeById(id);

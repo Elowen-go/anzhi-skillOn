@@ -110,7 +110,7 @@
 import { ref, reactive } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
-import { Connection, Shop, User, Setting, Lock } from '@element-plus/icons-vue'
+import { Connection, Shop, User, Lock } from '@element-plus/icons-vue'
 import { useUserStore } from '../stores/user'
 
 const router = useRouter()

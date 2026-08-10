@@ -216,7 +216,7 @@ const handleRegister = async () => {
     if (valid) {
       loading.value = true
       try {
-        const response = await authApi.register({
+        await authApi.register({
           username: registerForm.username,
           password: registerForm.password,
           email: registerForm.email,

@@ -23,16 +23,16 @@
           class="status-select"
         >
           <el-option label="全部" value="all" />
-          <el-option label="待支付" value="pending" />
-          <el-option label="已支付" value="paid" />
-          <el-option label="待接单" value="waiting_for_accept" />
-          <el-option label="待服务" value="waiting_for_service" />
-          <el-option label="服务中" value="in_service" />
-          <el-option label="待验收" value="waiting_for_approval" />
-          <el-option label="已完成" value="completed" />
-          <el-option label="售后中" value="after_sale" />
-          <el-option label="已退款" value="refunded" />
-          <el-option label="已取消" value="cancelled" />
+          <el-option :label="ORDER_STATUS_TEXT[ORDER_STATUS.UNPAID]" :value="ORDER_STATUS.UNPAID" />
+          <el-option :label="ORDER_STATUS_TEXT[ORDER_STATUS.PAID]" :value="ORDER_STATUS.PAID" />
+          <el-option :label="ORDER_STATUS_TEXT[ORDER_STATUS.WAITING_ACCEPTANCE]" :value="ORDER_STATUS.WAITING_ACCEPTANCE" />
+          <el-option :label="ORDER_STATUS_TEXT[ORDER_STATUS.WAITING_SERVICE]" :value="ORDER_STATUS.WAITING_SERVICE" />
+          <el-option :label="ORDER_STATUS_TEXT[ORDER_STATUS.IN_SERVICE]" :value="ORDER_STATUS.IN_SERVICE" />
+          <el-option :label="ORDER_STATUS_TEXT[ORDER_STATUS.WAITING_CONFIRMATION]" :value="ORDER_STATUS.WAITING_CONFIRMATION" />
+          <el-option :label="ORDER_STATUS_TEXT[ORDER_STATUS.COMPLETED]" :value="ORDER_STATUS.COMPLETED" />
+          <el-option :label="ORDER_STATUS_TEXT[ORDER_STATUS.AFTER_SALE]" :value="ORDER_STATUS.AFTER_SALE" />
+          <el-option :label="ORDER_STATUS_TEXT[ORDER_STATUS.REFUNDED]" :value="ORDER_STATUS.REFUNDED" />
+          <el-option :label="ORDER_STATUS_TEXT[ORDER_STATUS.CANCELLED]" :value="ORDER_STATUS.CANCELLED" />
         </el-select>
         <el-date-picker
           v-model="dateRange"
@@ -71,7 +71,7 @@
         <el-table-column prop="paidAt" label="支付时间" width="180" />
         <el-table-column label="倒计时" width="150">
           <template #default="scope">
-            <div v-if="scope.row.status === 'waiting_for_accept'" class="countdown-cell">
+            <div v-if="scope.row.status === ORDER_STATUS.WAITING_ACCEPTANCE" class="countdown-cell">
               <span class="countdown-text" :class="{ 'countdown-warning': getOrderCountdown(scope.row) < 3600, 'countdown-danger': getOrderCountdown(scope.row) < 1800 }">
                 {{ getCountdownText(scope.row) }}
               </span>
@@ -87,15 +87,7 @@
               查看
             </el-button>
             <el-button
-              v-if="scope.row.status === 'pending'"
-              type="danger"
-              size="small"
-              @click="cancelOrder(scope.row.id)"
-            >
-              取消
-            </el-button>
-            <el-button
-              v-if="scope.row.status === 'paid' || scope.row.status === 'waiting_for_accept'"
+              v-if="scope.row.status === ORDER_STATUS.WAITING_ACCEPTANCE"
               type="success"
               size="small"
               @click="acceptOrder(scope.row.id)"
@@ -103,7 +95,7 @@
               接单
             </el-button>
             <el-button
-              v-if="scope.row.status === 'paid' || scope.row.status === 'waiting_for_accept'"
+              v-if="scope.row.status === ORDER_STATUS.WAITING_ACCEPTANCE"
               type="danger"
               size="small"
               @click="rejectOrder(scope.row.id)"
@@ -111,7 +103,7 @@
               拒单
             </el-button>
             <el-button
-              v-if="scope.row.status === 'waiting_for_service'"
+              v-if="scope.row.status === ORDER_STATUS.WAITING_SERVICE"
               type="success"
               size="small"
               @click="startService(scope.row.id)"
@@ -119,20 +111,12 @@
               开始服务
             </el-button>
             <el-button
-              v-if="scope.row.status === 'in_service'"
+              v-if="scope.row.status === ORDER_STATUS.IN_SERVICE"
               type="success"
               size="small"
               @click="applyComplete(scope.row.id)"
             >
               申请完成
-            </el-button>
-            <el-button
-              v-if="scope.row.status === 'after_sale'"
-              type="warning"
-              size="small"
-              @click="handleRefund(scope.row)"
-            >
-              处理退款
             </el-button>
           </template>
         </el-table-column>
@@ -256,35 +240,6 @@
       </template>
     </el-dialog>
 
-    <!-- 退款处理对话框 -->
-    <el-dialog v-model="refundDialogVisible" title="处理退款申请" width="500px">
-      <el-form :model="refundForm" label-width="100px">
-        <el-form-item label="订单编号">
-          <span>{{ refundForm.orderNo }}</span>
-        </el-form-item>
-        <el-form-item label="退款金额">
-          <span class="refund-amount">¥{{ refundForm.amount.toFixed(2) }}</span>
-        </el-form-item>
-        <el-form-item label="退款原因">
-          <span>{{ refundForm.reason || '无' }}</span>
-        </el-form-item>
-        <el-form-item label="处理备注" required>
-          <el-input
-            v-model="refundForm.processingNotes"
-            type="textarea"
-            :rows="3"
-            placeholder="请输入处理备注..."
-            maxlength="500"
-            show-word-limit
-          />
-        </el-form-item>
-      </el-form>
-      <template #footer>
-        <el-button @click="refundDialogVisible = false">取消</el-button>
-        <el-button type="success" @click="approveRefund" :loading="refundLoading">通过退款</el-button>
-        <el-button type="danger" @click="rejectRefund" :loading="refundLoading">驳回退款</el-button>
-      </template>
-    </el-dialog>
   </div>
 </template>
 
@@ -294,16 +249,16 @@ import { Search } from '@element-plus/icons-vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { orderApi } from '../../api/order'
 import { merchantApi } from '../../api/merchant'
-import { refundApi } from '../../api/refund'
+import { ORDER_STATUS, ORDER_STATUS_TEXT, ORDER_STATUS_TYPE } from '../../constants/orderStatus'
 
 const orderId = ref('')
 const customerName = ref('')
-const orderStatus = ref('all')
+const orderStatus = ref<number | 'all'>('all')
 const dateRange = ref<[Date, Date] | null>(null)
 
 const currentPage = ref(1)
 const pageSize = ref(10)
-const totalOrders = ref(50)
+const totalOrders = ref(0)
 
 const orders = ref<Order[]>([])
 const loading = ref(false)
@@ -330,16 +285,6 @@ const orderDetail = ref({
   isEvaluated: 0
 })
 
-const refundDialogVisible = ref(false)
-const refundLoading = ref(false)
-const refundForm = ref({
-  orderId: 0,
-  orderNo: '',
-  amount: 0,
-  reason: '',
-  processingNotes: ''
-})
-
 // 倒计时相关
 const countdownTimer = ref<number | null>(null)
 
@@ -348,7 +293,7 @@ interface Order {
   serviceName: string
   customerName: string
   price: number
-  status: string
+  status: number
   createdAt: string
   paidAt: string | null
   paymentTime?: string
@@ -384,41 +329,13 @@ const filteredOrders = computed(() => {
   return result
 })
 
-const getStatusType = (status: string) => {
-  switch (status) {
-    case 'pending': return 'warning'
-    case 'paid': return 'success'
-    case 'waiting_for_accept': return 'warning'
-    case 'waiting_for_service': return 'warning'
-    case 'in_service': return 'primary'
-    case 'waiting_for_approval': return 'success'
-    case 'completed': return 'success'
-    case 'after_sale': return 'danger'
-    case 'refunded': return 'danger'
-    case 'cancelled': return 'danger'
-    default: return 'info'
-  }
-}
+const getStatusType = (status: number) => ORDER_STATUS_TYPE[status] || 'info'
 
-const getStatusText = (status: string) => {
-  switch (status) {
-    case 'pending': return '待支付'
-    case 'paid': return '已支付'
-    case 'waiting_for_accept': return '待接单'
-    case 'waiting_for_service': return '待服务'
-    case 'in_service': return '服务中'
-    case 'waiting_for_approval': return '待验收'
-    case 'completed': return '已完成'
-    case 'after_sale': return '售后中'
-    case 'refunded': return '已退款'
-    case 'cancelled': return '已取消'
-    default: return '未知'
-  }
-}
+const getStatusText = (status: number) => ORDER_STATUS_TEXT[status] || '未知状态'
 
 // 计算订单倒计时（秒）
 const getOrderCountdown = (order: Order): number => {
-  if (order.status !== 'waiting_for_accept') {
+  if (order.status !== ORDER_STATUS.WAITING_ACCEPTANCE) {
     return 0
   }
   
@@ -465,7 +382,7 @@ const loadOrders = async () => {
       return
     }
 
-    const merchantResponse = await merchantApi.getMerchantByUserId(parseInt(userId)) as any
+    const merchantResponse = await merchantApi.getMerchantByUserId(userId) as any
     const merchant = merchantResponse.data?.data || merchantResponse.data || merchantResponse
 
     if (!merchant || !merchant.id) {
@@ -482,43 +399,23 @@ const loadOrders = async () => {
     if (orderId.value) params.id = orderId.value
     if (customerName.value) params.customerName = customerName.value
     if (orderStatus.value !== 'all') {
-      const statusMap: Record<string, number> = {
-        'pending': 0,
-        'paid': 1,
-        'waiting_for_accept': 2,
-        'waiting_for_service': 3,
-        'in_service': 4,
-        'waiting_for_approval': 5,
-        'completed': 6,
-        'after_sale': 7,
-        'refunded': 8,
-        'cancelled': 9
-      }
-      params.status = statusMap[orderStatus.value] || 0
+      params.status = orderStatus.value
     }
 
     const response = await orderApi.getOrders(params) as any
-    const orderList = response.data?.data || response.data || response || []
+    const payload = response.data || {}
+    const orderList = Array.isArray(payload) ? payload : (payload.records || [])
 
     orders.value = orderList.map((order: any) => ({
       ...order,
-      status: order.status === 0 ? 'pending' :
-              order.status === 1 ? 'paid' :
-              order.status === 2 ? 'waiting_for_accept' :
-              order.status === 3 ? 'waiting_for_service' :
-              order.status === 4 ? 'in_service' :
-              order.status === 5 ? 'waiting_for_approval' :
-              order.status === 6 ? 'completed' :
-              order.status === 7 ? 'after_sale' :
-              order.status === 8 ? 'refunded' :
-              order.status === 9 ? 'cancelled' : 'pending',
+      status: Number(order.status),
       customerName: order.userName || order.contactName,
       createdAt: order.createTime || order.createdAt,
       paidAt: order.paymentTime || order.payTime || order.paidAt,
       paymentTime: order.paymentTime,
       createTime: order.createTime
     }))
-    totalOrders.value = orders.value.length
+    totalOrders.value = Number(Array.isArray(payload) ? orders.value.length : payload.total || 0)
   } catch (err) {
     error.value = '数据加载失败，请稍后重试'
   } finally {
@@ -636,9 +533,12 @@ const cancelOrder = async (id: string) => {
   })
 }
 
+// Merchant cancellation is intentionally unavailable; only reject-before-accept is supported.
+void cancelOrder
+
 const acceptOrder = async (id: string) => {
   try {
-    await orderApi.updateOrderStatus(id, 3)
+    await orderApi.updateOrderStatus(id, ORDER_STATUS.WAITING_SERVICE)
     ElMessage.success('订单已接单')
     loadOrders()
   } catch (err) {
@@ -653,7 +553,7 @@ const rejectOrder = async (id: string) => {
     type: 'warning'
   }).then(async () => {
     try {
-      await orderApi.updateOrderStatus(id, 9)
+      await orderApi.rejectOrder(id)
       ElMessage.success('订单已拒绝')
       loadOrders()
     } catch (err) {
@@ -666,7 +566,7 @@ const rejectOrder = async (id: string) => {
 
 const startService = async (id: string) => {
   try {
-    await orderApi.updateOrderStatus(id, 4)
+    await orderApi.updateOrderStatus(id, ORDER_STATUS.IN_SERVICE)
     ElMessage.success('服务已开始')
     loadOrders()
   } catch (err) {
@@ -676,82 +576,11 @@ const startService = async (id: string) => {
 
 const applyComplete = async (id: string) => {
   try {
-    await orderApi.updateOrderStatus(id, 5)
+    await orderApi.updateOrderStatus(id, ORDER_STATUS.WAITING_CONFIRMATION)
     ElMessage.success('已申请完成服务')
     loadOrders()
   } catch (err) {
     ElMessage.error('操作失败，请稍后重试')
-  }
-}
-
-const handleRefund = async (order: any) => {
-  try {
-    const refundResponse = await refundApi.getByOrderId(order.id) as any
-    const refund = refundResponse.data?.data || refundResponse.data
-    if (refund) {
-      refundForm.value = {
-        orderId: order.id,
-        orderNo: order.orderNo || order.id,
-        amount: order.price || 0,
-        reason: refund.reason || '',
-        processingNotes: ''
-      }
-      refundDialogVisible.value = true
-    } else {
-      ElMessage.error('未找到退款申请')
-    }
-  } catch (err) {
-    ElMessage.error('获取退款信息失败')
-  }
-}
-
-const approveRefund = async () => {
-  if (!refundForm.value.processingNotes.trim()) {
-    ElMessage.warning('请输入处理备注')
-    return
-  }
-
-  try {
-    refundLoading.value = true
-    const refundResponse = await refundApi.getByOrderId(refundForm.value.orderId.toString()) as any
-    const refund = refundResponse.data?.data || refundResponse.data
-    if (refund && refund.id) {
-      await refundApi.processRefund(refund.id, 1, refundForm.value.processingNotes)
-      ElMessage.success('已通过退款申请')
-      refundDialogVisible.value = false
-      loadOrders()
-    } else {
-      ElMessage.error('未找到退款记录')
-    }
-  } catch (err) {
-    ElMessage.error('操作失败，请稍后重试')
-  } finally {
-    refundLoading.value = false
-  }
-}
-
-const rejectRefund = async () => {
-  if (!refundForm.value.processingNotes.trim()) {
-    ElMessage.warning('请输入处理备注')
-    return
-  }
-
-  try {
-    refundLoading.value = true
-    const refundResponse = await refundApi.getByOrderId(refundForm.value.orderId.toString()) as any
-    const refund = refundResponse.data?.data || refundResponse.data
-    if (refund && refund.id) {
-      await refundApi.processRefund(refund.id, 2, refundForm.value.processingNotes)
-      ElMessage.success('已驳回退款申请')
-      refundDialogVisible.value = false
-      loadOrders()
-    } else {
-      ElMessage.error('未找到退款记录')
-    }
-  } catch (err) {
-    ElMessage.error('操作失败，请稍后重试')
-  } finally {
-    refundLoading.value = false
   }
 }
 

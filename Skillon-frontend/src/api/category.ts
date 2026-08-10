@@ -1,9 +1,10 @@
 import request from './request'
+import type { Id } from '../types'
 
 export interface Category {
-  id: number
+  id: Id
   name: string
-  parentId?: number
+  parentId?: Id
   level?: number
   sort?: number
   children?: Category[]
@@ -27,7 +28,7 @@ export const categoryApi = {
   /**
    * 获取分类详情
    */
-  getCategoryById: async (id: number) => {
+  getCategoryById: async (id: Id) => {
     return request.get(`/categories/${id}`)
   },
 
@@ -41,14 +42,14 @@ export const categoryApi = {
   /**
    * 更新分类
    */
-  updateCategory: async (id: number, category: Partial<Category>) => {
+  updateCategory: async (id: Id, category: Partial<Category>) => {
     return request.put(`/categories/${id}`, category)
   },
 
   /**
    * 删除分类
    */
-  deleteCategory: async (id: number) => {
+  deleteCategory: async (id: Id) => {
     return request.delete(`/categories/${id}`)
   }
 }

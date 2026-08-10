@@ -1,8 +1,9 @@
 import request from './request'
+import type { Id } from '../types'
 
 export const userApi = {
   // 根据用户ID获取用户信息
-  getUserById: async (userId: string | number) => {
+  getUserById: async (userId: Id) => {
     return request.get(`/user/${userId}`)
   },
 
@@ -43,12 +44,12 @@ export const userApi = {
   },
 
   // 删除用户（管理端）
-  deleteUser: async (id: number) => {
+  deleteUser: async (id: Id) => {
     return request.delete(`/user/${id}`)
   },
 
   // 修改用户状态（管理端）
-  updateUserStatus: async (id: number, status: number) => {
+  updateUserStatus: async (id: Id, status: number) => {
     return request.put(`/user/status/${id}/${status}`)
   }
 }

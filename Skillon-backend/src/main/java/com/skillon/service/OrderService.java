@@ -8,12 +8,18 @@ import java.util.List;
 public interface OrderService extends IService<Order> {
     Order createOrder(Order order);
     List<Order> getOrdersByUserId(Long userId, Integer page, Integer size, Integer status);
+    long countOrdersByUserId(Long userId, Integer status);
     List<Order> getOrdersByMerchantId(Long merchantId, Integer page, Integer size, Integer status);
+    long countOrdersByMerchantId(Long merchantId, Integer status);
     Order getOrderById(Long orderId);
     Order getByOrderNo(String orderNo);
     boolean updateOrderStatus(Long orderId, Integer status);
+    boolean updateOrderStatus(Long orderId, Integer status, Integer operatorRole);
     boolean payOrder(Long orderId, Integer paymentMethod);
+    boolean markOrderPaid(Long orderId, Integer paymentMethod, String tradeNo);
     boolean cancelOrder(Long orderId);
+    boolean cancelOrder(Long orderId, boolean admin);
+    boolean rejectOrder(Long orderId);
     boolean completeOrder(Long orderId);
 
     // 仪表盘统计方法

@@ -10,47 +10,47 @@ export const evaluationApi = {
     content: string
     images?: string
   }) => {
-    return request.post('/api/evaluations', data)
+    return request.post('/evaluations', data)
   },
 
   // 获取商家的评价列表
   getMerchantEvaluations: async (merchantId: string) => {
-    return request.get(`/api/evaluations/merchant/${merchantId}`)
+    return request.get(`/evaluations/merchant/${merchantId}`)
   },
 
   // 获取服务的评价列表
   getServiceEvaluations: async (serviceId: string, page: number = 1, size: number = 10) => {
-    return request.get(`/api/evaluations/service/${serviceId}`, { params: { page, size } })
+    return request.get(`/evaluations/service/${serviceId}`, { params: { page, size } })
   },
 
   // 回复评价
   replyToEvaluation: async (evaluationId: string, reply: string) => {
-    return request.put(`/api/evaluations/reply/${evaluationId}`, { reply })
+    return request.put(`/evaluations/reply/${evaluationId}`, { reply })
   },
 
   // 获取商家的平均评分
   getMerchantAverageRating: async (merchantId: string) => {
-    return request.get(`/api/evaluations/merchant/${merchantId}/average-rating`)
+    return request.get(`/evaluations/merchant/${merchantId}/average-rating`)
   },
 
   // 获取评价趋势
   getEvaluationTrend: async (merchantId: string, period: string) => {
-    return request.get(`/api/evaluations/merchant/${merchantId}/trend`, { params: { period } })
+    return request.get(`/evaluations/merchant/${merchantId}/trend`, { params: { period } })
   },
 
   // 获取服务评价对比
   getServiceEvaluationComparison: async (merchantId: string) => {
-    return request.get(`/api/evaluations/merchant/${merchantId}/service-comparison`)
+    return request.get(`/evaluations/merchant/${merchantId}/service-comparison`)
   },
 
   // 获取评价关键词
   getEvaluationKeywords: async (merchantId: string, limit: number) => {
-    return request.get(`/api/evaluations/merchant/${merchantId}/keywords`, { params: { limit } })
+    return request.get(`/evaluations/merchant/${merchantId}/keywords`, { params: { limit } })
   },
 
   // 获取用户的评价列表（包含订单评价和技能交换评价）
   getUserEvaluations: async (userId: string) => {
-    return request.get(`/api/evaluations/user/${userId}`)
+    return request.get(`/evaluations/user/${userId}`)
   },
 
   // 获取所有评价列表（管理员使用）
@@ -59,21 +59,21 @@ export const evaluationApi = {
     if (rating !== undefined) {
       params.rating = rating
     }
-    return request.get('/api/evaluations/all', { params })
+    return request.get('/evaluations/all', { params })
   },
 
   // 删除评价（管理员使用）
   deleteEvaluation: async (id: string) => {
-    return request.delete(`/api/evaluations/${id}`)
+    return request.delete(`/evaluations/${id}`)
   },
 
   // 获取服务的评分分布（1-5星各多少个）
   getServiceRatingDistribution: async (serviceId: string) => {
-    return request.get(`/api/evaluations/service/${serviceId}/rating-distribution`)
+    return request.get(`/evaluations/service/${serviceId}/rating-distribution`)
   },
 
   // 获取商家的评分分布（1-5星各多少个）
   getMerchantRatingDistribution: async (merchantId: string) => {
-    return request.get(`/api/evaluations/merchant/${merchantId}/rating-distribution`)
+    return request.get(`/evaluations/merchant/${merchantId}/rating-distribution`)
   }
 }

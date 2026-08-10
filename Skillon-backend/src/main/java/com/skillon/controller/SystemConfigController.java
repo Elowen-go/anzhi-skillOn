@@ -9,6 +9,8 @@ import com.skillon.service.OperationLogService;
 import com.skillon.service.SystemConfigService;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.security.access.prepost.PreAuthorize;
 
 import jakarta.servlet.http.HttpServletRequest;
 import java.util.HashMap;
@@ -20,6 +22,9 @@ public class SystemConfigController {
 
     private final SystemConfigService systemConfigService;
     private final OperationLogService operationLogService;
+
+    @Value("${server.port}")
+    private int serverPort;
 
     public SystemConfigController(SystemConfigService systemConfigService, OperationLogService operationLogService) {
         this.systemConfigService = systemConfigService;
@@ -40,6 +45,7 @@ public class SystemConfigController {
      * @return 包含邮件配置的映射
      */
     @GetMapping("/email")
+    @PreAuthorize("hasRole('ADMIN')")
     public Response<Map<String, String>> getEmailConfig() {
         return Response.success(systemConfigService.getEmailConfig());
     }
@@ -49,6 +55,7 @@ public class SystemConfigController {
      * @return 包含支付配置的映射
      */
     @GetMapping("/payment")
+    @PreAuthorize("hasRole('ADMIN')")
     public Response<Map<String, String>> getPaymentConfig() {
         return Response.success(systemConfigService.getPaymentConfig());
     }
@@ -59,6 +66,7 @@ public class SystemConfigController {
      * @return 无内容响应
      */
     @PostMapping("/basic")
+    @PreAuthorize("hasRole('ADMIN')")
     public Response<Void> updateBasicConfig(@RequestBody Map<String, String> config, HttpServletRequest request) {
         systemConfigService.updateBasicConfig(config);
         logOperation(request, "更新基础配置", 1);
@@ -71,6 +79,7 @@ public class SystemConfigController {
      * @return 无内容响应
      */
     @PostMapping("/email")
+    @PreAuthorize("hasRole('ADMIN')")
     public Response<Void> updateEmailConfig(@RequestBody Map<String, String> config, HttpServletRequest request) {
         systemConfigService.updateEmailConfig(config);
         logOperation(request, "更新邮件配置", 1);
@@ -83,6 +92,7 @@ public class SystemConfigController {
      * @return 无内容响应
      */
     @PostMapping("/payment")
+    @PreAuthorize("hasRole('ADMIN')")
     public Response<Void> updatePaymentConfig(@RequestBody Map<String, String> config, HttpServletRequest request) {
         systemConfigService.updatePaymentConfig(config);
         logOperation(request, "更新支付配置", 1);
@@ -96,6 +106,7 @@ public class SystemConfigController {
      * @return 包含操作日志的分页结果
      */
     @GetMapping("/logs")
+    @PreAuthorize("hasRole('ADMIN')")
     public Response<Page<OperationLog>> getLogs(@RequestParam(defaultValue = "1") int page, @RequestParam(defaultValue = "10") int size) {
         Page<OperationLog> pageResult = new Page<>(page, size);
         Page<OperationLog> result = operationLogService.page(pageResult, 
@@ -108,12 +119,15 @@ public class SystemConfigController {
      * @return 包含系统信息的映射
      */
     @GetMapping("/info")
+    @PreAuthorize("hasRole('ADMIN')")
     public Response<Map<String, Object>> getSystemInfo() {
         Map<String, Object> info = new HashMap<>();
         info.put("systemName", systemConfigService.getConfigValue("systemName") != null ? systemConfigService.getConfigValue("systemName") : "SkillOn");
         info.put("version", "1.0.0");
         info.put("environment", "production");
-        info.put("serverAddress", systemConfigService.getConfigValue("serverAddress") != null ? systemConfigService.getConfigValue("serverAddress") : "http://localhost:8080");
+        info.put("serverAddress", systemConfigService.getConfigValue("serverAddress") != null
+                ? systemConfigService.getConfigValue("serverAddress")
+                : "http://localhost:" + serverPort);
         info.put("databaseStatus", "online");
         info.put("cacheStatus", "online");
         info.put("status", "running");

@@ -136,6 +136,7 @@ import { serviceApi } from '../../api/service'
 import { merchantApi } from '../../api/merchant'
 import { categoryApi } from '../../api/category'
 import ServiceForm from '../../components/ServiceForm.vue'
+import type { Id } from '../../types'
 
 // 搜索和筛选
 const searchQuery = ref('')
@@ -149,7 +150,7 @@ const totalServices = ref(50)
 // 服务数据
 const services = ref<Service[]>([])
 // 分类数据
-const categories = ref<Map<number, string>>(new Map())
+const categories = ref<Map<Id, string>>(new Map())
 // 加载状态
 const loading = ref(false)
 // 错误信息
@@ -159,13 +160,13 @@ const serviceFormVisible = ref(false)
 // 是否为编辑模式
 const isEditMode = ref(false)
 // 当前编辑的服务ID
-const currentServiceId = ref(0)
+const currentServiceId = ref<Id | undefined>(undefined)
 // 选中的服务列表
 const selectedServices = ref<Service[]>([])
 
 // 服务类型定义
 interface Service {
-  id: number
+  id: Id
   title: string
   price: number
   category: string
@@ -205,7 +206,7 @@ const loadCategories = async () => {
     const response = await categoryApi.getAllCategories() as any
     const categoryList = response.data?.data || response.data || response || []
 
-    const categoryMap = new Map<number, string>()
+    const categoryMap = new Map<Id, string>()
     if (Array.isArray(categoryList)) {
       categoryList.forEach((category: any) => {
         categoryMap.set(category.id, category.name)
@@ -229,7 +230,7 @@ const loadServices = async () => {
     }
     
     // 获取商家信息
-    const merchantResponse = await merchantApi.getMerchantByUserId(parseInt(userId)) as any
+      const merchantResponse = await merchantApi.getMerchantByUserId(userId) as any
     // 正确解析响应结构：response.data.data
     const merchant = merchantResponse.data?.data || merchantResponse.data || merchantResponse
 
@@ -274,26 +275,26 @@ const searchServices = () => {
 // 添加服务
 const addService = () => {
   isEditMode.value = false
-  currentServiceId.value = 0
+  currentServiceId.value = undefined
   serviceFormVisible.value = true
 }
 
 // 查看服务
-const viewService = (id: number) => {
+const viewService = (id: Id) => {
   isEditMode.value = false
   currentServiceId.value = id
   serviceFormVisible.value = true
 }
 
 // 编辑服务
-const editService = (id: number) => {
+const editService = (id: Id) => {
   isEditMode.value = true
   currentServiceId.value = id
   serviceFormVisible.value = true
 }
 
 // 切换服务状态
-const toggleStatus = async (id: number, status: string) => {
+const toggleStatus = async (id: Id, status: string) => {
   try {
     await serviceApi.updateServiceStatus(id, status === 'active' ? 'inactive' : 'active')
     ElMessage.success(`服务已${status === 'active' ? '下架' : '上架'}`)
@@ -304,7 +305,7 @@ const toggleStatus = async (id: number, status: string) => {
 }
 
 // 更新服务库存
-const updateStock = async (id: number, stock: number) => {
+const updateStock = async (id: Id, stock: number) => {
   try {
     await serviceApi.updateServiceStock(id, stock)
     ElMessage.success('库存已更新')
@@ -316,7 +317,7 @@ const updateStock = async (id: number, stock: number) => {
 }
 
 // 删除服务
-const deleteService = async (id: number) => {
+const deleteService = async (id: Id) => {
   ElMessageBox.confirm('确定要删除这个服务吗？', '提示', {
     confirmButtonText: '确定',
     cancelButtonText: '取消',

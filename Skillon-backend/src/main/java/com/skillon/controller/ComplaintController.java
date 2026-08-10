@@ -11,6 +11,9 @@ import com.skillon.service.MerchantService;
 import com.skillon.service.OrderService;
 import com.skillon.service.UserService;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.format.DateTimeFormatter;
@@ -42,7 +45,11 @@ public class ComplaintController {
      * @return 是否提交成功或错误信息
      */
     @PostMapping
-    public Response<Boolean> submitComplaint(@RequestBody Complaint complaint) {
+    @PreAuthorize("isAuthenticated()")
+    public Response<Boolean> submitComplaint(@RequestBody Complaint complaint,
+                                             @AuthenticationPrincipal User currentUser) {
+        if (complaint == null || currentUser == null) return Response.error(400, "Complaint is required");
+        complaint.setUserId(currentUser.getId());
         // 根据订单ID获取商家ID
         if (complaint.getOrderId() != null) {
             Order order = null;
@@ -62,6 +69,9 @@ public class ComplaintController {
             }
             
             if (order != null) {
+                if (!isAdmin(currentUser) && !currentUser.getId().equals(order.getUserId())) {
+                    throw new AccessDeniedException("Order does not belong to current user");
+                }
                 complaint.setMerchantId(order.getMerchantId());
             }
         }
@@ -88,7 +98,10 @@ public class ComplaintController {
      * @return 投诉实体列表
      */
     @GetMapping("/user/{userId}")
-    public Response<List<Complaint>> getByUserId(@PathVariable Long userId) {
+    @PreAuthorize("isAuthenticated()")
+    public Response<List<Complaint>> getByUserId(@PathVariable Long userId,
+                                                 @AuthenticationPrincipal User currentUser) {
+        assertSelfOrAdmin(userId, currentUser);
         List<Complaint> complaints = complaintService.getByUserId(userId);
         return Response.success(complaints);
     }
@@ -99,7 +112,10 @@ public class ComplaintController {
      * @return 投诉实体列表
      */
     @GetMapping("/target/{targetUserId}")
-    public Response<List<Complaint>> getByTargetUserId(@PathVariable Long targetUserId) {
+    @PreAuthorize("isAuthenticated()")
+    public Response<List<Complaint>> getByTargetUserId(@PathVariable Long targetUserId,
+                                                       @AuthenticationPrincipal User currentUser) {
+        assertSelfOrAdmin(targetUserId, currentUser);
         List<Complaint> complaints = complaintService.getByTargetUserId(targetUserId);
         return Response.success(complaints);
     }
@@ -111,6 +127,7 @@ public class ComplaintController {
      * @return 投诉实体列表
      */
     @GetMapping("/status/{status}")
+    @PreAuthorize("hasRole('ADMIN')")
     public Response<List<Complaint>> getByStatus(@PathVariable Integer status) {
         List<Complaint> complaints = complaintService.getByStatus(status);
         return Response.success(complaints);
@@ -125,7 +142,13 @@ public class ComplaintController {
      * @return 是否处理成功或错误信息
      */
     @PutMapping("/process/{id}")
-    public Response<Boolean> processComplaint(@PathVariable Long id, @RequestParam Integer status, @RequestParam String processingNotes) {
+    @PreAuthorize("hasAnyRole('MERCHANT', 'ADMIN')")
+    public Response<Boolean> processComplaint(@PathVariable Long id, @RequestParam Integer status,
+                                              @RequestParam String processingNotes,
+                                              @AuthenticationPrincipal User currentUser) {
+        if (!canProcess(complaintService.getById(id), currentUser)) {
+            throw new AccessDeniedException("No permission to process complaint");
+        }
         boolean result = complaintService.processComplaint(id, status, processingNotes);
         return Response.success(result);
     }
@@ -136,8 +159,11 @@ public class ComplaintController {
      * @return 投诉实体或错误信息
      */
     @GetMapping("/{id}")
-    public Response<Complaint> getById(@PathVariable Long id) {
+    @PreAuthorize("isAuthenticated()")
+    public Response<Complaint> getById(@PathVariable Long id,
+                                       @AuthenticationPrincipal User currentUser) {
         Complaint complaint = complaintService.getById(id);
+        if (!canView(complaint, currentUser)) throw new AccessDeniedException("No permission to view complaint");
         return Response.success(complaint);
     }
 
@@ -147,13 +173,23 @@ public class ComplaintController {
      * @return 是否删除成功或错误信息
      */
     @DeleteMapping("/{id}")
-    public Response<Boolean> delete(@PathVariable Long id) {
+    @PreAuthorize("isAuthenticated()")
+    public Response<Boolean> delete(@PathVariable Long id,
+                                    @AuthenticationPrincipal User currentUser) {
+        Complaint complaint = complaintService.getById(id);
+        if (complaint == null || (!isAdmin(currentUser)
+                && !currentUser.getId().equals(complaint.getUserId()))) {
+            throw new AccessDeniedException("No permission to delete complaint");
+        }
         boolean result = complaintService.removeById(id);
         return Response.success(result);
     }
     
     @GetMapping("/merchant/{merchantId}")
-    public Response<List<Complaint>> getByMerchantId(@PathVariable Long merchantId) {
+    @PreAuthorize("hasAnyRole('MERCHANT', 'ADMIN')")
+    public Response<List<Complaint>> getByMerchantId(@PathVariable Long merchantId,
+                                                      @AuthenticationPrincipal User currentUser) {
+        if (!canManageMerchant(merchantId, currentUser)) throw new AccessDeniedException("No permission to view merchant complaints");
         List<Complaint> complaints = complaintService.getByMerchantId(merchantId);
         // 只返回服务投诉（类型0）
         complaints = complaints.stream().filter(c -> c.getComplaintType() == 0).toList();
@@ -170,6 +206,7 @@ public class ComplaintController {
      * @return 投诉列表
      */
     @GetMapping("/all")
+    @PreAuthorize("hasRole('ADMIN')")
     public Response<Map<String, Object>> getAllComplaints(
             @RequestParam(defaultValue = "1") int page,
             @RequestParam(defaultValue = "10") int size,
@@ -372,6 +409,7 @@ public class ComplaintController {
      * @return 投诉实体列表
      */
     @GetMapping("/type/{complaintType}")
+    @PreAuthorize("hasRole('ADMIN')")
     public Response<List<Complaint>> getByComplaintType(@PathVariable Integer complaintType) {
         List<Complaint> complaints = complaintService.list();
         complaints = complaints.stream().filter(c -> c.getComplaintType() == complaintType).toList();
@@ -383,10 +421,43 @@ public class ComplaintController {
      * @return 待处理投诉数量
      */
     @GetMapping("/pending/count")
+    @PreAuthorize("hasRole('ADMIN')")
     public Response<Long> getPendingComplaintCount() {
         List<Complaint> complaints = complaintService.list();
         // 只统计对商家的投诉（类型1）且状态为0（待处理）
         long count = complaints.stream().filter(c -> c.getStatus() == 0 && c.getComplaintType() == 1).count();
         return Response.success(count);
+    }
+
+    private void assertSelfOrAdmin(Long targetUserId, User currentUser) {
+        if (targetUserId == null || currentUser == null
+                || (!isAdmin(currentUser) && !targetUserId.equals(currentUser.getId()))) {
+            throw new AccessDeniedException("No permission to view complaints");
+        }
+    }
+
+    private boolean canView(Complaint complaint, User currentUser) {
+        if (complaint == null || currentUser == null) return false;
+        if (isAdmin(currentUser) || currentUser.getId().equals(complaint.getUserId())
+                || currentUser.getId().equals(complaint.getTargetUserId())) return true;
+        return canManageMerchant(complaint.getMerchantId(), currentUser);
+    }
+
+    private boolean canProcess(Complaint complaint, User currentUser) {
+        if (complaint == null || currentUser == null) return false;
+        if (isAdmin(currentUser)) return true;
+        return Integer.valueOf(0).equals(complaint.getComplaintType())
+                && canManageMerchant(complaint.getMerchantId(), currentUser);
+    }
+
+    private boolean canManageMerchant(Long merchantId, User currentUser) {
+        if (merchantId == null || currentUser == null) return false;
+        if (isAdmin(currentUser)) return true;
+        Merchant merchant = merchantService.getByUserId(currentUser.getId());
+        return merchant != null && merchantId.equals(merchant.getId());
+    }
+
+    private boolean isAdmin(User currentUser) {
+        return currentUser != null && Integer.valueOf(1).equals(currentUser.getRole());
     }
 }

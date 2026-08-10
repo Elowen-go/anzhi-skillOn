@@ -15,6 +15,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -38,6 +39,14 @@ public class WithdrawalApplyServiceImpl extends ServiceImpl<WithdrawalApplyMappe
     @Override
     @Transactional
     public void submitWithdrawalApply(WithdrawalApply withdrawalApply) {
+        if (withdrawalApply == null || withdrawalApply.getMerchantId() == null
+                || withdrawalApply.getAmount() == null
+                || withdrawalApply.getAmount().compareTo(BigDecimal.ZERO) <= 0
+                || isBlank(withdrawalApply.getBankName())
+                || isBlank(withdrawalApply.getBankAccount())
+                || isBlank(withdrawalApply.getAccountName())) {
+            throw new IllegalArgumentException("invalid withdrawal fields");
+        }
         // 检查余额是否足够
         double balance = financeService.getMerchantBalance(withdrawalApply.getMerchantId());
         double amount = withdrawalApply.getAmount().doubleValue();
@@ -55,7 +64,9 @@ public class WithdrawalApplyServiceImpl extends ServiceImpl<WithdrawalApplyMappe
 
         withdrawalApply.setStatus(0); // 0-待处理
         withdrawalApply.setCreateTime(LocalDateTime.now());
-        save(withdrawalApply);
+        if (!save(withdrawalApply)) {
+            throw new IllegalStateException("failed to save withdrawal application");
+        }
     }
 
     /**
@@ -77,6 +88,12 @@ public class WithdrawalApplyServiceImpl extends ServiceImpl<WithdrawalApplyMappe
     @Transactional
     public void processWithdrawalApply(Long id, Integer status, String processingNotes) {
         WithdrawalApply withdrawalApply = getById(id);
+        if (withdrawalApply == null) {
+            throw new IllegalArgumentException("withdrawal application not found");
+        }
+        if (status == null || (status != 2 && status != 3)) {
+            throw new IllegalArgumentException("提现状态只能为已完成或已拒绝");
+        }
         if (withdrawalApply != null && withdrawalApply.getStatus() == 0) { // 只有待处理的可以审核
             withdrawalApply.setStatus(status);
             withdrawalApply.setProcessingNotes(processingNotes);
@@ -126,5 +143,9 @@ public class WithdrawalApplyServiceImpl extends ServiceImpl<WithdrawalApplyMappe
         list.forEach(apply -> {
             apply.setMerchantName(merchantNameMap.get(apply.getMerchantId()));
         });
+    }
+
+    private boolean isBlank(String value) {
+        return value == null || value.isBlank();
     }
 }

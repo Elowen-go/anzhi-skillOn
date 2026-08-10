@@ -254,7 +254,13 @@ const getStatusType = (status: string) => {
   switch (status) {
     case 'pending': return 'warning'
     case 'paid': return 'primary'
+    case 'waiting_for_accept': return 'warning'
+    case 'waiting_for_service': return 'warning'
+    case 'in_service': return 'success'
+    case 'waiting_for_confirmation': return 'warning'
     case 'completed': return 'success'
+    case 'after_sale': return 'danger'
+    case 'refunded': return 'danger'
     case 'cancelled': return 'danger'
     default: return 'info'
   }
@@ -265,7 +271,13 @@ const getStatusText = (status: string) => {
   switch (status) {
     case 'pending': return '待支付'
     case 'paid': return '已支付'
+    case 'waiting_for_accept': return '待接单'
+    case 'waiting_for_service': return '待服务'
+    case 'in_service': return '服务中'
+    case 'waiting_for_confirmation': return '待验收'
     case 'completed': return '已完成'
+    case 'after_sale': return '售后中'
+    case 'refunded': return '已退款'
     case 'cancelled': return '已取消'
     default: return '未知'
   }
@@ -285,7 +297,7 @@ const loadStatistics = async () => {
     // 获取商家信息
     let merchantId = null
     try {
-      const merchantResponse = await merchantApi.getMerchantByUserId(parseInt(userId)) as any
+    const merchantResponse = await merchantApi.getMerchantByUserId(userId) as any
       // 正确解析响应结构：response.data.data
       const merchant = merchantResponse.data?.data || merchantResponse.data || merchantResponse
 
@@ -311,8 +323,6 @@ const loadStatistics = async () => {
           totalOrders.value = metrics.totalOrders || 0
           totalRevenue.value = metrics.totalRevenue || 0
           // 待处理订单数
-          const pendingOrders = metrics.pendingOrders || 0
-          
         }
         
         // 获取销售趋势
@@ -420,7 +430,8 @@ const loadStatistics = async () => {
     try {
       if (merchantId) {
         const ordersResponse = await orderApi.getOrders({ merchantId: merchantId }) as any
-        const orders = ordersResponse.data?.data || ordersResponse.data || ordersResponse
+        const payload = ordersResponse.data || {}
+        const orders = Array.isArray(payload) ? payload : (payload.records || [])
 
         if (Array.isArray(orders)) {
           // 保存订单数据
@@ -431,7 +442,16 @@ const loadStatistics = async () => {
             serviceName: order.serviceName || '未知服务',
             customerName: order.customerName || '未知客户',
             price: order.price || 0,
-            status: order.status === 0 ? 'pending' : order.status === 1 ? 'paid' : order.status === 2 ? 'completed' : order.status === 3 ? 'cancelled' : 'pending',
+            status: order.status === 0 ? 'pending' :
+              order.status === 1 ? 'paid' :
+              order.status === 2 ? 'waiting_for_accept' :
+              order.status === 3 ? 'waiting_for_service' :
+              order.status === 4 ? 'in_service' :
+              order.status === 5 ? 'waiting_for_confirmation' :
+              order.status === 6 ? 'completed' :
+              order.status === 7 ? 'after_sale' :
+              order.status === 8 ? 'refunded' :
+              order.status === 9 ? 'cancelled' : 'pending',
             createdAt: order.createTime || ''
           }))
         }

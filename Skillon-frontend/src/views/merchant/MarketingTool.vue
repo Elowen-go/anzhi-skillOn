@@ -198,14 +198,15 @@ import { marketingApi } from '../../api/marketing';
 import { serviceApi } from '../../api/service';
 import { merchantApi } from '../../api/merchant';
 import { ElMessage } from 'element-plus';
+import type { Id } from '../../types';
 
 // 类型定义
 interface Service {
-  id: number;
+  id: Id;
   title: string;
   description: string;
   price: number;
-  merchantId: number;
+  merchantId: Id;
   status: number;
 }
 
@@ -214,14 +215,14 @@ const activeTab = ref('coupon');
 const coupons = ref([]);
 const promotions = ref([]);
 const services = ref<Service[]>([]);
-const selectedServiceIds = ref<number[]>([]);
-const currentMerchantId = ref<number | null>(null);
+const selectedServiceIds = ref<Array<string | number>>([]);
+const currentMerchantId = ref<string | null>(null);
 
 // 优惠券表单
 const couponDialogVisible = ref(false);
 const couponForm = reactive({
   id: 0,
-  merchantId: 0,
+  merchantId: '',
   name: '',
   code: '',
   type: 1,
@@ -236,7 +237,7 @@ const couponForm = reactive({
 const promotionDialogVisible = ref(false);
 const promotionForm = reactive({
   id: 0,
-  merchantId: 0,
+  merchantId: '',
   name: '',
   description: '',
   type: 1,
@@ -261,7 +262,7 @@ const initializeMerchantId = async () => {
   
   try {
     // 根据用户ID获取商家信息
-    const response = await merchantApi.getMerchantByUserId(Number(userId)) as any;
+    const response = await merchantApi.getMerchantByUserId(userId) as any;
 ;
     
     let merchantData = response.data;
@@ -400,7 +401,7 @@ const submitCoupon = async () => {
   }
 };
 
-const handleDeleteCoupon = async (couponId: number) => {
+const handleDeleteCoupon = async (couponId: Id) => {
   try {
     const response = await marketingApi.coupon.deleteCoupon(couponId);
     if (response.code === 200 || response.data?.success) {
@@ -481,7 +482,7 @@ const submitPromotion = async () => {
   }
 };
 
-const handleDeletePromotion = async (promotionId: number) => {
+const handleDeletePromotion = async (promotionId: Id) => {
   try {
     const response = await marketingApi.promotion.deletePromotion(promotionId);
     if (response.code === 200 || response.data?.success) {

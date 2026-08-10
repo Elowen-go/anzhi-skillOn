@@ -224,18 +224,19 @@
 <script lang="ts" setup>
 import { ref, onMounted, watch } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
-import { ChatDotRound, RefreshLeft, User, Clock, ArrowLeft } from '@element-plus/icons-vue'
+import { ChatDotRound, RefreshLeft, ArrowLeft } from '@element-plus/icons-vue'
 import { ElMessage } from 'element-plus'
 import { skillExchangeApi } from '../../api/skillexchange'
 import { userApi } from '../../api/user'
 import { categoryApi } from '../../api/category'
 import { getImageUrl } from '../../utils/url'
+import type { Id } from '../../types'
 
 const router = useRouter()
 const route = useRoute()
 
 // 分类数据
-const categories = ref<Array<{ id: number; name: string }>>([])
+const categories = ref<Array<{ id: Id; name: string }>>([])
 
 // 加载分类
 const loadCategories = async () => {
@@ -301,22 +302,22 @@ const hasEvaluated = ref(false)
 
 // 技能数据
 const skill = ref({
-  id: '1',
-  title: '前端开发技能交换',
-  description: '我可以教授Vue、React等前端框架，包括组件开发、状态管理、路由配置等核心概念。我有5年的前端开发经验，曾参与多个大型项目的开发。希望通过技能交换，学习Python后端开发技能，特别是Django框架和数据库设计。',
-  exchangeCondition: '希望交换Python后端开发技能，特别是Django框架和数据库设计。每周可以安排2-3次学习时间，每次1-2小时。',
-  category: '编程开发',
-  tags: ['Vue', 'React', '前端', 'JavaScript'],
-  image: 'https://trae-api-cn.mchost.guru/api/ide/v1/text_to_image?prompt=frontend%20development%20skills&image_size=landscape_16_9',
-  username: '张三',
-  userId: 101,
-  userAvatar: 'https://cube.elemecdn.com/3/7c/3ea6beec64369c2642b92c6726f1epng.png',
-  userLevel: 'Lv.3',
-  userSkills: ['Vue', 'React', 'JavaScript', 'TypeScript'],
-  city: '北京',
-  learnType: '线上',
-  createdAt: '2024-01-15',
-  views: 128,
+  id: '',
+  title: '',
+  description: '',
+  exchangeCondition: '',
+  category: '',
+  tags: [],
+  image: '',
+  username: '',
+  userId: '',
+  userAvatar: '',
+  userLevel: '',
+  userSkills: [],
+  city: '',
+  learnType: '',
+  createdAt: '',
+  views: 0,
   status: 0,
   initiatorCompleted: false,
   applicantCompleted: false
@@ -324,7 +325,7 @@ const skill = ref({
 
 // 相关技能
 const relatedSkills = ref<Array<{
-  id: number;
+  id: Id;
   title: string;
   description: string;
   username: string;
@@ -374,10 +375,10 @@ const loadSkillDetail = async () => {
       exchangeCondition: response.iWant || '暂无交换条件',
       category: getCategoryName(response.categoryId), // 直接传原始值
       tags: response.tags ? response.tags.split(',') : [],
-      image: response.coverImage || `https://trae-api-cn.mchost.guru/api/ide/v1/text_to_image?prompt=${encodeURIComponent(response.title || 'skill')}&image_size=landscape_16_9`,
+      image: response.coverImage || '/images/placeholder.svg',
       username: response.userName || '未知用户',
       userId: response.userId || 0,
-      userAvatar: `https://cube.elemecdn.com/3/7c/3ea6beec64369c2642b92c6726f1epng.png`,
+      userAvatar: '/images/placeholder.svg',
       userLevel: 'Lv.3', // 实际应该从用户信息中获取
       userSkills: response.iCan ? response.iCan.split(',') : [],
       city: response.city || '未知城市',
@@ -545,9 +546,8 @@ const loadRelatedSkills = async () => {
 }
 
 // 获取相关技能图片
-const getRelatedSkillImage = (skill: any) => {
-  const prompt = encodeURIComponent(`${skill.title}，技能教学，专业技能展示，高清摄影`)
-  return `https://trae-api-cn.mchost.guru/api/ide/v1/text_to_image?prompt=${prompt}&image_size=square`
+const getRelatedSkillImage = (_skill: any) => {
+  return '/images/placeholder.svg'
 }
 
 // 页面加载时获取技能详情
@@ -558,8 +558,8 @@ onMounted(async () => {
 })
 
 // 查看技能详情
-const viewSkillDetail = (id: number) => {
-  router.push(`/user/skill-detail/${id}`)
+const viewSkillDetail = (id: Id) => {
+  router.push(`/user/skill-detail/${String(id)}`)
 }
 
 // 监听路由参数变化，重新加载数据
@@ -599,7 +599,7 @@ const deleteSkill = () => {
         ElMessage.success('技能删除成功')
         router.push('/user/skill-exchange')
       })
-      .catch(err => {
+      .catch(() => {
         ElMessage.error('技能删除失败，请稍后重试')
     
       })
@@ -630,7 +630,7 @@ const submitApplication = async () => {
 const completeSkillExchange = async () => {
   try {
 
-    const response = await skillExchangeApi.completeSkillExchange(skill.value.id)
+    await skillExchangeApi.completeSkillExchange(skill.value.id)
 
     ElMessage.success('已确认完成技能交换')
     // 刷新页面或更新状态
@@ -708,29 +708,9 @@ const getCategoryName = (categoryId: number | string | null | undefined): string
   if (categoryId == null) return '其他'
   
   // 尝试各种方式匹配
-  const id = Number(categoryId)
   const idStr = String(categoryId)
-  
-
-  
-  // 1. 数字匹配
-  let category = categories.value.find(cat => cat.id === id)
+  const category = categories.value.find(cat => String(cat.id) === idStr)
   if (category) {
-  
-    return category.name
-  }
-  
-  // 2. 字符串匹配
-  category = categories.value.find(cat => String(cat.id) === idStr)
-  if (category) {
-  
-    return category.name
-  }
-  
-  // 3. 宽松匹配（兼容不同类型）
-  category = categories.value.find(cat => cat.id == categoryId) // == 而不是 ===
-  if (category) {
-  
     return category.name
   }
   

@@ -7,7 +7,7 @@ export const orderApi = {
     size?: number
     status?: number
     customerId?: number | string
-    merchantId?: number
+    merchantId?: string | number
     userId?: number | string
   }) => {
     const { page, size, status, ...restParams } = params || {}
@@ -37,15 +37,13 @@ export const orderApi = {
   
   // 创建订单
   createOrder: async (data: {
-    serviceId: number
-    price: number
-    userId: number
-    merchantId: number
+    serviceId: string | number
     contactName: string
     contactPhone: string
     serviceAddress: string
     serviceTime: string
     remark: string
+    userCouponId?: string | number | null
   }) => {
     return request.post('/order', data)
   },
@@ -64,6 +62,10 @@ export const orderApi = {
   cancelOrder: async (id: string) => {
     return request.put(`/order/cancel/${id}`)
   },
+
+  rejectOrder: async (id: string) => {
+    return request.put(`/order/reject/${id}`)
+  },
   
   // 更新订单状态
   updateOrderStatus: async (id: string, status: number) => {
@@ -71,7 +73,7 @@ export const orderApi = {
   },
   
   // 获取商家信息
-  getMerchantById: async (id: string) => {
+  getMerchantById: async (id: string | number) => {
     return request.get(`/merchants/${id}`)
   }
 }

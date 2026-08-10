@@ -135,7 +135,32 @@
       </div>
 
     <div class="skill-section">
-      <div class="skill-list">
+      <div v-if="loading" class="skill-list-state" aria-live="polite">
+        <el-empty description="正在加载技能..." />
+      </div>
+
+      <div v-else-if="error" class="skill-list-state" aria-live="polite">
+        <el-empty description="技能加载失败">
+          <button class="empty-state-action" type="button" @click="loadSkills">
+            重新加载
+          </button>
+        </el-empty>
+      </div>
+
+      <div v-else-if="!filteredSkills.length" class="skill-list-state" aria-live="polite">
+        <el-empty :description="hasActiveFilters ? '没有找到匹配的技能' : '暂无可交换技能'">
+          <button
+            v-if="hasActiveFilters"
+            class="empty-state-action"
+            type="button"
+            @click="resetFilters"
+          >
+            清除筛选
+          </button>
+        </el-empty>
+      </div>
+
+      <div v-else class="skill-list">
         <div
           v-for="skill in filteredSkills"
           :key="skill.id"
@@ -167,7 +192,7 @@
                 <button class="exchange-btn small secondary" @click="editSkill(skill.id)">编辑</button>
                 <button class="exchange-btn small danger" @click="deleteSkill(skill.id)">删除</button>
               </template>
-              <button v-else class="exchange-btn small secondary" @click="contactUser()">联系对方</button>
+              <button v-else class="exchange-btn small secondary" @click="contactUser(skill)">联系对方</button>
             </div>
           </div>
         </div>
@@ -198,6 +223,7 @@ import { userApi } from '../../api/user'
 import { categoryApi } from '../../api/category'
 import { skillExchangeMatchApi } from '../../api/skillExchangeMatch'
 import { getImageUrl } from '../../utils/url'
+import type { Id } from '../../types'
 
 // 下拉菜单状态
 const showCategoryDropdown = ref(false)
@@ -256,7 +282,7 @@ const sortByName = computed(() => {
 
 // 分类类型定义
 interface Category {
-  id: number
+  id: Id
   name: string
 }
 
@@ -269,7 +295,7 @@ interface Skill {
   tags: string[]
   image: string
   username: string
-  userId: number
+  userId: Id
   city: string
   learnType: string
   createdAt: string
@@ -326,6 +352,18 @@ const loading = ref(false)
 // 错误信息
 const error = ref('')
 
+const hasActiveFilters = computed(() => Boolean(
+  searchQuery.value || selectedCategory.value !== '' || sortBy.value !== 'newest'
+))
+
+const resetFilters = () => {
+  searchQuery.value = ''
+  selectedCategory.value = ''
+  sortBy.value = 'newest'
+  currentPage.value = 1
+  loadSkills()
+}
+
 // 加载分类
 const loadCategories = async () => {
   try {
@@ -373,6 +411,7 @@ const loadCategories = async () => {
 // 加载技能交换列表
 const loadSkills = async () => {
   loading.value = true
+  error.value = ''
   try {
     const params: any = {
       page: currentPage.value,
@@ -410,7 +449,7 @@ const loadSkills = async () => {
         description: skill.description || '暂无描述',
         category: getCategoryName(skill.categoryId),
         tags: skill.tags ? skill.tags.split(',') : [],
-        image: skill.coverImage || `https://trae-api-cn.mchost.guru/api/ide/v1/text_to_image?prompt=${encodeURIComponent(skill.title || 'skill')}&image_size=square`,
+        image: skill.coverImage || '/images/placeholder.svg',
         username: skill.userName || skill.username || '未知用户',
         userAvatar: skill.userAvatar || '',
         userId: skill.userId || 0,
@@ -427,7 +466,8 @@ const loadSkills = async () => {
     if (skills.value.length > 0) {
       try {
         // 收集所有需要获取的用户ID
-        const userIds = [...new Set(skills.value.map(skill => skill.userId).filter(id => id > 0))]
+        const userIds = [...new Set(skills.value.map(skill => skill.userId)
+          .filter(id => id != null && String(id).length > 0))]
         
         // 并行获取用户信息
         const userPromises = userIds.map(userId => {
@@ -480,29 +520,9 @@ const getCategoryName = (categoryId: number | string | null | undefined): string
   if (categoryId == null) return '其他'
   
   // 尝试各种方式匹配
-  const id = Number(categoryId)
   const idStr = String(categoryId)
-  
-
-  
-  // 1. 数字匹配
-  let category = categories.value.find(cat => cat.id === id)
+  const category = categories.value.find(cat => String(cat.id) === idStr)
   if (category) {
-  
-    return category.name
-  }
-  
-  // 2. 字符串匹配
-  category = categories.value.find(cat => String(cat.id) === idStr)
-  if (category) {
-  
-    return category.name
-  }
-  
-  // 3. 宽松匹配（兼容不同类型）
-  category = categories.value.find(cat => cat.id == categoryId) // == 而不是 ===
-  if (category) {
-  
     return category.name
   }
   
@@ -564,8 +584,27 @@ const viewSkillDetail = (id: number | string) => {
 }
 
 // 联系用户
-const contactUser = () => {
-  ElMessage.success('已发送联系请求')
+const contactUser = (skill: Skill) => {
+  const targetUserId = skill.userId
+  const currentUserId = localStorage.getItem('userId')
+
+  if (!currentUserId) {
+    ElMessage.error('请先登录后再联系对方')
+    router.push('/login')
+    return
+  }
+
+  if (!targetUserId) {
+    ElMessage.error('无法获取对方用户信息')
+    return
+  }
+
+  if (String(targetUserId) === String(currentUserId)) {
+    ElMessage.warning('不能联系自己')
+    return
+  }
+
+  router.push(`/user/chat?userId=${String(targetUserId)}`)
 }
 
 // 编辑技能
@@ -601,7 +640,7 @@ const loadAIMatches = async () => {
       return
     }
     
-    const response = await skillExchangeMatchApi.getMatchesForUser(Number(userId), 5)
+    const response = await skillExchangeMatchApi.getMatchesForUser(userId, 5)
     let data = response.data?.data || response.data
     
     if (Array.isArray(data)) {
@@ -614,7 +653,7 @@ const loadAIMatches = async () => {
           category: match.skillExchange.categoryName || '技能交换',
           tags: match.skillExchange.tags ? match.skillExchange.tags.split(',') : [],
           image: match.skillExchange.coverImage || 
-            `https://trae-api-cn.mchost.guru/api/ide/v1/text_to_image?prompt=${encodeURIComponent(match.skillExchange.title || 'skill')}&image_size=square`,
+            '/images/placeholder.svg',
           username: match.skillExchange.username || match.skillExchange.userName || '未知用户',
           userId: match.skillExchange.userId || 0,
           city: match.skillExchange.city || '未知城市',
@@ -1113,6 +1152,42 @@ onUnmounted(() => {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
   gap: 20px;
+}
+
+.skill-list-state {
+  min-height: 280px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.18);
+}
+
+.skill-list-state :deep(.el-empty) {
+  padding: 40px 0;
+}
+
+.skill-list-state :deep(.el-empty__description p) {
+  color: #857F79;
+  font-size: 14px;
+}
+
+.empty-state-action {
+  padding: 9px 18px;
+  border: none;
+  border-radius: 18px;
+  color: #fff;
+  background: #D4A373;
+  box-shadow:
+    4px 4px 8px rgba(196, 147, 99, 0.34),
+    -3px -3px 8px rgba(255, 255, 255, 0.72);
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.empty-state-action:hover {
+  background: #c49363;
+  transform: translateY(-1px);
 }
 
 .skill-card {

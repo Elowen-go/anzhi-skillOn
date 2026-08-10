@@ -43,6 +43,10 @@ public class WithdrawalAccountServiceImpl extends ServiceImpl<WithdrawalAccountM
     @Override
     @Transactional
     public void setDefault(Long id, Long merchantId) {
+        WithdrawalAccount target = getByIdAndMerchantId(id, merchantId);
+        if (target == null || !Integer.valueOf(1).equals(target.getStatus())) {
+            throw new IllegalArgumentException("withdrawal account is not available");
+        }
         // 先将该商家所有账户设为非默认
         WithdrawalAccount account = new WithdrawalAccount();
         account.setIsDefault(0);
@@ -52,7 +56,9 @@ public class WithdrawalAccountServiceImpl extends ServiceImpl<WithdrawalAccountM
         WithdrawalAccount defaultAccount = new WithdrawalAccount();
         defaultAccount.setId(id);
         defaultAccount.setIsDefault(1);
-        updateById(defaultAccount);
+        update(defaultAccount, new LambdaQueryWrapper<WithdrawalAccount>()
+                .eq(WithdrawalAccount::getId, id)
+                .eq(WithdrawalAccount::getMerchantId, merchantId));
     }
 
     /**

@@ -1,10 +1,11 @@
 import request from './request'
+import type { Id } from '../types'
 
 // 投诉API
 export const complaintApi = {
   // 获取商家的投诉列表
   getMerchantComplaints: (params: {
-    merchantId: number
+    merchantId: Id
     page?: number
     size?: number
     status?: string
@@ -17,7 +18,7 @@ export const complaintApi = {
   },
   
   // 获取用户提交的投诉列表
-  getUserComplaints: (userId: number | string) => {
+  getUserComplaints: (userId: Id) => {
     return request({
       url: `/complaints/user/${userId}`,
       method: 'get'
@@ -25,7 +26,7 @@ export const complaintApi = {
   },
   
   // 获取用户接收的投诉列表
-  getTargetComplaints: (targetUserId: number) => {
+  getTargetComplaints: (targetUserId: Id) => {
     return request({
       url: `/complaints/target/${targetUserId}`,
       method: 'get'
@@ -41,7 +42,7 @@ export const complaintApi = {
   },
   
   // 获取投诉详情
-  getComplaintById: (id: number) => {
+  getComplaintById: (id: Id) => {
     return request({
       url: `/complaints/${id}`,
       method: 'get'
@@ -58,7 +59,7 @@ export const complaintApi = {
   },
   
   // 处理投诉
-  processComplaint: (id: number, status: number, processingNotes: string) => {
+  processComplaint: (id: Id, status: number, processingNotes: string) => {
     return request({
       url: `/complaints/process/${id}`,
       method: 'put',
@@ -70,7 +71,7 @@ export const complaintApi = {
   },
   
   // 删除投诉
-  deleteComplaint: (id: number) => {
+  deleteComplaint: (id: Id) => {
     return request({
       url: `/complaints/${id}`,
       method: 'delete'

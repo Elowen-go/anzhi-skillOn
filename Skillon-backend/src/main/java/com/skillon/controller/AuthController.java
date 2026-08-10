@@ -10,6 +10,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import com.skillon.annotation.RateLimit;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -38,6 +39,7 @@ public class AuthController {
      * @return 登录成功后的响应实体，包含token和用户信息
      */
     @PostMapping("/login")
+    @RateLimit(window = 60, limit = 10)
     public Response<?> login(@RequestBody Map<String, String> request) {
         String username = request.get("username");
         String password = request.get("password");
@@ -62,7 +64,16 @@ public class AuthController {
      * @return 注册后的用户实体或错误信息
      */
     @PostMapping("/register")
+    @RateLimit(window = 60, limit = 5)
     public Response<?> register(@RequestBody User user) {
+        if (user.getUsername() == null || user.getUsername().isBlank()
+                || user.getPassword() == null || user.getPassword().length() < 6) {
+            return Response.error(400, "用户名不能为空且密码至少6位");
+        }
+        user.setId(null);
+        user.setRole(0);
+        user.setStatus(1);
+        user.setIsDeleted(0);
         if (userService.getByUsername(user.getUsername()) != null) {
             return Response.error(400, "用户名已存在");
         }

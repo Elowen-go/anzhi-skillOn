@@ -6,6 +6,10 @@ import com.skillon.entity.Response;
 import com.skillon.entity.dto.BadgeDTO;
 import com.skillon.service.BadgeService;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import com.skillon.entity.User;
 
 import jakarta.annotation.Resource;
 import java.util.List;
@@ -48,9 +52,18 @@ public class BadgeController {
      * @return 用户已获得的徽章列表
      */
     @PostMapping("/check/{userId}")
-    public Response<Void> checkBadges(@PathVariable Long userId) {
+    @PreAuthorize("isAuthenticated()")
+    public Response<Void> checkBadges(@PathVariable Long userId,
+                                      @AuthenticationPrincipal User currentUser) {
+        if (!isAdmin(currentUser) && !currentUser.getId().equals(userId)) {
+            throw new AccessDeniedException("No permission to check badges");
+        }
         badgeService.checkAndAwardBadges(userId);
         return Response.success(null);
+    }
+
+    private boolean isAdmin(User user) {
+        return user != null && Integer.valueOf(1).equals(user.getRole());
     }
 
     /**
@@ -58,6 +71,7 @@ public class BadgeController {
      * @return 所有徽章列表
      */
     @GetMapping("/admin/all")
+    @PreAuthorize("hasRole('ADMIN')")
     public Response<List<BadgeDTO>> getAllBadges() {
         return Response.success(badgeService.getAllBadgesForAdmin());
     }
@@ -68,6 +82,7 @@ public class BadgeController {
      * @return 无返回值
      */
     @PostMapping("/admin/create")
+    @PreAuthorize("hasRole('ADMIN')")
     public Response<Void> createBadge(@RequestBody Badge badge) {
         boolean success = badgeService.createBadge(badge);
         return success ? Response.success(null) : Response.error("创建失败");
@@ -78,6 +93,7 @@ public class BadgeController {
      * @return 所有徽章列表
      */
     @PutMapping("/admin/update")
+    @PreAuthorize("hasRole('ADMIN')")
     public Response<Void> updateBadge(@RequestBody Badge badge) {
         boolean success = badgeService.updateBadge(badge);
         return success ? Response.success(null) : Response.error("更新失败");
@@ -89,6 +105,7 @@ public class BadgeController {
      * @return 无返回值
      */
     @DeleteMapping("/admin/delete/{badgeId}")
+    @PreAuthorize("hasRole('ADMIN')")
     public Response<Void> deleteBadge(@PathVariable Long badgeId) {
         boolean success = badgeService.deleteBadge(badgeId);
         return success ? Response.success(null) : Response.error("删除失败");
@@ -101,6 +118,7 @@ public class BadgeController {
      * @return 无返回值
      */
     @PostMapping("/admin/award")
+    @PreAuthorize("hasRole('ADMIN')")
     public Response<Void> awardBadgeToUser(@RequestParam Long userId, @RequestParam Long badgeId) {
         boolean success = badgeService.awardBadgeToUser(userId, badgeId);
         return success ? Response.success(null) : Response.error("发放失败（可能已经获得过）");

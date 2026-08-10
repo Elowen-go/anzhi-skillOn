@@ -613,7 +613,7 @@ const loadMerchantInfo = async () => {
     const userId = localStorage.getItem('userId')
     if (!userId) return
 
-    const response = await merchantApi.getMerchantByUserId(parseInt(userId)) as any
+    const response = await merchantApi.getMerchantByUserId(userId) as any
     const merchantData = response.data?.data || response.data
     if (merchantData) {
       currentMerchantId.value = merchantData.id

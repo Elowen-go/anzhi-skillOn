@@ -5,10 +5,12 @@ import com.skillon.utils.RankUtil;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.stereotype.Service;
+import lombok.extern.slf4j.Slf4j;
 
 import java.util.concurrent.TimeUnit;
 
 @Service
+@Slf4j
 public class ViewCountServiceImpl implements ViewCountService {
     
     private static final String SERVICE_VIEW_KEY_PREFIX = "view:service:";
@@ -27,9 +29,13 @@ public class ViewCountServiceImpl implements ViewCountService {
     @Override
     public void incrementServiceViewCount(Long serviceId) {
         String key = SERVICE_VIEW_KEY_PREFIX + serviceId;
-        redisTemplate.opsForValue().increment(key);
-        redisTemplate.expire(key, 24, TimeUnit.HOURS);
-        rankUtil.incrementServiceView(serviceId);
+        try {
+            redisTemplate.opsForValue().increment(key);
+            redisTemplate.expire(key, 24, TimeUnit.HOURS);
+            rankUtil.incrementServiceView(serviceId);
+        } catch (RuntimeException ex) {
+            log.debug("Service view counter unavailable for {}", serviceId, ex);
+        }
     }
     
     /**
@@ -39,9 +45,13 @@ public class ViewCountServiceImpl implements ViewCountService {
     @Override
     public void incrementSkillExchangeViewCount(Long skillExchangeId) {
         String key = SKILL_EXCHANGE_VIEW_KEY_PREFIX + skillExchangeId;
-        redisTemplate.opsForValue().increment(key);
-        redisTemplate.expire(key, 24, TimeUnit.HOURS);
-        rankUtil.incrementSkillExchangeView(skillExchangeId);
+        try {
+            redisTemplate.opsForValue().increment(key);
+            redisTemplate.expire(key, 24, TimeUnit.HOURS);
+            rankUtil.incrementSkillExchangeView(skillExchangeId);
+        } catch (RuntimeException ex) {
+            log.debug("Skill exchange view counter unavailable for {}", skillExchangeId, ex);
+        }
     }
     
     /**
@@ -52,8 +62,13 @@ public class ViewCountServiceImpl implements ViewCountService {
     @Override
     public Long getServiceViewCount(Long serviceId) {
         String key = SERVICE_VIEW_KEY_PREFIX + serviceId;
-        Object count = redisTemplate.opsForValue().get(key);
-        return count != null ? Long.parseLong(count.toString()) : 0L;
+        try {
+            Object count = redisTemplate.opsForValue().get(key);
+            return count != null ? Long.parseLong(count.toString()) : 0L;
+        } catch (RuntimeException ex) {
+            log.debug("Service view counter read unavailable for {}", serviceId, ex);
+            return 0L;
+        }
     }
     
     /**
@@ -64,8 +79,13 @@ public class ViewCountServiceImpl implements ViewCountService {
     @Override
     public Long getSkillExchangeViewCount(Long skillExchangeId) {
         String key = SKILL_EXCHANGE_VIEW_KEY_PREFIX + skillExchangeId;
-        Object count = redisTemplate.opsForValue().get(key);
-        return count != null ? Long.parseLong(count.toString()) : 0L;
+        try {
+            Object count = redisTemplate.opsForValue().get(key);
+            return count != null ? Long.parseLong(count.toString()) : 0L;
+        } catch (RuntimeException ex) {
+            log.debug("Skill exchange view counter read unavailable for {}", skillExchangeId, ex);
+            return 0L;
+        }
     }
     
     /**
@@ -75,7 +95,11 @@ public class ViewCountServiceImpl implements ViewCountService {
     @Override
     public void clearServiceViewCount(Long serviceId) {
         String key = SERVICE_VIEW_KEY_PREFIX + serviceId;
-        redisTemplate.delete(key);
+        try {
+            redisTemplate.delete(key);
+        } catch (RuntimeException ex) {
+            log.debug("Service view counter clear unavailable for {}", serviceId, ex);
+        }
     }
     
     /**
@@ -85,6 +109,10 @@ public class ViewCountServiceImpl implements ViewCountService {
     @Override
     public void clearSkillExchangeViewCount(Long skillExchangeId) {
         String key = SKILL_EXCHANGE_VIEW_KEY_PREFIX + skillExchangeId;
-        redisTemplate.delete(key);
+        try {
+            redisTemplate.delete(key);
+        } catch (RuntimeException ex) {
+            log.debug("Skill exchange view counter clear unavailable for {}", skillExchangeId, ex);
+        }
     }
 }

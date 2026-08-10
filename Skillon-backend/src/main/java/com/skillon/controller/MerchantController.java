@@ -8,8 +8,11 @@ import com.skillon.entity.Response;
 import com.skillon.entity.User;
 import com.skillon.service.MerchantService;
 import com.skillon.service.UserService;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -18,6 +21,7 @@ import java.util.Map;
 /**
  * 商户控制器
  */
+@Slf4j
 @RestController
 @RequestMapping("/merchants")
 public class MerchantController {
@@ -34,7 +38,10 @@ public class MerchantController {
      * @return 是否申请成功
      */
     @PostMapping("/apply")
-    public Response<Boolean> applyForMerchant(@RequestBody Merchant merchant) {
+    @PreAuthorize("isAuthenticated()")
+    public Response<Boolean> applyForMerchant(@RequestBody Merchant merchant, @AuthenticationPrincipal User user) {
+        merchant.setId(null);
+        merchant.setUserId(user.getId());
         boolean result = merchantService.applyForMerchant(merchant);
         return Response.success(result);
     }
@@ -56,6 +63,7 @@ public class MerchantController {
      * @return 商户实体列表或错误信息
      */
     @GetMapping("/status/{status}")
+    @PreAuthorize("hasRole('ADMIN')")
     public Response<List<Merchant>> getByStatus(@PathVariable Integer status) {
         List<Merchant> merchants = merchantService.getByStatus(status);
         return Response.success(merchants);
@@ -71,6 +79,7 @@ public class MerchantController {
      * @return 商户分页列表
      */
     @GetMapping("/list")
+    @PreAuthorize("hasRole('ADMIN')")
     public Response<Map<String, Object>> getMerchantList(
             @RequestParam(defaultValue = "1") int page,
             @RequestParam(defaultValue = "10") int size,
@@ -107,6 +116,7 @@ public class MerchantController {
      * @return 是否更新成功
      */
     @PutMapping("/status/{id}")
+    @PreAuthorize("hasRole('ADMIN')")
     public Response<Boolean> updateStatus(@PathVariable Long id, @RequestParam Integer isEnabled) {
         boolean result = merchantService.updateMerchantStatus(id, isEnabled);
         return Response.success(result);
@@ -118,6 +128,7 @@ public class MerchantController {
      * @return 是否审核成功
      */
     @PutMapping("/audit/{id}/approve")
+    @PreAuthorize("hasRole('ADMIN')")
     public Response<Boolean> approveMerchant(@PathVariable Long id) {
         Merchant merchant = merchantService.getById(id);
         if (merchant == null) {
@@ -146,6 +157,7 @@ public class MerchantController {
      * @return 是否审核成功
      */
     @PutMapping("/audit/{id}/reject")
+    @PreAuthorize("hasRole('ADMIN')")
     public Response<Boolean> rejectMerchant(@PathVariable Long id, @RequestParam String reason) {
         Merchant merchant = merchantService.getById(id);
         if (merchant == null) {
@@ -165,8 +177,13 @@ public class MerchantController {
      */
     @GetMapping("/{id}")
     public Response<Merchant> getById(@PathVariable Long id) {
-        Merchant merchant = merchantService.getById(id);
-        return Response.success(merchant);
+        try {
+            Merchant merchant = merchantService.getById(id);
+            return Response.success(merchant);
+        } catch (Exception e) {
+            log.error("获取商户详情失败 id={}: ", id, e);
+            return Response.error(500, "获取商户详情失败: " + e.getClass().getSimpleName() + ": " + e.getMessage());
+        }
     }
 
     /**
@@ -176,8 +193,15 @@ public class MerchantController {
      * @return 是否更新成功
      */
     @PutMapping("/{id}")
-    public Response<Boolean> update(@PathVariable Long id, @RequestBody Merchant merchant) {
+    @PreAuthorize("isAuthenticated()")
+    public Response<Boolean> update(@PathVariable Long id, @RequestBody Merchant merchant, @AuthenticationPrincipal User user) {
+        Merchant existing = merchantService.getById(id);
+        if (existing == null || (!Integer.valueOf(1).equals(user.getRole()) && !user.getId().equals(existing.getUserId()))) {
+            return Response.error(403, "无权修改该商家");
+        }
         merchant.setId(id);
+        merchant.setUserId(existing.getUserId());
+        merchant.setStatus(existing.getStatus());
         boolean result = merchantService.updateMerchantInfo(merchant);
         return Response.success(result);
     }
@@ -188,6 +212,7 @@ public class MerchantController {
      * @return 是否删除成功
      */
     @DeleteMapping("/{id}")
+    @PreAuthorize("hasRole('ADMIN')")
     public Response<Boolean> delete(@PathVariable Long id) {
         boolean result = merchantService.removeById(id);
         return Response.success(result);
@@ -198,6 +223,7 @@ public class MerchantController {
      * @return 商家总数
      */
     @GetMapping("/count")
+    @PreAuthorize("hasRole('ADMIN')")
     public Response<Long> getMerchantCount() {
         long count = merchantService.count();
         return Response.success(count);

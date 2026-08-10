@@ -129,7 +129,7 @@ public class AIGeneratorServiceImpl implements AIGeneratorService {
         AIChatSession session;
         if (sessionId != null) {
             session = aiChatSessionMapper.selectById(sessionId);
-            if (session == null) {
+            if (session == null || (session.getUserId() != null && !session.getUserId().equals(userId))) {
                 session = createNewSession(userId);
             }
         } else {
@@ -149,7 +149,7 @@ public class AIGeneratorServiceImpl implements AIGeneratorService {
         log.info("AI客服 - 用户[{}] 会话[{}] 发送消息: {}", userId, sessionId, message);
         
         AIChatSession session = aiChatSessionMapper.selectById(sessionId);
-        if (session == null) {
+        if (session == null || (session.getUserId() != null && !session.getUserId().equals(userId))) {
             session = createNewSession(userId);
         }
 

@@ -1,12 +1,17 @@
 // 订单类型
+export type Id = string | number
+
 export interface Order {
-  id: string;
+  id: Id;
   orderNo: string;
-  userId: string;
-  merchantId: string;
-  serviceId: string;
+  userId: Id;
+  merchantId: Id;
+  serviceId: Id;
   serviceName: string;
   price: number;
+  originalPrice?: number;
+  discountAmount?: number;
+  userCouponId?: Id;
   status: number;
   paymentMethod?: number;
   paymentTime?: string;
@@ -25,10 +30,10 @@ export interface Order {
 
 // 服务类型
 export interface Service {
-  id: number;
-  merchantId: number;
+  id: Id;
+  merchantId: Id;
   title: string;
-  categoryId: number;
+  categoryId: Id;
   tags: string;
   price: number;
   duration: number;
@@ -47,8 +52,8 @@ export interface Service {
 
 // 商家类型
 export interface Merchant {
-  id: number;
-  userId: number;
+  id: Id;
+  userId: Id;
   merchantName: string;
   contactName: string;
   contactPhone: string;
@@ -66,7 +71,7 @@ export interface Merchant {
 
 // 用户类型
 export interface User {
-  id: number;
+  id: Id;
   username: string;
   email: string;
   phone: string;
@@ -85,12 +90,12 @@ export interface User {
 
 // 技能交换类型
 export interface SkillExchange {
-  id: number;
-  userId: number;
+  id: Id;
+  userId: Id;
   title: string;
   iCan: string;
   iWant: string;
-  categoryId: number;
+  categoryId: Id;
   tags: string;
   city: string;
   description: string;
@@ -110,10 +115,10 @@ export interface SkillExchange {
 
 // 评价类型
 export interface Evaluation {
-  id: number;
-  orderId: number;
-  userId: number;
-  serviceId: number;
+  id: Id;
+  orderId: Id;
+  userId: Id;
+  serviceId: Id;
   rating: number;
   content: string;
   images: string;
@@ -124,10 +129,10 @@ export interface Evaluation {
 
 // 技能交换评价类型
 export interface SkillExchangeEvaluation {
-  id: number;
-  skillExchangeId: number;
-  evaluatorId: number;
-  evaluateeId: number;
+  id: Id;
+  skillExchangeId: Id;
+  evaluatorId: Id;
+  evaluateeId: Id;
   rating: number;
   comment: string;
   createTime: string;
@@ -135,10 +140,10 @@ export interface SkillExchangeEvaluation {
 
 // 提现申请类型
 export interface WithdrawalApply {
-  id: number;
-  merchantId: number;
+  id: Id;
+  merchantId: Id;
   amount: number;
-  status: number; // 0-待处理，1-已通过，2-已拒绝
+  status: number; // 0-待处理，1-处理中，2-已完成，3-已拒绝
   bankName: string;
   bankAccount: string;
   accountName: string;
@@ -150,8 +155,8 @@ export interface WithdrawalApply {
 
 // 提现账户类型
 export interface WithdrawalAccount {
-  id: number;
-  merchantId: number;
+  id: Id;
+  merchantId: Id;
   accountType?: number;
   accountName: string;
   accountNumber: string;

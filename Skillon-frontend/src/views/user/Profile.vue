@@ -939,7 +939,7 @@ const user = ref<User>({
   id: 0,
   username: '未知用户',
   nickname: '未知用户',
-  avatar: 'https://cube.elemecdn.com/3/7c/3ea6beec64369c2642b92c6726f1epng.png',
+  avatar: '/images/placeholder.svg',
   level: 'Lv.1',
   joinDate: '',
   score: 0,
@@ -1008,7 +1008,7 @@ const changePasswordForm = ref<any>({
 })
 
 // 确认密码验证函数
-const validateConfirmPassword = (rule: any, value: any, callback: any) => {
+const validateConfirmPassword = (_rule: any, value: any, callback: any) => {
   if (value === '') {
     callback(new Error('请再次输入新密码'))
   } else if (value !== changePasswordForm.value.newPassword) {
@@ -1041,7 +1041,7 @@ const bindEmailForm = ref<any>({
 })
 
 // 邮箱格式验证
-const validateEmail = (rule: any, value: any, callback: any) => {
+const validateEmail = (_rule: any, value: any, callback: any) => {
   const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
   if (!value) {
     callback(new Error('请输入邮箱地址'))
@@ -1067,7 +1067,7 @@ const bindPhoneForm = ref<any>({
 })
 
 // 手机号格式验证
-const validatePhone = (rule: any, value: any, callback: any) => {
+const validatePhone = (_rule: any, value: any, callback: any) => {
   const phoneRegex = /^1[3-9]\d{9}$/
   if (!value) {
     callback(new Error('请输入手机号码'))
@@ -1240,7 +1240,7 @@ const loadUserData = async () => {
         id: userData.id,
         username: userData.username || '未知用户',
         nickname: userData.nickname || userData.username || '未知用户',
-        avatar: userData.avatar || 'https://cube.elemecdn.com/3/7c/3ea6beec64369c2642b92c6726f1epng.png',
+        avatar: userData.avatar || '/images/placeholder.svg',
         level: `Lv.${Math.floor(userData.creditScore / 100) + 1}`,
         joinDate: userData.createTime || '',
         score: userData.creditScore || 0,
@@ -1373,7 +1373,7 @@ const loadUserData = async () => {
                 serviceId: String(collection.serviceId),
                 serviceTitle: serviceData?.title || '未知服务',
                 servicePrice: serviceData?.price || 0,
-                serviceImage: serviceData?.coverImage || 'https://trae-api-cn.mchost.guru/api/ide/v1/text_to_image?prompt=service&image_size=square',
+                serviceImage: serviceData?.coverImage || '/images/placeholder.svg',
                 createTime: collection.createTime
               }
             } catch (err) {
@@ -1517,13 +1517,13 @@ const editProfile = () => {
 
 
 // 编辑技能交换
-const editSkillExchange = (id: string) => {
+const editSkillExchange = (_id: string) => {
   // 这里可以实现编辑技能交换的逻辑
   ElMessage.success('编辑技能交换功能开发中')
 }
 
 // 删除技能交换
-const deleteSkillExchange = (id: string) => {
+const deleteSkillExchange = (_id: string) => {
   // 这里可以实现删除技能交换的逻辑
   ElMessage.success('技能交换已删除')
 }

@@ -319,7 +319,7 @@ const submitForm = async () => {
     const submitData = {
       ...skillForm.value,
       tags: skillForm.value.tags.join(','), // 转换为逗号分隔的字符串
-      userId: parseInt(localStorage.getItem('userId') || '1'), // 从localStorage获取用户ID
+      userId: localStorage.getItem('userId') || '', // 保留字符串，避免大 ID 精度丢失
       status: 1, // 1表示发布中
       viewCount: 0,
       applyCount: 0,
@@ -376,7 +376,7 @@ const generateDescription = async () => {
     const response: any = await aiApi.generateDescription({
       canProvide: skillForm.value.iCan,
       wantLearn: skillForm.value.iWant,
-      categoryId: skillForm.value.categoryId ? Number(skillForm.value.categoryId) : undefined,
+      categoryId: skillForm.value.categoryId || undefined,
       city: skillForm.value.city,
       learnType: skillForm.value.learnType !== '' ? Number(skillForm.value.learnType) : undefined,
       style: generateStyle.value

@@ -13,6 +13,7 @@ import com.skillon.service.MessageService;
 import com.skillon.service.SkillExchangeEvaluationService;
 import com.skillon.service.SkillExchangeService;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import com.skillon.service.ViewCountService;
 
 import java.util.List;
@@ -64,6 +65,8 @@ public class SkillExchangeServiceImpl extends ServiceImpl<SkillExchangeMapper, S
 
     @Override
     public Page<SkillExchange> searchSkillExchanges(String keyword, Long categoryId, String city, int page, int size) {
+        page = Math.max(page, 1);
+        size = Math.min(Math.max(size, 1), 100);
         LambdaQueryWrapper<SkillExchange> queryWrapper = new LambdaQueryWrapper<SkillExchange>();
         
         // 只查询发布中的技能交换（status = 1）
@@ -97,14 +100,7 @@ public class SkillExchangeServiceImpl extends ServiceImpl<SkillExchangeMapper, S
                 
         // 手动分页，不依赖分页插件
         long total = count(queryWrapper);
-        int offset = (page - 1) * size;
-        queryWrapper.last("LIMIT " + offset + ", " + size);
-        List<SkillExchange> records = list(queryWrapper);
-        
-        Page<SkillExchange> resultPage = new Page<>(page, size, total);
-        resultPage.setRecords(records);
-        
-        return resultPage;
+        return page(new Page<>(page, size, total), queryWrapper);
     }
     
     /**
@@ -128,6 +124,10 @@ public class SkillExchangeServiceImpl extends ServiceImpl<SkillExchangeMapper, S
      */
     @Override
     public SkillExchange applySkillExchange(Long skillExchangeId, Long applicantId, String applyDescription) {
+        SkillExchange target = getById(skillExchangeId);
+        if (target == null || target.getStatus() != 1 || applicantId == null || applicantId.equals(target.getUserId())) {
+            return null;
+        }
         // 检查是否已经申请过
         SkillExchangeApply existingApply = skillExchangeApplyMapper.selectOne(
                 new LambdaQueryWrapper<SkillExchangeApply>()
@@ -156,8 +156,8 @@ public class SkillExchangeServiceImpl extends ServiceImpl<SkillExchangeMapper, S
         skillExchangeApplyMapper.insert(apply);
 
         // 更新申请次数
-        SkillExchange skillExchange = getById(skillExchangeId);
-        skillExchange.setApplyCount(skillExchange.getApplyCount() + 1);
+        SkillExchange skillExchange = target;
+        skillExchange.setApplyCount((skillExchange.getApplyCount() == null ? 0 : skillExchange.getApplyCount()) + 1);
         updateById(skillExchange);
 
         // 发送通知给技能交换发布者
@@ -176,6 +176,7 @@ public class SkillExchangeServiceImpl extends ServiceImpl<SkillExchangeMapper, S
      * @return 是否成功撤回申请
      */
     @Override
+    @Transactional
     public boolean withdrawApplication(Long applicationId) {
         SkillExchangeApply apply = skillExchangeApplyMapper.selectById(applicationId);
         if (apply == null || apply.getStatus() != 0) {
@@ -189,7 +190,8 @@ public class SkillExchangeServiceImpl extends ServiceImpl<SkillExchangeMapper, S
         // 更新技能交换的申请次数
         SkillExchange skillExchange = getById(apply.getSkillExchangeId());
         if (skillExchange != null) {
-            skillExchange.setApplyCount(Math.max(0, skillExchange.getApplyCount() - 1));
+            int currentApplyCount = skillExchange.getApplyCount() == null ? 0 : skillExchange.getApplyCount();
+            skillExchange.setApplyCount(Math.max(0, currentApplyCount - 1));
             updateById(skillExchange);
         }
 
@@ -208,6 +210,11 @@ public class SkillExchangeServiceImpl extends ServiceImpl<SkillExchangeMapper, S
                         .eq(SkillExchangeApply::getSkillExchangeId, skillExchangeId)
         );
     }
+
+    @Override
+    public SkillExchangeApply getApplicationById(Long applicationId) {
+        return skillExchangeApplyMapper.selectById(applicationId);
+    }
     
     /**
      * 接受技能交换申请
@@ -215,14 +222,17 @@ public class SkillExchangeServiceImpl extends ServiceImpl<SkillExchangeMapper, S
      * @return 是否成功接受申请
      */
     @Override
+    @Transactional
     public boolean acceptApplication(Long applicationId) {
         SkillExchangeApply apply = skillExchangeApplyMapper.selectById(applicationId);
-        if (apply == null) {
+        if (apply == null || apply.getStatus() != 0) {
             return false;
         }
 
         // 获取技能交换ID
         Long skillExchangeId = apply.getSkillExchangeId();
+        SkillExchange target = getById(skillExchangeId);
+        if (target == null || target.getStatus() != 1) return false;
 
         // 1. 接受当前申请
         apply.setStatus(1); // 已接受
@@ -244,6 +254,7 @@ public class SkillExchangeServiceImpl extends ServiceImpl<SkillExchangeMapper, S
         // 3. 更新技能交换状态
         SkillExchange skillExchange = getById(skillExchangeId);
         if (skillExchange != null) {
+            if (skillExchange.getStatus() != 1) return false;
             skillExchange.setStatus(2); // 进行中
             updateById(skillExchange);
         }
@@ -273,18 +284,21 @@ public class SkillExchangeServiceImpl extends ServiceImpl<SkillExchangeMapper, S
      * @return 是否成功拒绝申请
      */
     @Override
+    @Transactional
     public boolean rejectApplication(Long applicationId) {
         SkillExchangeApply apply = skillExchangeApplyMapper.selectById(applicationId);
-        if (apply == null) {
+        if (apply == null || apply.getStatus() != 0) {
             return false;
         }
 
-        // 更新申请状态
+        SkillExchange target = getById(apply.getSkillExchangeId());
+        if (target == null || target.getStatus() != 1) return false;
         apply.setStatus(2); // 已拒绝
         skillExchangeApplyMapper.updateById(apply);
 
         // 获取技能交换信息
         SkillExchange skillExchange = getById(apply.getSkillExchangeId());
+        if (skillExchange == null || skillExchange.getStatus() != 1) return false;
 
         // 发送通知给申请者
         messageService.sendSystemMessage(
@@ -390,6 +404,7 @@ public class SkillExchangeServiceImpl extends ServiceImpl<SkillExchangeMapper, S
      * @return 是否成功完成技能交换
      */
     @Override
+    @Transactional
     public boolean completeSkillExchange(Long skillExchangeId, Long userId) {
         SkillExchange skillExchange = getById(skillExchangeId);
         if (skillExchange == null || skillExchange.getStatus() != 2) {
@@ -477,10 +492,34 @@ public class SkillExchangeServiceImpl extends ServiceImpl<SkillExchangeMapper, S
      * @return 是否成功评价技能交换
      */
     @Override
+    @Transactional
     public boolean evaluateSkillExchange(Long skillExchangeId, Long evaluatorId, Long evaluateeId, Integer rating, String comment) {
         // 检查技能交换是否存在且状态为已完成
         SkillExchange skillExchange = getById(skillExchangeId);
         if (skillExchange == null || skillExchange.getStatus() != 3) {
+            return false;
+        }
+
+        if (evaluatorId == null || evaluateeId == null || rating == null || rating < 1 || rating > 5) {
+            return false;
+        }
+
+        List<SkillExchangeApply> acceptedApplications = skillExchangeApplyMapper.selectList(
+                new LambdaQueryWrapper<SkillExchangeApply>()
+                        .eq(SkillExchangeApply::getSkillExchangeId, skillExchangeId)
+                        .eq(SkillExchangeApply::getStatus, 1)
+        );
+        Long acceptedApplicantId = acceptedApplications.stream()
+                .map(SkillExchangeApply::getApplicantId)
+                .filter(java.util.Objects::nonNull)
+                .findFirst()
+                .orElse(null);
+        boolean evaluatorIsInitiator = evaluatorId.equals(skillExchange.getUserId());
+        boolean evaluatorIsApplicant = evaluatorId.equals(acceptedApplicantId);
+        if ((!evaluatorIsInitiator && !evaluatorIsApplicant)
+                || evaluatorId.equals(evaluateeId)
+                || (evaluatorIsInitiator && !evaluateeId.equals(acceptedApplicantId))
+                || (evaluatorIsApplicant && !evaluateeId.equals(skillExchange.getUserId()))) {
             return false;
         }
         
@@ -632,7 +671,7 @@ public class SkillExchangeServiceImpl extends ServiceImpl<SkillExchangeMapper, S
     @Override
     public boolean adminUpdateSkillExchangeStatus(Long skillExchangeId, Integer status) {
         SkillExchange skillExchange = getById(skillExchangeId);
-        if (skillExchange == null) {
+        if (skillExchange == null || status == null || status < 1 || status > 4) {
             return false;
         }
         skillExchange.setStatus(status);

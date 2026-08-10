@@ -123,27 +123,13 @@ const getCoverImage = (activity: Activity) => {
   if (activity.coverImage) {
     return getImageUrl(activity.coverImage)
   }
-  if (activity.type === 'promotion') {
-    return 'https://images.unsplash.com/photo-1556742049-0cfed4f6a45d?w=600&h=400&fit=crop'
-  } else {
-    return 'https://images.unsplash.com/photo-1534447677768-be436bb09401?w=600&h=400&fit=crop'
-  }
+  return '/images/placeholder.svg'
 }
 
 const formatDate = (dateString: string) => {
   if (!dateString) return ''
   const date = new Date(dateString)
   return `${date.getFullYear()}/${String(date.getMonth() + 1).padStart(2, '0')}/${String(date.getDate()).padStart(2, '0')}`
-}
-
-const handleActivityClick = (activity: Activity) => {
-  activityApi.incrementView(activity.id, activity.type)
-  
-  if (activity.type === 'promotion') {
-    router.push(`/merchant/${activity.merchantId}`)
-  } else if (activity.type === 'coupon') {
-    router.push(`/merchant/${activity.merchantId}`)
-  }
 }
 
 const handleClaimCoupon = async (activity: Activity) => {

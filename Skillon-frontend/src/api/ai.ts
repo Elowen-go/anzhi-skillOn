@@ -3,7 +3,7 @@ import request from './request'
 export interface GenerateDescriptionParams {
   canProvide: string
   wantLearn: string
-  categoryId?: number
+  categoryId?: string | number
   city?: string
   learnType?: number
   style?: 'concise' | 'detailed' | 'professional'
@@ -20,18 +20,18 @@ export interface AIChatMessageVO {
 }
 
 export interface AIChatSessionVO {
-  sessionId: number
+  sessionId: string
   messages: AIChatMessageVO[]
   createTime: string
 }
 
 export interface AIChatSessionParams {
-  sessionId?: number
+  sessionId?: string
   userId?: string | number
 }
 
 export interface AIChatSendParams {
-  sessionId: number
+  sessionId: string
   userId?: string | number
   message: string
 }

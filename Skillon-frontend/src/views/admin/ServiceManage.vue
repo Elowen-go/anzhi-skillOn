@@ -124,9 +124,6 @@ const searchForm = reactive({
 const serviceList = ref<any[]>([])
 // 加载状态
 const loading = ref(false)
-// 错误信息
-const error = ref('')
-
 // 分页
 const currentPage = ref(1)
 const pageSize = ref(10)
@@ -149,7 +146,7 @@ const loadMerchantNames = async () => {
     merchants.forEach((merchant: any) => {
       merchantNames.value.set(merchant.id, merchant.merchantName || merchant.name || '未知商家')
     })
-  } catch (err) {
+  } catch {
     ElMessage.error('加载商家名称失败，请稍后重试')
   } finally {
     loading.value = false

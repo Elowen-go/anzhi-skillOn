@@ -201,7 +201,7 @@ const searchEvaluations = () => {
 }
 
 // 查看评价详情
-const viewEvaluationDetail = (id: string) => {
+const viewEvaluationDetail = (_id: string) => {
   // 这里可以实现查看评价详情的逻辑
   ElMessage.success('查看评价详情功能开发中')
 }

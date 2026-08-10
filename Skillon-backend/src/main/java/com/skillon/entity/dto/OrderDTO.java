@@ -26,6 +26,9 @@ public class OrderDTO {
     private String contactPhone;
     private String remark;
     private String refundReason;
+    private String userCouponId;
+    private BigDecimal originalPrice;
+    private BigDecimal discountAmount;
     private Integer isDeleted;
     private LocalDateTime createTime;
     private LocalDateTime updateTime;
@@ -34,11 +37,11 @@ public class OrderDTO {
 
     public static OrderDTO fromOrder(Order order) {
         OrderDTO dto = new OrderDTO();
-        dto.setId(order.getId().toString());
+        dto.setId(toString(order.getId()));
         dto.setOrderNo(order.getOrderNo());
-        dto.setUserId(order.getUserId().toString());
-        dto.setMerchantId(order.getMerchantId().toString());
-        dto.setServiceId(order.getServiceId().toString());
+        dto.setUserId(toString(order.getUserId()));
+        dto.setMerchantId(toString(order.getMerchantId()));
+        dto.setServiceId(toString(order.getServiceId()));
         dto.setPrice(order.getPrice());
         dto.setStatus(order.getStatus());
         dto.setPaymentMethod(order.getPaymentMethod());
@@ -52,9 +55,16 @@ public class OrderDTO {
         dto.setContactPhone(order.getContactPhone());
         dto.setRemark(order.getRemark());
         dto.setRefundReason(order.getRefundReason());
+        dto.setUserCouponId(toString(order.getUserCouponId()));
+        dto.setOriginalPrice(order.getOriginalPrice());
+        dto.setDiscountAmount(order.getDiscountAmount());
         dto.setIsDeleted(order.getIsDeleted());
         dto.setCreateTime(order.getCreateTime());
         dto.setUpdateTime(order.getUpdateTime());
         return dto;
+    }
+
+    private static String toString(Long value) {
+        return value == null ? null : value.toString();
     }
 }

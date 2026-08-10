@@ -97,11 +97,11 @@
       <div class="payment-info">
         <div class="payment-item">
           <span class="payment-label">服务金额</span>
-          <span class="payment-value">¥{{ order.price.toFixed(2) }}</span>
+          <span class="payment-value">¥{{ (order.originalPrice ?? order.price).toFixed(2) }}</span>
         </div>
         <div class="payment-item">
           <span class="payment-label">优惠</span>
-          <span class="payment-value discount">-¥0.00</span>
+          <span class="payment-value discount">-¥{{ (order.discountAmount ?? 0).toFixed(2) }}</span>
         </div>
         <div class="payment-item total">
           <span class="payment-label">应付金额</span>
@@ -119,7 +119,7 @@
       <button class="neumorphic-btn primary" v-if="order.status === 0" @click="handlePay">立即支付</button>
       <button class="neumorphic-btn primary" v-if="order.status === 6 && !order.isEvaluated" @click="handleEvaluate">评价</button>
       <button class="neumorphic-btn disabled" v-else-if="order.status === 6 && order.isEvaluated" disabled>已评价</button>
-      <button class="neumorphic-btn warning" v-if="order.status === 5" @click="showRefundDialog">申请退款</button>
+      <button class="neumorphic-btn warning" v-if="order.status === ORDER_STATUS.COMPLETED" @click="showRefundDialog">申请退款</button>
       <button class="neumorphic-btn danger" v-if="[1, 2, 3, 4, 5, 6].includes(order.status)" @click="showComplaintDialog">投诉</button>
     </div>
 
@@ -278,6 +278,7 @@ import { useRouter, useRoute } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { Plus } from '@element-plus/icons-vue'
 import { orderApi } from '../../api/order'
+import { ORDER_STATUS, ORDER_STATUS_TEXT, ORDER_STATUS_TYPE } from '../../constants/orderStatus'
 import { serviceApi } from '../../api/service'
 import { complaintApi } from '../../api/complaint'
 import { refundApi } from '../../api/refund'
@@ -297,6 +298,8 @@ const order = ref({
   serviceName: '',
   serviceImage: '',
   price: 0,
+  originalPrice: 0,
+  discountAmount: 0,
   status: 0,
   isEvaluated: false,
   createTime: '',
@@ -464,6 +467,8 @@ const loadOrderDetail = async () => {
       serviceName: orderInfoData.serviceName || '',
       serviceImage: '',
       price: orderInfoData.price || 0,
+      originalPrice: orderInfoData.originalPrice ?? orderInfoData.price ?? 0,
+      discountAmount: orderInfoData.discountAmount ?? 0,
       status: orderInfoData.status || 0,
       isEvaluated: orderInfoData.isEvaluated || false,
       createTime: orderInfoData.createTime || orderInfoData.createdAt || '',
@@ -506,36 +511,12 @@ const loadOrderDetail = async () => {
 
 // 获取订单状态文本
 const getStatusText = (status: number) => {
-  const statusMap: Record<number, string> = {
-    0: '待支付',
-    1: '已支付',
-    2: '待接单',
-    3: '待服务',
-    4: '服务中',
-    5: '待验收',
-    6: '已完成',
-    7: '售后中',
-    8: '已退款',
-    9: '已取消'
-  }
-  return statusMap[status] || '未知'
+  return ORDER_STATUS_TEXT[status] || '未知状态'
 }
 
 // 获取订单状态类型
 const getStatusType = (status: number) => {
-  const typeMap: Record<number, string> = {
-    0: 'danger',
-    1: 'success',
-    2: 'warning',
-    3: 'warning',
-    4: 'success',
-    5: 'warning',
-    6: 'success',
-    7: 'danger',
-    8: 'danger',
-    9: 'danger'
-  }
-  return typeMap[status] || 'info'
+  return ORDER_STATUS_TYPE[status] || 'info'
 }
 
 // 获取支付方式文本
@@ -622,7 +603,7 @@ const beforeEvaluateImageUpload = (file: File) => {
 }
 
 // 评价图片上传成功
-const handleEvaluateImageSuccess = (response: any, uploadFile: any) => {
+const handleEvaluateImageSuccess = (response: any, _uploadFile: any) => {
   if (response.code === 200) {
     evaluateImageUrls.value.push(response.data)
     ElMessage.success('图片上传成功')
@@ -664,7 +645,7 @@ const submitComplaint = async () => {
 
     const complaintData = {
       userId: userStore.userId,
-      targetUserId: Number(orderInfo.value?.merchantId || orderInfo.value?.merchant_id || 0),
+      targetUserId: orderInfo.value?.merchantId || orderInfo.value?.merchant_id || '',
       orderId: order.value.id,
       content: complaintForm.value.content,
       evidence: complaintForm.value.evidenceUrls.join(','),
@@ -704,7 +685,7 @@ const submitRefund = async () => {
 
     const refundData = {
       userId: userStore.userId,
-      orderId: parseInt(order.value.id),
+      orderId: order.value.id,
       reason: refundForm.value.reason
     }
 

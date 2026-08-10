@@ -168,8 +168,7 @@
 <script setup lang="ts">
 import { ref, onMounted, onUnmounted } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
-import { ElMessage, ElIcon } from 'element-plus'
-import { Camera } from '@element-plus/icons-vue'
+import { ElMessage } from 'element-plus'
 import { userApi } from '../../api/user'
 import { chatApi } from '../../api/chat'
 import { orderApi } from '../../api/order'
@@ -594,10 +593,6 @@ const getAvatarColor = (name: string) => {
     hash = str.charCodeAt(i) + ((hash << 5) - hash)
   }
   return colors[Math.abs(hash) % colors.length]
-}
-
-const goBack = () => {
-  router.push('/user/profile')
 }
 
 // 初始化

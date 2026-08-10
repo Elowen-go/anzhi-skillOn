@@ -5,21 +5,26 @@ import com.skillon.entity.Response;
 import com.skillon.service.FinanceService;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import com.skillon.entity.User;
+import com.skillon.service.MerchantService;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 
 /**
  * 财务控制器
  */
 @RestController
 @RequestMapping("/finance")
-@CrossOrigin
 public class FinanceController {
 
     private final FinanceService financeService;
+    private final MerchantService merchantService;
 
-    public FinanceController(FinanceService financeService) {
+    public FinanceController(FinanceService financeService, MerchantService merchantService) {
         this.financeService = financeService;
+        this.merchantService = merchantService;
     }
 
     /**
@@ -32,14 +37,22 @@ public class FinanceController {
      * @return 财务记录列表
      */
     @GetMapping("/merchant/{merchantId}")
-    public Response<List<FinanceRecord>> getFinanceRecordsByMerchantId(
+    public Response<Map<String, Object>> getFinanceRecordsByMerchantId(
             @PathVariable Long merchantId,
             @RequestParam(required = false) Integer page,
             @RequestParam(required = false) Integer size,
             @RequestParam(required = false) Integer type,
-            @RequestParam(required = false) Integer status) {
+            @RequestParam(required = false) Integer status,
+            @AuthenticationPrincipal User user) {
+        if (page != null && page < 1 || size != null && (size < 1 || size > 100)) {
+            return Response.error(400, "invalid pagination");
+        }
+        if (!isOwnerOrAdmin(merchantId, user)) return Response.error(403, "无权访问该商家财务");
         List<FinanceRecord> records = financeService.getFinanceRecordsByMerchantId(merchantId, page, size, type, status);
-        return Response.success(records);
+        Map<String, Object> result = new HashMap<>();
+        result.put("records", records);
+        result.put("total", financeService.countFinanceRecordsByMerchantId(merchantId, type, status));
+        return Response.success(result);
     }
 
     /**
@@ -53,7 +66,11 @@ public class FinanceController {
     public Response<FinanceRecord> createWithdrawal(
             @PathVariable Long merchantId,
             @RequestParam double amount,
-            @RequestParam(required = false) String remark) {
+            @RequestParam(required = false) String remark,
+            @AuthenticationPrincipal User user) {
+        if (!isOwnerOrAdmin(merchantId, user) || !Double.isFinite(amount) || amount <= 0) {
+            return Response.error(400, "提现金额或商家身份无效");
+        }
         FinanceRecord record = financeService.createWithdrawal(merchantId, amount, remark);
         return Response.success(record);
     }
@@ -67,7 +84,12 @@ public class FinanceController {
     @GetMapping("/stats/{merchantId}")
     public Response<Map<String, Object>> getFinanceStats(
             @PathVariable Long merchantId,
-            @RequestParam String period) {
+            @RequestParam String period,
+            @AuthenticationPrincipal User user) {
+        if (!java.util.Set.of("day", "week", "month", "year").contains(period)) {
+            return Response.error(400, "invalid period");
+        }
+        if (!isOwnerOrAdmin(merchantId, user)) return Response.error(403, "无权访问该商家财务");
         Map<String, Object> stats = financeService.getFinanceStats(merchantId, period);
         return Response.success(stats);
     }
@@ -78,8 +100,16 @@ public class FinanceController {
      * @return 商家余额
      */
     @GetMapping("/balance/{merchantId}")
-    public Response<Double> getMerchantBalance(@PathVariable Long merchantId) {
+    public Response<Double> getMerchantBalance(@PathVariable Long merchantId, @AuthenticationPrincipal User user) {
+        if (!isOwnerOrAdmin(merchantId, user)) return Response.error(403, "无权访问该商家财务");
         double balance = financeService.getMerchantBalance(merchantId);
         return Response.success(balance);
+    }
+
+    private boolean isOwnerOrAdmin(Long merchantId, User user) {
+        if (user == null) return false;
+        if (Integer.valueOf(1).equals(user.getRole())) return true;
+        var merchant = merchantService.getByUserId(user.getId());
+        return merchant != null && merchant.getId().equals(merchantId);
     }
 }

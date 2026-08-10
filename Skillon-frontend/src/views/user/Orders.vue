@@ -44,7 +44,7 @@
         <div class="status-description">
           <el-icon><InfoFilled /></el-icon>
           <span>{{ getStatusDescription(order.status, order.isEvaluated) }}</span>
-          <span v-if="order.status === 5 && order.applyCompleteTime" class="countdown">
+          <span v-if="order.status === ORDER_STATUS.WAITING_CONFIRMATION && order.applyCompleteTime" class="countdown">
             ({{ getRemainingTime(order.applyCompleteTime) }})
           </span>
           <span v-if="order.status === 0" class="countdown" :class="{ 'countdown-warning': getOrderCountdown(order) < 600, 'countdown-danger': getOrderCountdown(order) < 300 }">
@@ -62,7 +62,7 @@
             <el-button size="small" v-if="order.status === 0" @click="handleCancel(order.id)">
               取消订单
             </el-button>
-            <el-button type="success" size="small" v-if="order.status === 5" @click="handleConfirmComplete(order.id)">
+            <el-button type="success" size="small" v-if="order.status === ORDER_STATUS.WAITING_CONFIRMATION" @click="handleConfirmComplete(order.id)">
               确认完成
             </el-button>
             <el-button type="primary" size="small" v-if="(order.status === 2 || order.status === 6) && !order.isEvaluated" @click="handleEvaluate(order.id)">
@@ -157,6 +157,7 @@ import { useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { InfoFilled, Plus } from '@element-plus/icons-vue'
 import { orderApi } from '../../api/order'
+import { ORDER_STATUS, ORDER_STATUS_TEXT, ORDER_STATUS_TYPE } from '../../constants/orderStatus'
 import { evaluationApi } from '../../api/evaluation'
 import { serviceApi } from '../../api/service'
 import { useUserStore } from '../../stores/user'
@@ -174,15 +175,16 @@ const activeTab = ref('all')
 // 标签列表
 const tabs = [
   { name: 'all', label: '全部' },
-  { name: '0', label: '待支付' },
-  { name: '2', label: '待接单' },
-  { name: '3', label: '待服务' },
-  { name: '4', label: '服务中' },
-  { name: '5', label: '待验收' },
-  { name: '6', label: '已完成' },
-  { name: '7', label: '售后中' },
-  { name: '8', label: '已退款' },
-  { name: '9', label: '已取消' }
+  { name: String(ORDER_STATUS.UNPAID), label: ORDER_STATUS_TEXT[ORDER_STATUS.UNPAID] },
+  { name: String(ORDER_STATUS.PAID), label: ORDER_STATUS_TEXT[ORDER_STATUS.PAID] },
+  { name: String(ORDER_STATUS.WAITING_ACCEPTANCE), label: ORDER_STATUS_TEXT[ORDER_STATUS.WAITING_ACCEPTANCE] },
+  { name: String(ORDER_STATUS.WAITING_SERVICE), label: ORDER_STATUS_TEXT[ORDER_STATUS.WAITING_SERVICE] },
+  { name: String(ORDER_STATUS.IN_SERVICE), label: ORDER_STATUS_TEXT[ORDER_STATUS.IN_SERVICE] },
+  { name: String(ORDER_STATUS.WAITING_CONFIRMATION), label: ORDER_STATUS_TEXT[ORDER_STATUS.WAITING_CONFIRMATION] },
+  { name: String(ORDER_STATUS.COMPLETED), label: ORDER_STATUS_TEXT[ORDER_STATUS.COMPLETED] },
+  { name: String(ORDER_STATUS.AFTER_SALE), label: ORDER_STATUS_TEXT[ORDER_STATUS.AFTER_SALE] },
+  { name: String(ORDER_STATUS.REFUNDED), label: ORDER_STATUS_TEXT[ORDER_STATUS.REFUNDED] },
+  { name: String(ORDER_STATUS.CANCELLED), label: ORDER_STATUS_TEXT[ORDER_STATUS.CANCELLED] }
 ]
 
 // 订单列表
@@ -288,36 +290,12 @@ const loadOrders = async () => {
 
 // 获取订单状态文本
 const getStatusText = (status: number) => {
-  const statusMap: Record<number, string> = {
-    0: '待支付',
-    1: '已支付',
-    2: '待接单',
-    3: '待服务',
-    4: '服务中',
-    5: '待验收',
-    6: '已完成',
-    7: '售后中',
-    8: '已退款',
-    9: '已取消'
-  }
-  return statusMap[status] || '未知'
+  return ORDER_STATUS_TEXT[status] || '未知状态'
 }
 
 // 获取订单状态类型
 const getStatusType = (status: number) => {
-  const typeMap: Record<number, string> = {
-    0: 'danger',  // 待支付
-    1: 'success', // 已支付
-    2: 'warning', // 待接单
-    3: 'warning', // 待服务
-    4: 'success', // 服务中
-    5: 'warning', // 待验收
-    6: 'success', // 已完成
-    7: 'danger',  // 售后中
-    8: 'danger',  // 已退款
-    9: 'danger'   // 已取消
-  }
-  return typeMap[status] || 'info'
+  return ORDER_STATUS_TYPE[status] || 'info'
 }
 
 // 获取状态说明
@@ -508,7 +486,7 @@ const beforeEvaluateImageUpload = (file: File) => {
 }
 
 // 评价图片上传成功
-const handleEvaluateImageSuccess = (response: any, uploadFile: any) => {
+const handleEvaluateImageSuccess = (response: any, _uploadFile: any) => {
   if (response.code === 200) {
     evaluateImageUrls.value.push(response.data)
     ElMessage.success('图片上传成功')
@@ -537,8 +515,6 @@ const resetEvaluateForm = () => {
 const handleConfirmComplete = async (orderId: string) => {
   try {
     // 先找到这个订单，显示它的当前状态
-    const order = orderList.value.find(o => o.id === orderId)
-    
     await ElMessageBox.confirm('确定要确认完成这个订单吗？', '提示', {
       confirmButtonText: '确定',
       cancelButtonText: '取消',

@@ -48,10 +48,8 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
     @Override
     public User register(User user) {
         user.setPassword(passwordEncoder.encode(user.getPassword()));
-        // 使用前端传入的角色，如果为null则默认为普通用户
-        if (user.getRole() == null) {
-            user.setRole(0);
-        }
+        // 注册请求不能自行授予管理员或商家角色
+        user.setRole(0);
         user.setStatus(1); // 正常状态
         user.setCreditScore(0);
         user.setExchangeCount(0);

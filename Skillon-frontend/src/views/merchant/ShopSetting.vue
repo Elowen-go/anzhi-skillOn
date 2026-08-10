@@ -135,7 +135,7 @@ const loadMerchantInfo = async () => {
       return;
     }
 
-    const response = await merchantApi.getMerchantByUserId(Number(userId));
+    const response = await merchantApi.getMerchantByUserId(userId);
 
 
     // 正确处理响应数据

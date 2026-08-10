@@ -9,6 +9,8 @@ import java.util.Map;
 public interface FinanceService extends IService<FinanceRecord> {
     // 获取商家财务记录
     List<FinanceRecord> getFinanceRecordsByMerchantId(Long merchantId, Integer page, Integer size, Integer type, Integer status);
+
+    long countFinanceRecordsByMerchantId(Long merchantId, Integer type, Integer status);
     
     // 创建提现申请
     FinanceRecord createWithdrawal(Long merchantId, double amount, String remark);

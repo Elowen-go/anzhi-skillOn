@@ -3,28 +3,28 @@ import axios from './request';
 // 财务相关API
 const financeApi = {
   // 获取商家财务记录
-  getFinanceRecords: (merchantId: number, page?: number, size?: number, type?: number, status?: number) => {
+  getFinanceRecords: (merchantId: string | number, page?: number, size?: number, type?: number, status?: number) => {
     return axios.get(`/finance/merchant/${merchantId}`, {
       params: { page, size, type, status }
     });
   },
   
   // 创建提现申请
-  createWithdrawal: (merchantId: number, amount: number, remark?: string) => {
+  createWithdrawal: (merchantId: string | number, amount: number, remark?: string) => {
     return axios.post(`/finance/withdrawal/${merchantId}`, {}, {
       params: { amount, remark }
     });
   },
   
   // 获取财务统计
-  getFinanceStats: (merchantId: number, period: string) => {
+  getFinanceStats: (merchantId: string | number, period: string) => {
     return axios.get(`/finance/stats/${merchantId}`, {
       params: { period }
     });
   },
   
   // 获取商家余额
-  getMerchantBalance: (merchantId: number) => {
+  getMerchantBalance: (merchantId: string | number) => {
     return axios.get(`/finance/balance/${merchantId}`);
   }
 };

@@ -1,8 +1,12 @@
 package com.skillon.controller;
 
 import com.skillon.entity.*;
+import com.skillon.constant.OrderStatus;
 import com.skillon.service.*;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 
 import jakarta.annotation.Resource;
 import java.time.format.DateTimeFormatter;
@@ -10,11 +14,14 @@ import java.util.*;
 import java.util.stream.Collectors;
 
 @RestController
-@RequestMapping("/api/evaluations")
+@RequestMapping("/evaluations")
 public class EvaluationController {
 
     @Resource
     private EvaluationService evaluationService;
+
+    @Resource
+    private OrderService orderService;
 
     @Resource
     private SkillExchangeEvaluationService skillExchangeEvaluationService;
@@ -37,7 +44,30 @@ public class EvaluationController {
      * @return 创建后的评价实体
      */
     @PostMapping
-    public Response<Evaluation> createEvaluation(@RequestBody Evaluation evaluation) {
+    @PreAuthorize("isAuthenticated()")
+    public Response<Evaluation> createEvaluation(@RequestBody Evaluation evaluation,
+                                                  @AuthenticationPrincipal User currentUser) {
+        if (evaluation == null || evaluation.getOrderId() == null || currentUser == null) {
+            return Response.error(400, "评价参数不完整");
+        }
+        Order order = orderService.getById(evaluation.getOrderId());
+        if (order == null || !currentUser.getId().equals(order.getUserId())) {
+            return Response.error(403, "无权评价该订单");
+        }
+        if (!Integer.valueOf(OrderStatus.COMPLETED).equals(order.getStatus())) {
+            return Response.error(400, "订单完成后才可以评价");
+        }
+        if (Integer.valueOf(1).equals(order.getIsEvaluated())
+                || evaluationService.getByOrderId(order.getId()) != null) {
+            return Response.error(400, "该订单已经评价过了");
+        }
+        if (evaluation.getServiceId() == null || !evaluation.getServiceId().equals(order.getServiceId())) {
+            return Response.error(400, "评价服务与订单不匹配");
+        }
+        if (evaluation.getRating() == null || evaluation.getRating() < 1 || evaluation.getRating() > 5) {
+            return Response.error(400, "评分必须为1到5星");
+        }
+        evaluation.setUserId(currentUser.getId());
         boolean result = evaluationService.createEvaluation(evaluation);
         if (result) {
             return Response.success(evaluation);
@@ -121,7 +151,15 @@ public class EvaluationController {
      * @return 是否回复成功
      */
     @PutMapping("/reply/{evaluationId}")
-    public Response<Boolean> replyToEvaluation(@PathVariable Long evaluationId, @RequestBody Map<String, String> reply) {
+    @PreAuthorize("hasAnyRole('MERCHANT', 'ADMIN')")
+    public Response<Boolean> replyToEvaluation(@PathVariable Long evaluationId, @RequestBody Map<String, String> reply,
+                                               @AuthenticationPrincipal User currentUser) {
+        if (reply == null || reply.get("reply") == null || reply.get("reply").isBlank()) {
+            return Response.error(400, "reply content is required");
+        }
+        if (!canManageEvaluation(evaluationId, currentUser)) {
+            throw new AccessDeniedException("Unauthorized evaluation reply");
+        }
         return Response.success(evaluationService.replyToEvaluation(evaluationId, reply.get("reply")));
     }
 
@@ -193,7 +231,12 @@ public class EvaluationController {
      * @return 评价列表
      */
     @GetMapping("/user/{userId}")
-    public Response<Map<String, Object>> getUserEvaluations(@PathVariable Long userId) {
+    @PreAuthorize("isAuthenticated()")
+    public Response<Map<String, Object>> getUserEvaluations(@PathVariable Long userId,
+                                                            @AuthenticationPrincipal User currentUser) {
+        if (currentUser == null || (!isAdmin(currentUser) && !currentUser.getId().equals(userId))) {
+            throw new AccessDeniedException("Unauthorized evaluation access");
+        }
         Map<String, Object> result = new HashMap<>();
         DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
 
@@ -261,6 +304,21 @@ public class EvaluationController {
         return Response.success(result);
     }
 
+    private boolean canManageEvaluation(Long evaluationId, User currentUser) {
+        if (currentUser == null) return false;
+        if (isAdmin(currentUser)) return true;
+        Evaluation evaluation = evaluationService.getById(evaluationId);
+        if (evaluation == null || evaluation.getServiceId() == null) return false;
+        ServiceEntity service = serviceService.getServiceById(evaluation.getServiceId());
+        if (service == null || service.getMerchantId() == null) return false;
+        Merchant merchant = merchantService.getById(service.getMerchantId());
+        return merchant != null && currentUser.getId().equals(merchant.getUserId());
+    }
+
+    private boolean isAdmin(User user) {
+        return user != null && Integer.valueOf(1).equals(user.getRole());
+    }
+
     /**
      * 获取所有评价列表（管理员使用）
      * @param page 页码
@@ -269,6 +327,7 @@ public class EvaluationController {
      * @return 评价列表
      */
     @GetMapping("/all")
+    @PreAuthorize("hasRole('ADMIN')")
     public Response<Map<String, Object>> getAllEvaluations(@RequestParam(defaultValue = "1") int page,
                                                           @RequestParam(defaultValue = "10") int size,
                                                           @RequestParam(required = false) Integer rating) {
@@ -347,6 +406,7 @@ public class EvaluationController {
      * @return 是否删除成功
      */
     @DeleteMapping("/{id}")
+    @PreAuthorize("hasRole('ADMIN')")
     public Response<Boolean> deleteEvaluation(@PathVariable Long id) {
         boolean result = evaluationService.removeById(id);
         return Response.success(result);

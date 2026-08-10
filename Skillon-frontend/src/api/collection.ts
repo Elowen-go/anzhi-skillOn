@@ -2,7 +2,7 @@ import request from './request'
 
 export const collectionApi = {
   // 添加收藏
-  addCollection: async (userId: number, serviceId: string | number) => {
+  addCollection: async (userId: string | number, serviceId: string | number) => {
     return request.post('/collections', null, { params: { userId, serviceId } })
   },
   

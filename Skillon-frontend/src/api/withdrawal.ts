@@ -15,7 +15,7 @@ export const withdrawalApi = {
   /**
    * 获取商家的提现申请列表
    */
-  getMerchantWithdrawalApplies: async (merchantId: number) => {
+  getMerchantWithdrawalApplies: async (merchantId: string | number) => {
     return request.get(`/withdrawal-applies/merchant`, {
       params: { merchantId }
     });
@@ -24,7 +24,7 @@ export const withdrawalApi = {
   /**
    * 处理提现申请
    */
-  processWithdrawalApply: async (id: number, status: number, processingNotes?: string) => {
+  processWithdrawalApply: async (id: string | number, status: number, processingNotes?: string) => {
     return request.put(`/withdrawal-applies/process/${id}`, null, {
       params: { status, processingNotes }
     });

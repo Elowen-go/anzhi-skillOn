@@ -2,94 +2,110 @@ package com.skillon.controller;
 
 import com.skillon.entity.PaymentMethod;
 import com.skillon.entity.Response;
+import com.skillon.entity.User;
+import com.skillon.service.MerchantService;
 import com.skillon.service.PaymentMethodService;
-import com.skillon.service.UserService;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
 
-import jakarta.servlet.http.HttpServletRequest;
 import java.util.List;
 
-/**
- * 支付方式控制器
- */
 @RestController
 @RequestMapping("/payment-methods")
 public class PaymentMethodController {
 
     private final PaymentMethodService paymentMethodService;
-    private final UserService userService;
+    private final MerchantService merchantService;
 
-    public PaymentMethodController(PaymentMethodService paymentMethodService, UserService userService) {
+    public PaymentMethodController(PaymentMethodService paymentMethodService, MerchantService merchantService) {
         this.paymentMethodService = paymentMethodService;
-        this.userService = userService;
+        this.merchantService = merchantService;
     }
 
-    /**
-     * 获取商家的支付方式列表
-     */
     @GetMapping
-    public Response<List<PaymentMethod>> getPaymentMethods(HttpServletRequest request) {
-        Long merchantId = getMerchantIdFromRequest(request);
-        List<PaymentMethod> paymentMethods = paymentMethodService.getByMerchantId(merchantId);
-        return Response.success(paymentMethods);
+    @PreAuthorize("hasAnyRole('MERCHANT', 'ADMIN')")
+    public Response<List<PaymentMethod>> getPaymentMethods(
+            @RequestParam(required = false) Long merchantId,
+            @AuthenticationPrincipal User user) {
+        Long targetMerchantId = resolveMerchantId(merchantId, user);
+        if (targetMerchantId == null) return Response.error(400, "merchantId is required");
+        return Response.success(paymentMethodService.getByMerchantId(targetMerchantId));
     }
 
-    /**
-     * 根据商家ID获取支付方式列表
-     */
     @GetMapping("/merchant/{merchantId}")
     public Response<List<PaymentMethod>> getPaymentMethodsByMerchantId(@PathVariable Long merchantId) {
-        List<PaymentMethod> paymentMethods = paymentMethodService.getByMerchantId(merchantId);
-        return Response.success(paymentMethods);
+        List<PaymentMethod> methods = paymentMethodService.getByMerchantId(merchantId).stream()
+                .filter(method -> Integer.valueOf(1).equals(method.getStatus()))
+                .toList();
+        return Response.success(methods);
     }
 
-    /**
-     * 添加支付方式
-     */
     @PostMapping
-    public Response<PaymentMethod> addPaymentMethod(@RequestBody PaymentMethod paymentMethod, HttpServletRequest request) {
-        Long merchantId = getMerchantIdFromRequest(request);
+    @PreAuthorize("hasAnyRole('MERCHANT', 'ADMIN')")
+    public Response<PaymentMethod> addPaymentMethod(@RequestBody PaymentMethod paymentMethod,
+                                                    @AuthenticationPrincipal User user) {
+        Long merchantId = resolveMerchantId(paymentMethod.getMerchantId(), user);
+        if (merchantId == null) return Response.error(403, "not allowed to manage payment methods");
+        paymentMethod.setId(null);
         paymentMethod.setMerchantId(merchantId);
+        if (paymentMethod.getStatus() == null) paymentMethod.setStatus(1);
         paymentMethodService.save(paymentMethod);
         return Response.success(paymentMethod);
     }
 
-    /**
-     * 更新支付方式
-     */
     @PutMapping("/{id}")
-    public Response<PaymentMethod> updatePaymentMethod(@PathVariable Long id, @RequestBody PaymentMethod paymentMethod, HttpServletRequest request) {
-        Long merchantId = getMerchantIdFromRequest(request);
-        PaymentMethod existing = paymentMethodService.getByIdAndMerchantId(id, merchantId);
-        if (existing == null) {
-            return Response.error("支付方式不存在");
+    @PreAuthorize("hasAnyRole('MERCHANT', 'ADMIN')")
+    public Response<PaymentMethod> updatePaymentMethod(@PathVariable Long id,
+                                                       @RequestBody PaymentMethod paymentMethod,
+                                                       @AuthenticationPrincipal User user) {
+        PaymentMethod existing = paymentMethodService.getById(id);
+        if (existing == null || !canManage(existing.getMerchantId(), user)) {
+            return Response.error(403, "not allowed to update this payment method");
         }
         paymentMethod.setId(id);
-        paymentMethod.setMerchantId(merchantId);
+        paymentMethod.setMerchantId(existing.getMerchantId());
         paymentMethodService.updateById(paymentMethod);
-        return Response.success(paymentMethod);
+        return Response.success(paymentMethodService.getById(id));
     }
 
-    /**
-     * 删除支付方式
-     */
     @DeleteMapping("/{id}")
-    public Response<Boolean> deletePaymentMethod(@PathVariable Long id, HttpServletRequest request) {
-        Long merchantId = getMerchantIdFromRequest(request);
-        PaymentMethod existing = paymentMethodService.getByIdAndMerchantId(id, merchantId);
-        if (existing == null) {
-            return Response.error("支付方式不存在");
+    @PreAuthorize("hasAnyRole('MERCHANT', 'ADMIN')")
+    public Response<Boolean> deletePaymentMethod(@PathVariable Long id,
+                                                 @AuthenticationPrincipal User user) {
+        PaymentMethod existing = paymentMethodService.getById(id);
+        if (existing == null || !canManage(existing.getMerchantId(), user)) {
+            return Response.error(403, "not allowed to delete this payment method");
         }
-        paymentMethodService.removeById(id);
-        return Response.success(true);
+        return Response.success(paymentMethodService.removeById(id));
     }
 
-    /**
-     * 从请求中获取商家ID
-     */
-    private Long getMerchantIdFromRequest(HttpServletRequest request) {
-        // 这里需要从用户信息中获取关联的商家ID
-        // 暂时返回固定值1，实际应该从用户信息中获取
-        return 1L;
+    private Long resolveMerchantId(Long requestedMerchantId, User user) {
+        if (user == null) return null;
+        if (isAdmin(user)) return requestedMerchantId;
+        return getMerchantIdFromUser(user);
+    }
+
+    private boolean canManage(Long merchantId, User user) {
+        if (merchantId == null || user == null) return false;
+        return isAdmin(user) || merchantId.equals(getMerchantIdFromUser(user));
+    }
+
+    private boolean isAdmin(User user) {
+        return Integer.valueOf(1).equals(user.getRole());
+    }
+
+    private Long getMerchantIdFromUser(User user) {
+        if (user == null) return null;
+        var merchant = merchantService.getByUserId(user.getId());
+        return merchant == null ? null : merchant.getId();
     }
 }

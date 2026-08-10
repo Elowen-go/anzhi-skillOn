@@ -1,6 +1,6 @@
 import axios from 'axios'
 import type { AxiosRequestConfig, AxiosInstance } from 'axios'
-import { ElMessage } from 'element-plus'
+import { ElMessage, ElMessageBox } from 'element-plus'
 
 type RequestMethod = <T = any>(config: AxiosRequestConfig) => Promise<T>
 
@@ -25,6 +25,36 @@ const request = axios.create({
   baseURL: import.meta.env.VITE_API_BASE_URL || '/api',
   timeout: 30000 // 默认 30 秒超时
 }) as CustomAxiosInstance
+
+let loginPromptVisible = false
+
+const isAuthPage = () => ['/login', '/register'].includes(window.location.pathname)
+
+const promptLogin = () => {
+  if (loginPromptVisible || isAuthPage()) {
+    return
+  }
+
+  loginPromptVisible = true
+  void ElMessageBox.confirm(
+    '该功能需要登录后使用，登录后即可继续当前操作。',
+    '请先登录',
+    {
+      confirmButtonText: '去登录',
+      cancelButtonText: '暂不登录',
+      type: 'info',
+      customClass: 'skillon-login-dialog'
+    }
+  )
+    .then(() => {
+      const redirect = `${window.location.pathname}${window.location.search}${window.location.hash}`
+      window.location.href = `/login?redirect=${encodeURIComponent(redirect)}`
+    })
+    .catch(() => undefined)
+    .finally(() => {
+      loginPromptVisible = false
+    })
+}
 
 request.interceptors.request.use((config) => {
   const token = localStorage.getItem('token')
@@ -52,12 +82,22 @@ request.interceptors.response.use(
     if (error.response) {
       switch (error.response.status) {
         case 401:
-          ElMessage.error('未登录或登录已过期，请重新登录')
-          // 跳转到登录页
-          window.location.href = '/login'
+          // 令牌失效时清理本地登录凭据，再由统一提示引导重新登录
+          localStorage.removeItem('token')
+          localStorage.removeItem('userId')
+          localStorage.removeItem('role')
+          if (isAuthPage()) {
+            ElMessage.error('登录状态已失效，请重新登录')
+          } else {
+            promptLogin()
+          }
           break
         case 403:
-          ElMessage.error('无权限操作，请联系管理员')
+          if (localStorage.getItem('token')) {
+            ElMessage.error('当前账号没有权限执行此操作')
+          } else {
+            promptLogin()
+          }
           break
         case 404:
           ElMessage.error('请求的资源不存在')

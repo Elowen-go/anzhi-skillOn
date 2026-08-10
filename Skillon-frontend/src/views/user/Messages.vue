@@ -127,7 +127,7 @@ const fetchMessages = async () => {
   loading.value = true
   try {
     const res = await messageApi.getMessagesByReceiverId(
-      Number(userStore.user.id),
+      userStore.user.id,
       currentPage.value,
       pageSize.value,
       messageType.value || undefined
@@ -146,7 +146,7 @@ const fetchUnreadCount = async () => {
   if (!userStore.user?.id) return
 
   try {
-    const res = await messageApi.getUnreadCount(Number(userStore.user.id))
+    const res = await messageApi.getUnreadCount(userStore.user.id)
     if (res.code === 200 && res.data) {
       unreadCount.value = res.data
     }
@@ -188,7 +188,7 @@ const handleDelete = async (message: Message) => {
       type: 'warning'
     })
 
-    const res = await messageApi.deleteMessage(message.id, Number(userStore.user?.id))
+    const res = await messageApi.deleteMessage(message.id, userStore.user?.id || '')
     if (res.code === 200) {
       ElMessage.success('删除成功')
       if (message.status === 0) {
@@ -223,7 +223,7 @@ const markAllAsRead = async () => {
       type: 'warning'
     })
 
-    const res = await messageApi.markAllAsRead(Number(userStore.user?.id))
+    const res = await messageApi.markAllAsRead(userStore.user?.id || '')
     if (res.code === 200) {
       ElMessage.success('已全部标为已读')
       unreadCount.value = 0

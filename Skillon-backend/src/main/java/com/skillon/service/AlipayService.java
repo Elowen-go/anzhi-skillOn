@@ -8,8 +8,10 @@ import com.skillon.config.AlipayConfig;
 import com.skillon.entity.Order;
 import com.skillon.entity.ServiceEntity;
 import org.springframework.stereotype.Service;
+import lombok.extern.slf4j.Slf4j;
 
 @Service
+@Slf4j
 public class AlipayService {
     
     private final AlipayConfig alipayConfig;
@@ -62,8 +64,6 @@ public class AlipayService {
             "\"subject\":\"" + subject + "\"," +
             "\"product_code\":\"FAST_INSTANT_TRADE_PAY\"" +
             "}";
-        
-        System.out.println("Alipay bizContent: " + bizContent);
         
         request.setBizContent(bizContent);
         

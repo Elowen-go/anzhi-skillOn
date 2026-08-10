@@ -8,8 +8,11 @@ import com.skillon.service.MerchantService;
 import com.skillon.service.ServiceService;
 import com.skillon.annotation.RateLimit;
 import com.skillon.utils.RankUtil;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.web.bind.annotation.*;
-import org.springframework.web.bind.annotation.RequestMethod;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import com.skillon.entity.User;
 
 import java.math.BigDecimal;
 import java.util.List;
@@ -20,9 +23,9 @@ import java.util.stream.Collectors;
 /**
  * 服务控制器
  */
+@Slf4j
 @RestController
 @RequestMapping("/service")
-@CrossOrigin(origins = "*", methods = {RequestMethod.GET, RequestMethod.POST, RequestMethod.PUT, RequestMethod.DELETE})
 public class ServiceController {
 
     private final ServiceService serviceService;
@@ -42,7 +45,13 @@ public class ServiceController {
      * @return 创建后的服务实体或错误信息
      */
     @PostMapping
-    public Response<ServiceEntity> createService(@RequestBody ServiceEntity service) {
+    @PreAuthorize("hasAnyRole('MERCHANT', 'ADMIN')")
+    public Response<ServiceEntity> createService(@RequestBody ServiceEntity service, @AuthenticationPrincipal User user) {
+        if (!Integer.valueOf(1).equals(user.getRole())) {
+            Merchant merchant = merchantService.getByUserId(user.getId());
+            if (merchant == null) return Response.error(403, "未关联商家");
+            service.setMerchantId(merchant.getId());
+        }
         ServiceEntity created = serviceService.createService(service);
         return Response.success(created);
     }
@@ -54,8 +63,13 @@ public class ServiceController {
      */
     @GetMapping("/merchant/{merchantId}")
     public Response<List<ServiceEntity>> getServicesByMerchantId(@PathVariable Long merchantId) {
-        List<ServiceEntity> services = serviceService.getServicesByMerchantId(merchantId);
-        return Response.success(services);
+        try {
+            List<ServiceEntity> services = serviceService.getServicesByMerchantId(merchantId);
+            return Response.success(services);
+        } catch (Exception e) {
+            log.error("获取商户服务列表失败 merchantId={}: ", merchantId, e);
+            return Response.error(500, "获取商户服务列表失败: " + e.getClass().getSimpleName() + ": " + e.getMessage());
+        }
     }
 
     /**
@@ -64,7 +78,12 @@ public class ServiceController {
      * @return 服务实体列表或错误信息
      */
     @GetMapping("/merchant/{merchantId}/all")
-    public Response<List<ServiceEntity>> getAllServicesByMerchantId(@PathVariable Long merchantId) {
+    @PreAuthorize("hasAnyRole('MERCHANT', 'ADMIN')")
+    public Response<List<ServiceEntity>> getAllServicesByMerchantId(@PathVariable Long merchantId,
+                                                                      @AuthenticationPrincipal User user) {
+        if (!isMerchantOwnerOrAdmin(merchantId, user)) {
+            return Response.error(403, "无权查看该商家服务");
+        }
         List<ServiceEntity> services = serviceService.getAllServicesByMerchantId(merchantId);
         return Response.success(services);
     }
@@ -123,10 +142,12 @@ public class ServiceController {
         }
         
         // 处理分页
+        page = Math.max(page, 1);
+        size = Math.max(1, Math.min(size, 100));
         int total = services.size();
         int start = (page - 1) * size;
         int end = Math.min(start + size, total);
-        List<ServiceEntity> paginatedServices = services.subList(start, end);
+        List<ServiceEntity> paginatedServices = start < total ? services.subList(start, end) : java.util.Collections.emptyList();
         
         // 转换为DTO并添加商家信息
         List<ServiceDTO> serviceDTOs = paginatedServices.stream().map(service -> {
@@ -158,8 +179,13 @@ public class ServiceController {
     @GetMapping("/{id}")
     public Response<ServiceEntity> getServiceById(@PathVariable String id) {
         Long serviceId = Long.parseLong(id);
-        ServiceEntity service = serviceService.getServiceById(serviceId);
-        return Response.success(service);
+        try {
+            ServiceEntity service = serviceService.getServiceById(serviceId);
+            return Response.success(service);
+        } catch (Exception e) {
+            log.error("服务详情查询失败 id={}: ", id, e);
+            return Response.error(500, "服务详情查询失败: " + e.getClass().getSimpleName() + ": " + e.getMessage());
+        }
     }
 
     /**
@@ -169,9 +195,13 @@ public class ServiceController {
      * @return 是否更新成功或错误信息
      */
     @PutMapping("/status/{serviceId}")
+    @PreAuthorize("hasAnyRole('MERCHANT', 'ADMIN')")
     public Response<Boolean> updateServiceStatus(
             @PathVariable Long serviceId,
-            @RequestParam Integer status) {
+            @RequestParam Integer status,
+            @AuthenticationPrincipal User user) {
+        if (!canManage(serviceId, user)) return Response.error(403, "无权修改该服务");
+        if (status == null || status < 0 || status > 2) return Response.error(400, "服务状态不合法");
         boolean result = serviceService.updateServiceStatus(serviceId, status);
         return Response.success(result);
     }
@@ -182,10 +212,14 @@ public class ServiceController {
      * @return 是否更新成功
      */
     @PutMapping("/stock/{serviceId}")
+    @PreAuthorize("hasAnyRole('MERCHANT', 'ADMIN')")
     public Response<Boolean> updateServiceStock(
             @PathVariable Long serviceId,
-            @RequestBody java.util.Map<String, Integer> request) {
+            @RequestBody java.util.Map<String, Integer> request,
+            @AuthenticationPrincipal User user) {
+        if (!canManage(serviceId, user)) return Response.error(403, "无权修改该服务");
         Integer stock = request.get("stock");
+        if (stock == null || stock < 0) return Response.error(400, "库存不能为负数");
         boolean result = serviceService.updateServiceStock(serviceId, stock);
         return Response.success(result);
     }
@@ -197,9 +231,13 @@ public class ServiceController {
      * @return 是否更新成功
      */
     @PutMapping("/batch/status")
+    @PreAuthorize("hasAnyRole('MERCHANT', 'ADMIN')")
     public Response<Boolean> batchUpdateStatus(
             @RequestBody List<Long> serviceIds,
-            @RequestParam Integer status) {
+            @RequestParam Integer status,
+            @AuthenticationPrincipal User user) {
+        if (!serviceIds.stream().allMatch(id -> canManage(id, user))) return Response.error(403, "包含无权修改的服务");
+        if (status == null || status < 0 || status > 2) return Response.error(400, "服务状态不合法");
         boolean result = serviceService.batchUpdateStatus(serviceIds, status);
         return Response.success(result);
     }
@@ -210,7 +248,9 @@ public class ServiceController {
      * @return 是否删除成功
      */
     @DeleteMapping("/batch")
-    public Response<Boolean> batchDelete(@RequestBody List<Long> serviceIds) {
+    @PreAuthorize("hasAnyRole('MERCHANT', 'ADMIN')")
+    public Response<Boolean> batchDelete(@RequestBody List<Long> serviceIds, @AuthenticationPrincipal User user) {
+        if (!serviceIds.stream().allMatch(id -> canManage(id, user))) return Response.error(403, "包含无权删除的服务");
         boolean result = serviceService.batchDelete(serviceIds);
         return Response.success(result);
     }
@@ -222,8 +262,12 @@ public class ServiceController {
      * @return 更新后的服务实体或错误信息
      */
     @PutMapping("/{serviceId}")
-    public Response<ServiceEntity> updateService(@PathVariable Long serviceId, @RequestBody ServiceEntity service) {
+    @PreAuthorize("hasAnyRole('MERCHANT', 'ADMIN')")
+    public Response<ServiceEntity> updateService(@PathVariable Long serviceId, @RequestBody ServiceEntity service, @AuthenticationPrincipal User user) {
+        if (!canManage(serviceId, user)) return Response.error(403, "无权修改该服务");
+        ServiceEntity existing = serviceService.getServiceById(serviceId);
         service.setId(serviceId);
+        service.setMerchantId(existing.getMerchantId());
         ServiceEntity updated = serviceService.updateService(service);
         return Response.success(updated);
     }
@@ -234,7 +278,9 @@ public class ServiceController {
      * @return 是否删除成功或错误信息
      */
     @DeleteMapping("/{serviceId}")
-    public Response<Boolean> deleteService(@PathVariable Long serviceId) {
+    @PreAuthorize("hasAnyRole('MERCHANT', 'ADMIN')")
+    public Response<Boolean> deleteService(@PathVariable Long serviceId, @AuthenticationPrincipal User user) {
+        if (!canManage(serviceId, user)) return Response.error(403, "无权删除该服务");
         boolean result = serviceService.deleteService(serviceId);
         return Response.success(result);
     }
@@ -258,6 +304,7 @@ public class ServiceController {
      * @return 服务实体列表
      */
     @GetMapping("/all")
+    @PreAuthorize("hasRole('ADMIN')")
     public Response<java.util.Map<String, Object>> getAllServices(
             @RequestParam(required = false, defaultValue = "1") Integer page,
             @RequestParam(required = false, defaultValue = "10") Integer size,
@@ -270,10 +317,12 @@ public class ServiceController {
         }
         
         // 处理分页
+        page = Math.max(page, 1);
+        size = Math.max(1, Math.min(size, 100));
         int total = services.size();
         int start = (page - 1) * size;
         int end = Math.min(start + size, total);
-        List<ServiceEntity> paginatedServices = services.subList(start, end);
+        List<ServiceEntity> paginatedServices = start < total ? services.subList(start, end) : java.util.Collections.emptyList();
         
         // 构建响应对象
         java.util.Map<String, Object> response = new java.util.HashMap<>();
@@ -289,6 +338,7 @@ public class ServiceController {
      * @return 是否审核通过成功
      */
     @PutMapping("/audit/{id}/approve")
+    @PreAuthorize("hasRole('ADMIN')")
     public Response<Boolean> approveService(@PathVariable Long id) {
         boolean result = serviceService.updateServiceStatus(id, 1);
         return Response.success(result);
@@ -301,6 +351,7 @@ public class ServiceController {
      * @return 是否审核拒绝成功
      */
     @PutMapping("/audit/{id}/reject")
+    @PreAuthorize("hasRole('ADMIN')")
     public Response<Boolean> rejectService(@PathVariable Long id, @RequestParam(required = false) String reason) {
         boolean result = serviceService.updateServiceStatus(id, 2);
         return Response.success(result);
@@ -341,6 +392,22 @@ public class ServiceController {
      * @param sort 排序方式
      * @return 排序后的服务列表
      */
+    private boolean canManage(Long serviceId, User user) {
+        if (user == null) return false;
+        if (Integer.valueOf(1).equals(user.getRole())) return true;
+        ServiceEntity service = serviceService.getServiceById(serviceId);
+        if (service == null || service.getMerchantId() == null) return false;
+        Merchant merchant = merchantService.getById(service.getMerchantId());
+        return merchant != null && user.getId().equals(merchant.getUserId());
+    }
+
+    private boolean isMerchantOwnerOrAdmin(Long merchantId, User user) {
+        if (user == null) return false;
+        if (Integer.valueOf(1).equals(user.getRole())) return true;
+        Merchant merchant = merchantService.getByUserId(user.getId());
+        return merchant != null && merchantId != null && merchantId.equals(merchant.getId());
+    }
+
     private List<ServiceEntity> sortServices(List<ServiceEntity> services, String sort) {
         if (services == null || services.isEmpty()) {
             return services;

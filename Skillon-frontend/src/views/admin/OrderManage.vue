@@ -72,7 +72,7 @@
               <el-button type="primary" size="small" @click="handleView(scope.row)">
                 查看
               </el-button>
-              <el-button type="info" size="small" @click="handleRefund(scope.row)" :disabled="scope.row.status !== 6 && scope.row.status !== 1 && scope.row.status !== 2 && scope.row.status !== 3 && scope.row.status !== 4 && scope.row.status !== 5">
+              <el-button type="info" size="small" @click="handleRefund(scope.row)" :disabled="scope.row.status !== 6 && scope.row.status !== 7">
                 退款
               </el-button>
             </div>
@@ -120,7 +120,7 @@
       <template #footer>
         <span class="dialog-footer">
           <el-button @click="detailDialogVisible = false">关闭</el-button>
-          <el-button type="info" @click="handleRefund(currentOrder)" v-if="currentOrder && currentOrder.status !== 8 && currentOrder.status !== 9 && currentOrder.status !== 0">
+          <el-button type="info" @click="handleRefund(currentOrder)" v-if="currentOrder && (currentOrder.status === 6 || currentOrder.status === 7)">
             退款
           </el-button>
         </span>
@@ -133,6 +133,7 @@
 import { ref, reactive, onMounted, computed } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { orderApi } from '../../api/order'
+import { ORDER_STATUS_TEXT, ORDER_STATUS_TYPE } from '../../constants/orderStatus'
 
 const loading = ref(false)
 
@@ -216,36 +217,12 @@ const paginatedOrderList = computed(() => {
 
 // 获取订单状态文本
 const getStatusText = (status: number) => {
-  const statusMap: Record<number, string> = {
-    0: '待支付',
-    1: '已支付',
-    2: '待接单',
-    3: '待服务',
-    4: '服务中',
-    5: '待验收',
-    6: '已完成',
-    7: '售后中',
-    8: '已退款',
-    9: '已取消'
-  }
-  return statusMap[status] || '未知'
+  return ORDER_STATUS_TEXT[status] || '未知状态'
 }
 
 // 获取订单状态类型
 const getStatusType = (status: number) => {
-  const typeMap: Record<number, string> = {
-    0: 'info',
-    1: 'primary',
-    2: 'warning',
-    3: 'warning',
-    4: 'success',
-    5: 'success',
-    6: 'success',
-    7: 'danger',
-    8: 'danger',
-    9: 'info'
-  }
-  return typeMap[status] || 'info'
+  return ORDER_STATUS_TYPE[status] || 'info'
 }
 
 // 搜索
@@ -285,7 +262,13 @@ const handleRefund = (row: any) => {
   }).then(async () => {
     try {
       // 更新订单状态为已退款
-      await orderApi.updateOrderStatus(row.id, 8)
+      const { refundApi } = await import('../../api/refund')
+      const refundResponse = await refundApi.getByOrderId(row.id)
+      const refundId = refundResponse.data?.data?.id
+      if (!refundId) {
+        throw new Error('该订单没有待处理的退款申请')
+      }
+      await refundApi.processRefund(refundId, 1, '管理员审核通过')
       ElMessage.success('退款成功')
       detailDialogVisible.value = false
       loadOrders()

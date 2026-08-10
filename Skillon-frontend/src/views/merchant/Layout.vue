@@ -152,7 +152,6 @@ import {
 import { messageApi, type Message } from '../../api/message'
 import { chatApi } from '../../api/chat'
 import { ElMessage } from 'element-plus'
-import { getImageUrl } from '../../utils/url'
 
 // 本地消息类型，用于显示
 interface LocalMessage extends Message {
@@ -170,7 +169,7 @@ const breadcrumb = ref([{ title: '仪表盘', path: '/merchant/home' }])
 const username = ref('商家')
 const userAvatar = computed(() => {
   // 这里可以后续优化，从用户状态中获取头像
-  return 'https://trae-api-cn.mchost.guru/api/ide/v1/text_to_image?prompt=merchant%20avatar%20icon&image_size=square'
+  return '/images/placeholder.svg'
 })
 
 // 消息相关
@@ -207,7 +206,7 @@ const fetchUnreadCount = async () => {
   if (!userId) return
 
   try {
-    const res = await messageApi.getUnreadCount(Number(userId))
+    const res = await messageApi.getUnreadCount(userId)
     if (res.code === 200 && res.data) {
       unreadCount.value = res.data
     }
@@ -222,7 +221,7 @@ const fetchChatUnreadCount = async () => {
   if (!userId) return
 
   try {
-    const res = await chatApi.getTotalUnreadCount(Number(userId))
+    const res = await chatApi.getTotalUnreadCount(userId)
     if (res.code === 200 && res.data) {
       chatUnreadCount.value = res.data
     }
@@ -239,7 +238,7 @@ const loadMessages = async () => {
   }
   
   try {
-    const res = await messageApi.getMessagesByReceiverId(Number(userId), 1, 10)
+    const res = await messageApi.getMessagesByReceiverId(userId, 1, 10)
     if (res.code === 200 && res.data) {
       const messageList = res.data.records || []
       messages.value = messageList.map((msg: any) => ({
@@ -256,7 +255,7 @@ const loadMessages = async () => {
   }
 }
 
-const viewMessage = async (id: number) => {
+const viewMessage = async (id: string | number) => {
   try {
     await messageApi.markAsRead(id)
     const message = messages.value.find(m => m.id === id)
@@ -276,7 +275,7 @@ const markAllAsRead = async () => {
       return
     }
     
-    await messageApi.markAllAsRead(Number(userId))
+    await messageApi.markAllAsRead(userId)
     messages.value.forEach(message => {
       message.read = true
     })

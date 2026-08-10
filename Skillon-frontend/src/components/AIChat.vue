@@ -87,16 +87,19 @@
 
 <script setup lang="ts">
 import { ref, onMounted, onUnmounted, nextTick, computed } from 'vue'
-import { ElMessage } from 'element-plus'
+import { ElMessage, ElMessageBox } from 'element-plus'
 import { Service, User } from '@element-plus/icons-vue'
+import { useRoute, useRouter } from 'vue-router'
 import { useUserStore } from '../stores/user'
 import { aiApi, type AIChatMessageVO } from '../api/ai'
 
 const userStore = useUserStore()
+const router = useRouter()
+const route = useRoute()
 
 const isChatOpen = ref(false)
 const isLoading = ref(false)
-const sessionId = ref<number | null>(null)
+const sessionId = ref<string | null>(null)
 const userId = ref<string | number | null>(null)
 const messageInput = ref('')
 const messages = ref<AIChatMessageVO[]>([])
@@ -171,6 +174,32 @@ const quickQuestions = [
 ]
 
 const STORAGE_KEY = 'ai_chat_session_id'
+const isAuthenticated = computed(() => Boolean(userStore.isLoggedIn || localStorage.getItem('token')))
+const currentUserId = computed(() => userId.value ?? userStore.user?.id ?? localStorage.getItem('userId'))
+const sessionStorageKey = computed(() => {
+  return currentUserId.value ? `${STORAGE_KEY}_${String(currentUserId.value)}` : ''
+})
+
+const promptLogin = async () => {
+  try {
+    await ElMessageBox.confirm(
+      '该功能需要登录后使用，登录后即可继续使用 AI 客服。',
+      '请先登录',
+      {
+        confirmButtonText: '去登录',
+        cancelButtonText: '暂不登录',
+        type: 'info',
+        customClass: 'skillon-login-dialog'
+      }
+    )
+    await router.push({
+      path: '/login',
+      query: { redirect: route.fullPath }
+    })
+  } catch {
+    // 用户取消登录时不再弹出额外错误提示
+  }
+}
 
 const scrollToBottom = () => {
   nextTick(() => {
@@ -192,14 +221,23 @@ onUnmounted(() => {
 })
 
 const loadSession = async () => {
+  if (!isAuthenticated.value) {
+    return
+  }
+
   isLoading.value = true
   try {
-    if (userStore.user) {
-      userId.value = userStore.user.id
+    if (currentUserId.value) {
+      userId.value = currentUserId.value
     }
-    
-    const savedSessionId = localStorage.getItem(STORAGE_KEY)
-    const currentSessionId = savedSessionId ? parseInt(savedSessionId) : undefined
+
+    if (!sessionStorageKey.value) {
+      await promptLogin()
+      return
+    }
+
+    const savedSessionId = localStorage.getItem(sessionStorageKey.value)
+    const currentSessionId = savedSessionId || undefined
 
     const response: any = await aiApi.createOrGetSession({
       sessionId: currentSessionId,
@@ -209,17 +247,23 @@ const loadSession = async () => {
     if (response.code === 200 && response.data) {
       sessionId.value = response.data.sessionId
       messages.value = response.data.messages
-      localStorage.setItem(STORAGE_KEY, response.data.sessionId.toString())
+      localStorage.setItem(sessionStorageKey.value, response.data.sessionId.toString())
     }
   } catch (error) {
     console.error('Failed to load session:', error)
-    ElMessage.error('加载会话失败')
+    messages.value = []
+    ElMessage.warning('AI 客服暂时无法连接，请稍后重试')
   } finally {
     isLoading.value = false
   }
 }
 
 const toggleChat = () => {
+  if (!isAuthenticated.value) {
+    void promptLogin()
+    return
+  }
+
   isChatOpen.value = !isChatOpen.value
   if (isChatOpen.value && messages.value.length === 0) {
     loadSession()
@@ -227,6 +271,11 @@ const toggleChat = () => {
 }
 
 const handleSend = async () => {
+  if (!isAuthenticated.value) {
+    await promptLogin()
+    return
+  }
+
   if (!messageInput.value.trim()) {
     return
   }
@@ -242,6 +291,11 @@ const handleSend = async () => {
 }
 
 const sendQuickQuestion = async (question: string) => {
+  if (!isAuthenticated.value) {
+    await promptLogin()
+    return
+  }
+
   if (!sessionId.value) {
     ElMessage.error('会话未初始化，请稍后重试')
     return
@@ -262,7 +316,9 @@ const sendMessage = async (content: string) => {
       sessionId.value = response.data.sessionId
       messages.value = response.data.messages
       if (sessionId.value) {
-        localStorage.setItem(STORAGE_KEY, sessionId.value.toString())
+        if (sessionStorageKey.value) {
+          localStorage.setItem(sessionStorageKey.value, sessionId.value.toString())
+        }
       }
       scrollToBottom()
     } else {
@@ -270,7 +326,7 @@ const sendMessage = async (content: string) => {
     }
   } catch (error) {
     console.error('Failed to send message:', error)
-    ElMessage.error('发送失败，请稍后重试')
+    ElMessage.warning('消息暂时发送失败，请稍后重试')
   } finally {
     isLoading.value = false
   }

@@ -19,6 +19,9 @@ Skillon-backend/src/main/resources/application-local.yml
 application-prod.yml
 Skillon-backend/src/main/resources/application-prod.yml
 
+# 支付和第三方服务密钥
+Skillon-backend/src/main/resources/cert/*.pem
+
 # IDE相关文件
 .vscode/
 .idea/
@@ -45,6 +48,7 @@ logs/
 # 数据库文件
 *.db
 *.sqlite3
+dump.rdb
 
 # 后端构建产物
 backend/target/

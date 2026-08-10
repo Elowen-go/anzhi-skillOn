@@ -1,8 +1,9 @@
 
 import request from '../request'
+import type { Id } from '../../types'
 
 interface BadgeForm {
-  id?: number | null
+  id?: Id | null
   name: string
   description: string
   iconActive: string
@@ -18,7 +19,7 @@ interface BadgeForm {
  */
 export function getAllBadges() {
   return request({
-    url: '/api/badge/admin/all',
+    url: '/badge/admin/all',
     method: 'get'
   })
 }
@@ -28,7 +29,7 @@ export function getAllBadges() {
  */
 export function createBadge(data: BadgeForm) {
   return request({
-    url: '/api/badge/admin/create',
+    url: '/badge/admin/create',
     method: 'post',
     data
   })
@@ -39,7 +40,7 @@ export function createBadge(data: BadgeForm) {
  */
 export function updateBadge(data: BadgeForm) {
   return request({
-    url: '/api/badge/admin/update',
+    url: '/badge/admin/update',
     method: 'put',
     data
   })
@@ -48,9 +49,9 @@ export function updateBadge(data: BadgeForm) {
 /**
  * 删除徽章
  */
-export function deleteBadge(badgeId: number) {
+export function deleteBadge(badgeId: Id) {
   return request({
-    url: `/api/badge/admin/delete/${badgeId}`,
+    url: `/badge/admin/delete/${badgeId}`,
     method: 'delete'
   })
 }
@@ -58,9 +59,9 @@ export function deleteBadge(badgeId: number) {
 /**
  * 手动给用户发放徽章
  */
-export function awardBadgeToUser(userId: number, badgeId: number) {
+export function awardBadgeToUser(userId: Id, badgeId: Id) {
   return request({
-    url: '/api/badge/admin/award',
+    url: '/badge/admin/award',
     method: 'post',
     params: {
       userId,

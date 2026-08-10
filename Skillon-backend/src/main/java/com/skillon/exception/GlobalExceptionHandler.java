@@ -6,6 +6,10 @@ import org.springframework.validation.BindException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.core.AuthenticationException;
 
 @Slf4j
 @RestControllerAdvice
@@ -39,6 +43,23 @@ public class GlobalExceptionHandler {
     public Response<String> handleBusinessException(BusinessException e) {
         log.error("业务异常: {}", e.getMessage());
         return Response.error(e.getCode(), e.getMessage());
+    }
+
+    @ExceptionHandler(IllegalArgumentException.class)
+    public Response<String> handleIllegalArgumentException(IllegalArgumentException e) {
+        return Response.error(400, e.getMessage() == null ? "invalid request" : e.getMessage());
+    }
+
+    @ExceptionHandler(AccessDeniedException.class)
+    @ResponseStatus(HttpStatus.FORBIDDEN)
+    public Response<String> handleAccessDeniedException(AccessDeniedException e) {
+        return Response.error(403, "无权限执行此操作");
+    }
+
+    @ExceptionHandler(AuthenticationException.class)
+    @ResponseStatus(HttpStatus.UNAUTHORIZED)
+    public Response<String> handleAuthenticationException(AuthenticationException e) {
+        return Response.error(401, "请先登录");
     }
 
     /**

@@ -8,8 +8,12 @@ import com.skillon.entity.User;
 import com.skillon.entity.dto.ChangePasswordRequest;
 import com.skillon.service.UserService;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.crypto.password.PasswordEncoder;
 
 import java.util.Map;
+import java.util.HashMap;
 
 /**
  * 用户控制器
@@ -19,9 +23,11 @@ import java.util.Map;
 public class UserController {
 
     private final UserService userService;
+    private final PasswordEncoder passwordEncoder;
 
-    public UserController(UserService userService) {
+    public UserController(UserService userService, PasswordEncoder passwordEncoder) {
         this.userService = userService;
+        this.passwordEncoder = passwordEncoder;
     }
 
     /**
@@ -30,10 +36,30 @@ public class UserController {
      * @return 用户信息
      */
     @GetMapping("/{userId}")
-    public Response<User> getUserById(@PathVariable String userId) {
+    public Response<?> getUserById(@PathVariable String userId,
+                                   @AuthenticationPrincipal User currentUser) {
         Long id = Long.parseLong(userId);
         User user = userService.getById(id);
-        return Response.success(user);
+        if (user == null) {
+            return Response.error(404, "User not found");
+        }
+        boolean isSelf = currentUser != null && id.equals(currentUser.getId());
+        boolean isAdmin = currentUser != null && Integer.valueOf(1).equals(currentUser.getRole());
+        if (isSelf || isAdmin) {
+            return Response.success(user);
+        }
+
+        // Public profile responses contain only presentation fields.
+        Map<String, Object> profile = new HashMap<>();
+        profile.put("id", user.getId());
+        profile.put("username", user.getUsername());
+        profile.put("nickname", user.getNickname());
+        profile.put("avatar", user.getAvatar());
+        profile.put("bio", user.getBio());
+        profile.put("city", user.getCity());
+        profile.put("rating", user.getRating());
+        profile.put("exchangeCount", user.getExchangeCount());
+        return Response.success(profile);
     }
 
     /**
@@ -42,9 +68,17 @@ public class UserController {
      * @return 更新结果
      */
     @PutMapping("/profile")
-    public Response<User> updateProfile(@RequestBody User user) {
-        userService.updateById(user);
-        return Response.success(user);
+    public Response<User> updateProfile(@RequestBody User user, @AuthenticationPrincipal User currentUser) {
+        User patch = new User();
+        patch.setId(currentUser.getId());
+        patch.setNickname(user.getNickname());
+        patch.setAvatar(user.getAvatar());
+        patch.setBio(user.getBio());
+        patch.setCity(user.getCity());
+        patch.setEmail(user.getEmail());
+        patch.setPhone(user.getPhone());
+        userService.updateById(patch);
+        return Response.success(userService.getById(currentUser.getId()));
     }
 
     /**
@@ -53,6 +87,7 @@ public class UserController {
      * @return 修改结果
      */
     @PostMapping("/change-password")
+    @PreAuthorize("isAuthenticated()")
     public Response<Boolean> changePassword(@RequestBody ChangePasswordRequest request) {
         boolean result = userService.changePassword(request.getOldPassword(), request.getNewPassword());
         return Response.success(result);
@@ -63,6 +98,7 @@ public class UserController {
      * @return 用户总数
      */
     @GetMapping("/count")
+    @PreAuthorize("hasRole('ADMIN')")
     public Response<Long> getUserCount() {
         long count = userService.count();
         return Response.success(count);
@@ -78,6 +114,7 @@ public class UserController {
      * @return 用户列表
      */
     @GetMapping("/list")
+    @PreAuthorize("hasRole('ADMIN')")
     public Response<Map<String, Object>> getUserList(
             @RequestParam(defaultValue = "1") int page,
             @RequestParam(defaultValue = "10") int size,
@@ -116,7 +153,14 @@ public class UserController {
      * @return 新增结果
      */
     @PostMapping
+    @PreAuthorize("hasRole('ADMIN')")
     public Response<User> addUser(@RequestBody User user) {
+        user.setId(null);
+        user.setPassword(passwordEncoder.encode(user.getPassword()));
+        if (user.getRole() == null) {
+            user.setRole(0);
+        }
+        user.setStatus(1);
         userService.save(user);
         return Response.success(user);
     }
@@ -127,6 +171,7 @@ public class UserController {
      * @return 更新结果
      */
     @PutMapping
+    @PreAuthorize("hasRole('ADMIN')")
     public Response<User> updateUser(@RequestBody User user) {
         userService.updateById(user);
         return Response.success(user);
@@ -138,6 +183,7 @@ public class UserController {
      * @return 删除结果
      */
     @DeleteMapping("/{id}")
+    @PreAuthorize("hasRole('ADMIN')")
     public Response<Boolean> deleteUser(@PathVariable Long id) {
         boolean result = userService.removeById(id);
         return Response.success(result);
@@ -150,6 +196,7 @@ public class UserController {
      * @return 修改结果
      */
     @PutMapping("/status/{id}/{status}")
+    @PreAuthorize("hasRole('ADMIN')")
     public Response<Boolean> updateUserStatus(@PathVariable Long id, @PathVariable Integer status) {
         User user = new User();
         user.setId(id);

@@ -8,6 +8,7 @@ import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.stereotype.Component;
 import org.springframework.web.method.HandlerMethod;
 import org.springframework.web.servlet.HandlerInterceptor;
+import lombok.extern.slf4j.Slf4j;
 
 import java.lang.reflect.Method;
 import java.util.concurrent.TimeUnit;
@@ -16,6 +17,7 @@ import java.util.concurrent.TimeUnit;
  * API限流拦截器
  */
 @Component
+@Slf4j
 public class RateLimitInterceptor implements HandlerInterceptor {
 
     @Autowired
@@ -46,12 +48,19 @@ public class RateLimitInterceptor implements HandlerInterceptor {
         String key = buildRateLimitKey(request, rateLimit);
         
         // 增加请求次数
-        Long count = redisTemplate.opsForValue().increment(key);
-        if (count == null) {
-            count = 1L;
-            redisTemplate.opsForValue().set(key, 1, rateLimit.window(), TimeUnit.SECONDS);
-        } else if (count == 1L) {
-            redisTemplate.expire(key, rateLimit.window(), TimeUnit.SECONDS);
+        Long count;
+        try {
+            count = redisTemplate.opsForValue().increment(key);
+            if (count == null) {
+                count = 1L;
+                redisTemplate.opsForValue().set(key, 1, rateLimit.window(), TimeUnit.SECONDS);
+            } else if (count == 1L) {
+                redisTemplate.expire(key, rateLimit.window(), TimeUnit.SECONDS);
+            }
+        } catch (RuntimeException ex) {
+            // Redis is an acceleration and protection layer here; its outage must not turn public reads into 500s.
+            log.warn("Rate limiter unavailable, allowing request: {}", request.getRequestURI());
+            return true;
         }
 
         // 检查是否超过限制

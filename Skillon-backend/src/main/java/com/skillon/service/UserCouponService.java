@@ -29,6 +29,8 @@ public interface UserCouponService extends IService<UserCoupon> {
      * @return 使用是否成功
      */
     boolean useCoupon(Long userCouponId, Long orderId);
+
+    boolean releaseCoupon(Long userCouponId, Long orderId);
     
     /**
      * 检查用户是否已领取过该优惠券

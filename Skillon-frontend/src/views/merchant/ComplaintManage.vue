@@ -205,7 +205,7 @@ const loadComplaints = async () => {
     // 获取商家信息
     let merchantId = null
     try {
-      const merchantResponse = await merchantApi.getMerchantByUserId(parseInt(userId)) as any
+      const merchantResponse = await merchantApi.getMerchantByUserId(userId) as any
       // 正确解析响应结构：response.data.data
       const merchant = merchantResponse.data?.data || merchantResponse.data || merchantResponse
       if (merchant && merchant.id) {

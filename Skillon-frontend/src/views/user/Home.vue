@@ -46,7 +46,7 @@
           <!-- Right Image -->
           <div class="hero-right">
             <div class="hero-image-wrapper">
-              <img src="https://design.gemcoder.com/staticResource/echoAiSystemImages/d2c19641b1fa82c29c251d7b14142d1e.png" alt="Hero" class="hero-image" />
+              <img :src="heroImage" alt="SkillOn 技能服务" class="hero-image" />
             </div>
             <!-- Floating Badge -->
             <div class="floating-badge">
@@ -74,7 +74,7 @@
           <div class="category-card" v-for="category in categories" :key="category.id" @click="handleCategoryClick(category.id)">
             <div class="category-icon-wrapper">
               <div class="category-icon">
-                <el-icon :size="32"><component :is="categoryIconMap[category.id] || Monitor" /></el-icon>
+                <el-icon :size="32"><component :is="categoryIconMap[String(category.id)] || Monitor" /></el-icon>
               </div>
             </div>
             <div class="category-name">{{ category.name }}</div>
@@ -117,7 +117,7 @@
           <div class="service-card" v-for="service in recommendedServices" :key="service.id" @click="handleServiceClick(service.id)">
             <div class="service-image">
               <img :src="getImageUrl(service.image)" :alt="service.title" />
-              <span class="service-price-tag">¥{{ service.price ? service.price.toFixed(0) : '0' }}起</span>
+              <span class="service-price-tag">¥{{ service.price ? service.price.toFixed(2) : '0' }}起</span>
             </div>
             <div class="service-content">
               <div class="service-category">
@@ -194,17 +194,12 @@ import { serviceApi } from '../../api/service'
 import { skillExchangeApi } from '../../api/skillexchange'
 import { categoryApi, type Category } from '../../api/category'
 import { getImageUrl } from '../../utils/url'
-import bgImage from '../../assets/bg.jpg'
-import { 
-  Trophy, 
-  UserFilled, 
-  Connection, 
-  MagicStick,
-} from '@element-plus/icons-vue'
+import type { Id } from '../../types'
+import heroImage from '../../assets/skill-exchange-hero.png'
 
 // 服务类型定义
 interface Service {
-  id: number
+  id: Id
   title: string
   price: number
   rating: number
@@ -224,7 +219,7 @@ interface SkillExchange {
   tags: string[]
   image: string
   username: string
-  userId: number
+  userId: Id
   city: string
   learnType: string
   createdAt: string
@@ -251,8 +246,8 @@ const categoryTree = ref<Category[]>([])
 const allCategories = ref<Category[]>([])
 
 // 分类图标和颜色映射
-const categoryIconMap: Record<number, any> = {}
-const categoryColorMap: Record<number, string> = {}
+const categoryIconMap: Record<string, any> = {}
+const categoryColorMap: Record<string, string> = {}
 
 // 抽屉相关
 const drawerVisible = ref(false)
@@ -278,7 +273,7 @@ const handleSearch = () => {
 }
 
 // 分类点击
-const handleCategoryClick = (categoryId: number) => {
+const handleCategoryClick = (categoryId: Id) => {
   
   // 查找选中的分类
   const category = categoryTree.value.find(cat => cat.id === categoryId)
@@ -292,7 +287,7 @@ const handleCategoryClick = (categoryId: number) => {
 }
 
 // 选择二级分类
-const selectSubcategory = (subcategoryId: number) => {
+const selectSubcategory = (subcategoryId: Id) => {
   
   drawerVisible.value = false
   // 跳转到服务列表页，带上二级分类
@@ -300,7 +295,7 @@ const selectSubcategory = (subcategoryId: number) => {
 }
 
 // 服务点击
-const handleServiceClick = (serviceId: number) => {
+const handleServiceClick = (serviceId: Id) => {
   
   // 跳转到服务详情页
   router.push(`/user/service/${serviceId}`)
@@ -313,8 +308,8 @@ const handleSkillClick = (skillId: string) => {
 }
 
 // 获取分类服务数量
-const getCategoryCount = (categoryId: number): string => {
-  const counts: Record<number, string> = {
+const getCategoryCount = (categoryId: Id): string => {
+  const counts: Record<string, string> = {
     1: '1,234',
     2: '2,456',
     3: '890',
@@ -322,23 +317,7 @@ const getCategoryCount = (categoryId: number): string => {
     5: '456',
     6: '234'
   }
-  return counts[categoryId] || '0'
-}
-
-// 申请技能交换
-const handleApplySkill = (skillId: string) => {
-  // 跳转到申请页面
-  router.push(`/user/skill-detail/${skillId}`)
-}
-
-// 跳转到服务列表
-const goToServices = () => {
-  router.push('/user/services')
-}
-
-// 跳转到技能交换列表
-const goToSkillExchanges = () => {
-  router.push('/user/skill-exchanges')
+  return counts[String(categoryId)] || '0'
 }
 
 onMounted(async () => {
@@ -376,8 +355,8 @@ onMounted(async () => {
     
     // 为每个分类添加默认的图标和颜色
     categories.value.forEach((cat, index) => {
-      categoryIconMap[cat.id] = defaultIcons[index % defaultIcons.length]
-      categoryColorMap[cat.id] = defaultColors[index % defaultColors.length]
+      categoryIconMap[String(cat.id)] = defaultIcons[index % defaultIcons.length]
+      categoryColorMap[String(cat.id)] = defaultColors[index % defaultColors.length]
     })
     
     // 获取热门服务
@@ -421,14 +400,14 @@ onMounted(async () => {
       return status === 1 || status === '1' || status === 'ACTIVE' || status === true
     })
     
-    skillExchanges.value = skillsData.map((skill: any, index: number) => {
+    skillExchanges.value = skillsData.map((skill: any, _index: number) => {
       return {
         id: String(skill.id || 0),
         title: skill.title || '未知技能',
         description: skill.description || '暂无描述',
         category: skill.categoryName || getCategoryName(skill.categoryId),
         tags: skill.tags ? skill.tags.split(',') : [],
-        image: skill.coverImage || `https://trae-api-cn.mchost.guru/api/ide/v1/text_to_image?prompt=${encodeURIComponent(skill.title || 'skill')}&amp;image_size=square`,
+        image: skill.coverImage || '/images/placeholder.svg',
         username: skill.username || skill.userName || '未知用户',
         userId: skill.userId || 0,
         city: skill.city || '未知城市',
@@ -449,25 +428,9 @@ onMounted(async () => {
 
 // 获取默认服务图片
 const getDefaultServiceImage = () => {
-  const serviceImages = [
-    'https://images.unsplash.com/photo-1486312338219-ce68d2c6f44d?w=800',
-    'https://images.unsplash.com/photo-1522202176988-66273c2fd55f?w=800',
-    'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=800',
-    'https://images.unsplash.com/photo-1519389950473-47ba0277781c?w=800'
-  ]
-  return serviceImages[Math.floor(Math.random() * serviceImages.length)]
+  return '/images/placeholder.svg'
 }
 
-// 获取默认头像
-const getDefaultAvatar = () => {
-  const avatars = [
-    'https://api.dicebear.com/7.x/avataaars/svg?seed=Felix',
-    'https://api.dicebear.com/7.x/avataaars/svg?seed=Lucy',
-    'https://api.dicebear.com/7.x/avataaars/svg?seed=John',
-    'https://api.dicebear.com/7.x/avataaars/svg?seed=Jane'
-  ]
-  return avatars[Math.floor(Math.random() * avatars.length)]
-}
 
 // 扁平化分类树 - 只使用一级分类
 const flattenCategories = (categoryTree: Category[]): Category[] => {
@@ -490,23 +453,8 @@ const getCategoryName = (categoryId: number | string | null | undefined): string
   if (categoryId == null) return '其他'
   
   // 尝试各种方式匹配
-  const id = Number(categoryId)
   const idStr = String(categoryId)
-  
-  // 1. 数字匹配
-  let category = allCategories.value.find(cat => cat.id === id)
-  if (category) {
-    return category.name
-  }
-  
-  // 2. 字符串匹配
-  category = allCategories.value.find(cat => String(cat.id) === idStr)
-  if (category) {
-    return category.name
-  }
-  
-  // 3. 宽松匹配（兼容不同类型）
-  category = allCategories.value.find(cat => cat.id == categoryId) // == 而不是 ===
+  const category = allCategories.value.find(cat => String(cat.id) === idStr)
   if (category) {
     return category.name
   }
@@ -755,6 +703,7 @@ const getLearnType = (learnType: number | string): string => {
 }
 
 .hero-image-wrapper {
+  width: 100%;
   border-radius: 32px;
   overflow: hidden;
   box-shadow: 
@@ -767,7 +716,11 @@ const getLearnType = (learnType: number | string): string => {
 .hero-image {
   width: 100%;
   height: 400px;
+  display: block;
   object-fit: cover;
+  object-position: center center;
+  padding: 0;
+  background: #e9f0f2;
   transition: transform 1s ease;
 }
 

@@ -10,12 +10,14 @@ import com.skillon.service.ServiceService;
 import com.skillon.service.ViewCountService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import lombok.extern.slf4j.Slf4j;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
 
 @Service
+@Slf4j
 public class ServiceServiceImpl extends ServiceImpl<ServiceMapper, ServiceEntity> implements ServiceService {
 
     @Autowired
@@ -176,7 +178,7 @@ public class ServiceServiceImpl extends ServiceImpl<ServiceMapper, ServiceEntity
         boolean result = updateById(service); // 这里会自动带上 version 条件
         
         if (!result) {
-            System.out.println("乐观锁扣减库存失败，serviceId: " + serviceId + ", 当前version: " + service.getVersion());
+            log.warn("Optimistic stock decrement failed for serviceId={}, version={}", serviceId, service.getVersion());
         }
         
         return result;

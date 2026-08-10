@@ -2,9 +2,13 @@ package com.skillon.controller;
 
 import com.skillon.entity.Message;
 import com.skillon.entity.Response;
+import com.skillon.entity.User;
 import com.skillon.service.MessageService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 
 import java.util.List;
 import java.util.Map;
@@ -13,7 +17,7 @@ import java.util.Map;
  * 消息控制器
  */
 @RestController
-@RequestMapping("/api/messages")
+@RequestMapping("/messages")
 public class MessageController {
 
     @Autowired
@@ -25,7 +29,14 @@ public class MessageController {
      * @return 是否发送成功
      */
     @PostMapping
-    public Response<Boolean> send(@RequestBody Message message) {
+    @PreAuthorize("isAuthenticated()")
+    public Response<Boolean> send(@RequestBody Message message, @AuthenticationPrincipal User currentUser) {
+        if (message == null || currentUser == null || message.getReceiverId() == null
+                || message.getContent() == null || message.getContent().isBlank()) {
+            return Response.error(400, "message receiver and content are required");
+        }
+        // The sender is always derived from the authenticated principal.
+        message.setSenderId(currentUser.getId());
         boolean result = messageService.sendMessage(message);
         return Response.success(result);
     }
@@ -39,11 +50,14 @@ public class MessageController {
      * @return 分页消息列表
      */
     @GetMapping("/receiver/{receiverId}")
+    @PreAuthorize("isAuthenticated()")
     public Response<Map<String, Object>> getByReceiverId(
             @PathVariable Long receiverId,
             @RequestParam(defaultValue = "1") Integer page,
             @RequestParam(defaultValue = "10") Integer size,
-            @RequestParam(required = false) Integer type) {
+            @RequestParam(required = false) Integer type,
+            @AuthenticationPrincipal User currentUser) {
+        assertSelfOrAdmin(receiverId, currentUser);
         Map<String, Object> result = messageService.getMessagesByReceiverId(receiverId, page, size, type);
         return Response.success(result);
     }
@@ -54,7 +68,9 @@ public class MessageController {
      * @return 未读消息列表
      */
     @GetMapping("/unread/{receiverId}")
-    public Response<List<Message>> getUnreadByReceiverId(@PathVariable Long receiverId) {
+    @PreAuthorize("isAuthenticated()")
+    public Response<List<Message>> getUnreadByReceiverId(@PathVariable Long receiverId, @AuthenticationPrincipal User currentUser) {
+        assertSelfOrAdmin(receiverId, currentUser);
         List<Message> messages = messageService.getUnreadByReceiverId(receiverId);
         return Response.success(messages);
     }
@@ -65,7 +81,9 @@ public class MessageController {
      * @return 未读消息数量
      */
     @GetMapping("/unread-count/{receiverId}")
-    public Response<Long> getUnreadCount(@PathVariable Long receiverId) {
+    @PreAuthorize("isAuthenticated()")
+    public Response<Long> getUnreadCount(@PathVariable Long receiverId, @AuthenticationPrincipal User currentUser) {
+        assertSelfOrAdmin(receiverId, currentUser);
         Long count = messageService.getUnreadCount(receiverId);
         return Response.success(count);
     }
@@ -78,6 +96,7 @@ public class MessageController {
      * @return 是否发送成功
      */
     @PostMapping("/system/{receiverId}")
+    @PreAuthorize("hasRole('ADMIN')")
     public Response<Boolean> sendSystemMessage(
             @PathVariable Long receiverId,
             @RequestParam String content,
@@ -92,7 +111,10 @@ public class MessageController {
      * @return 是否标记成功
      */
     @PutMapping("/read/{id}")
-    public Response<Boolean> markAsRead(@PathVariable Long id) {
+    @PreAuthorize("isAuthenticated()")
+    public Response<Boolean> markAsRead(@PathVariable Long id, @AuthenticationPrincipal User currentUser) {
+        Message message = messageService.getById(id);
+        assertMessageReceiverOrAdmin(message, currentUser);
         boolean result = messageService.markAsRead(id);
         return Response.success(result);
     }
@@ -103,7 +125,9 @@ public class MessageController {
      * @return 是否标记成功
      */
     @PutMapping("/read-all/{receiverId}")
-    public Response<Boolean> markAllAsRead(@PathVariable Long receiverId) {
+    @PreAuthorize("isAuthenticated()")
+    public Response<Boolean> markAllAsRead(@PathVariable Long receiverId, @AuthenticationPrincipal User currentUser) {
+        assertSelfOrAdmin(receiverId, currentUser);
         boolean result = messageService.markAllAsRead(receiverId);
         return Response.success(result);
     }
@@ -114,8 +138,10 @@ public class MessageController {
      * @return 消息详情
      */
     @GetMapping("/{id}")
-    public Response<Message> getById(@PathVariable Long id) {
+    @PreAuthorize("isAuthenticated()")
+    public Response<Message> getById(@PathVariable Long id, @AuthenticationPrincipal User currentUser) {
         Message message = messageService.getById(id);
+        assertMessageParticipantOrAdmin(message, currentUser);
         return Response.success(message);
     }
 
@@ -126,8 +152,37 @@ public class MessageController {
      * @return 是否删除成功
      */
     @DeleteMapping("/{id}")
-    public Response<Boolean> delete(@PathVariable Long id, @RequestParam Long userId) {
-        boolean result = messageService.deleteMessage(id, userId);
+    @PreAuthorize("isAuthenticated()")
+    public Response<Boolean> delete(@PathVariable Long id, @RequestParam(required = false) Long userId,
+                                    @AuthenticationPrincipal User currentUser) {
+        Message message = messageService.getById(id);
+        assertMessageParticipantOrAdmin(message, currentUser);
+        Long ownerId = isAdmin(currentUser) && userId != null ? userId : currentUser.getId();
+        boolean result = messageService.deleteMessage(id, ownerId);
         return Response.success(result);
+    }
+
+    private void assertSelfOrAdmin(Long targetUserId, User currentUser) {
+        if (!isAdmin(currentUser) && !currentUser.getId().equals(targetUserId)) {
+            throw new AccessDeniedException("Access denied");
+        }
+    }
+
+    private void assertMessageReceiverOrAdmin(Message message, User currentUser) {
+        if (message == null || (!isAdmin(currentUser) && !currentUser.getId().equals(message.getReceiverId()))) {
+            throw new AccessDeniedException("Access denied");
+        }
+    }
+
+    private void assertMessageParticipantOrAdmin(Message message, User currentUser) {
+        if (message == null || (!isAdmin(currentUser)
+                && !currentUser.getId().equals(message.getSenderId())
+                && !currentUser.getId().equals(message.getReceiverId()))) {
+            throw new AccessDeniedException("Access denied");
+        }
+    }
+
+    private boolean isAdmin(User user) {
+        return user != null && Integer.valueOf(1).equals(user.getRole());
     }
 }

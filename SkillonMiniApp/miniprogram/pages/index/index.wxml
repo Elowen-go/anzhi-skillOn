@@ -1,141 +1,136 @@
-<view class="container">
-  <view class="sticky top-0 bg-white z-10 p-4 shadow-sm">
-    <view class="relative">
-      <input class="w-full pl-10 pr-4 py-3 rounded-full bg-gray-100 focus-outline-none focus-ring-primary text-base" placeholder="搜索服务/技能" type="text" bindinput="onSearchInput" bindconfirm="onSearch" />
-      <text class="icon-search absolute left-4 top-half translate-y-center text-gray-400">🔍</text>
-      <button class="absolute right-2 top-half translate-y-center bg-primary text-white px-4 py-2 rounded-full text-sm font-medium" bindtap="onSearch">
-        搜索
-      </button>
+<view class="home-page">
+  <view class="home-header" style="padding-top: {{headerTopPadding}}px;">
+    <view class="top-row" style="padding-right: {{menuRightSpace}}px;">
+      <view class="search-box" bindtap="focusSearch">
+        <text class="search-icon">⌕</text>
+        <input
+          class="search-input"
+          value="{{searchKeyword}}"
+          placeholder="可以搜索技能或服务"
+          placeholder-class="search-placeholder"
+          confirm-type="search"
+          bindinput="onSearchInput"
+          bindconfirm="onSearch"
+        />
+      </view>
+      <view class="location-pill" bindtap="chooseLocation">
+        <text class="location-pin">⌖</text>
+        <text>{{location}}</text>
+        <text class="location-arrow">⌄</text>
+      </view>
     </view>
-  </view>
 
-  <view class="p-4">
-    <view class="relative overflow-hidden rounded-xl h-40" id="banner-carousel">
-      <scroll-view scroll-x class="h-full" scroll-into-view="banner-{{currentBanner}}" scroll-with-animation>
-        <view class="flex h-full">
-          <view wx:for="{{bannerList}}" wx:key="id" id="banner-{{index}}" class="min-w-full h-full">
-            <image class="w-full h-full object-cover" src="{{item.image}}" mode="aspectFill" />
-          </view>
+    <scroll-view scroll-x class="topic-scroll" enhanced show-scrollbar="false">
+      <view class="topic-list">
+        <view
+          wx:for="{{topicList}}"
+          wx:key="id"
+          class="topic-item {{currentTopic === item.id ? 'topic-item-active' : ''}}"
+          bindtap="selectTopic"
+          data-id="{{item.id}}"
+        >
+          <text wx:if="{{item.icon}}" class="topic-icon">{{item.icon}}</text>
+          <text>{{item.name}}</text>
         </view>
-      </scroll-view>
-      <view class="absolute bottom-3 left-half translate-x-center flex gap-2">
-        <view wx:for="{{bannerList}}" wx:key="id" class="w-2 h-2 rounded-full transition-all" style="background-color: {{index === currentBanner ? '#ffffff' : 'rgba(255,255,255,0.5)'}}"></view>
-      </view>
-    </view>
-  </view>
-
-  <view class="px-4 py-2 grid grid-cols-3 gap-4">
-    <view class="flex flex-col items-center p-4 bg-gradient-to-br from-blue-50 to-blue-100 rounded-xl" bindtap="goToServices">
-      <view class="w-14 h-14 flex items-center justify-center bg-primary rounded-full text-white mb-2">
-        <text class="text-2xl">💼</text>
-      </view>
-      <text class="text-sm font-medium text-gray-800">找服务</text>
-    </view>
-    <view class="flex flex-col items-center p-4 bg-gradient-to-br from-orange-50 to-orange-100 rounded-xl" bindtap="goToSkillExchange">
-      <view class="w-14 h-14 flex items-center justify-center bg-secondary rounded-full text-white mb-2">
-        <text class="text-2xl">🤝</text>
-      </view>
-      <text class="text-sm font-medium text-gray-800">技能交换</text>
-    </view>
-    <view class="flex flex-col items-center p-4 bg-gradient-to-br from-green-50 to-green-100 rounded-xl" bindtap="goToActivities">
-      <view class="w-14 h-14 flex items-center justify-center bg-success rounded-full text-white mb-2">
-        <text class="text-2xl">🎉</text>
-      </view>
-      <text class="text-sm font-medium text-gray-800">活动中心</text>
-    </view>
-  </view>
-
-  <view class="mt-4">
-    <view class="flex items-center justify-between px-4 mb-3">
-      <text class="text-lg font-bold text-gray-800">服务分类</text>
-      <view class="flex items-center text-primary text-sm" bindtap="goToCategory">
-        <text>更多</text>
-        <text class="ml-1">›</text>
-      </view>
-    </view>
-    <scroll-view scroll-x class="scrollbar-hide px-2">
-      <view class="flex space-x-3 w-max pb-2">
-        <view wx:for="{{categoryList}}" wx:key="id" class="flex flex-col items-center p-3 min-w-70px" bindtap="goToCategoryServices" data-id="{{item.id}}">
-          <view class="w-14 h-14 rounded-full flex items-center justify-center mb-2" :style="{backgroundColor: item.bgColor}">
-            <text class="text-xl">{{item.icon}}</text>
-          </view>
-          <text class="text-xs text-gray-600">{{item.name}}</text>
+        <view class="filter-button" bindtap="showFeedFilter">
+          <text class="filter-icon">⌘</text>
         </view>
       </view>
     </scroll-view>
   </view>
 
-  <view class="mt-6 px-4">
-    <view class="flex items-center justify-between mb-3">
-      <text class="text-lg font-bold text-gray-800">热门服务</text>
-      <view class="flex items-center text-primary text-sm" bindtap="goToServices">
-        <text>更多</text>
-        <text class="ml-1">›</text>
+  <view class="feed-content">
+    <view class="feed-heading">
+      <view>
+        <text class="feed-title">{{currentTopicName}}</text>
+        <text class="feed-subtitle">发现附近正在发生的技能交换</text>
+      </view>
+      <view class="refresh-button" bindtap="refreshFeed">
+        <text>↻</text>
       </view>
     </view>
-    <view class="grid grid-cols-2 gap-4">
-      <view wx:for="{{hotServices}}" wx:key="id" class="bg-white rounded-xl overflow-hidden card-shadow" bindtap="goToServiceDetail" data-id="{{item.id}}">
-        <view class="relative h-32 overflow-hidden">
-          <image class="w-full h-full object-cover" src="{{item.images}}" mode="aspectFill" />
-          <view wx:if="{{item.tag}}" class="absolute top-2 left-2 px-2 py-0-5 rounded text-xs text-white" :style="{backgroundColor: item.tag === '热门' ? '#1677ff' : '#ff7d00'}">
-            {{item.tag}}
-          </view>
-        </view>
-        <view class="p-3">
-          <text class="text-sm font-semibold line-clamp-2 h-14 mb-2">{{item.title}}</text>
-          <view class="flex items-center text-yellow-500 text-xs mb-2">
-            <text wx:for="5" wx:key="index">⭐</text>
-            <text class="text-gray-500 ml-1">{{item.rating || 4.5}}</text>
-          </view>
-          <view class="flex items-center justify-between">
-            <text class="text-secondary font-bold">
-              <text class="text-xs">¥</text>{{item.price}}
-            </text>
-            <text class="text-xs text-gray-400">浏览 {{item.viewCount || 0}}</text>
-          </view>
+
+    <view wx:if="{{loading}}" class="loading-state">
+      <view wx:for="{{[1, 2]}}" wx:key="*this" class="skeleton-card">
+        <view class="skeleton-avatar"></view>
+        <view class="skeleton-lines">
+          <view class="skeleton-line skeleton-line-short"></view>
+          <view class="skeleton-line"></view>
+          <view class="skeleton-line skeleton-line-small"></view>
         </view>
       </view>
+    </view>
+
+    <view wx:elif="{{hotSkills.length > 0}}" class="feed-list">
+      <view
+        wx:for="{{hotSkills}}"
+        wx:key="id"
+        class="feed-card"
+        bindtap="goToSkillDetail"
+        data-id="{{item.id}}"
+      >
+        <view class="feed-user-row">
+          <image
+            class="feed-avatar"
+            src="{{item.userAvatar || defaultAvatar}}"
+            mode="aspectFill"
+          />
+          <view class="feed-user-info">
+            <view class="feed-user-name-row">
+              <text class="feed-user-name">{{item.userNickname || item.username || '技能伙伴'}}</text>
+              <text wx:if="{{item.userId}}" class="verified-mark">✓</text>
+            </view>
+            <text class="feed-user-meta">{{item.city || location}} · {{item.learnType === 1 ? '线下交流' : '线上交流'}}</text>
+          </view>
+          <text class="feed-time">{{item.createTime || '刚刚发布'}}</text>
+        </view>
+
+        <view class="feed-intro">
+          <view class="skill-label">技能交换</view>
+          <text class="feed-intro-text">{{item.title || '寻找技能伙伴，一起学习成长'}}</text>
+        </view>
+
+        <text class="feed-description">{{item.description || ('我会 ' + item.provideSkill + '，想和你交换 ' + item.wantSkill)}}</text>
+
+        <view class="skill-pair">
+          <view class="skill-part skill-part-provide">
+            <text class="skill-part-label">我会</text>
+            <text class="skill-part-value">{{item.provideSkill || '待补充'}}</text>
+          </view>
+          <view class="skill-arrow">⇄</view>
+          <view class="skill-part skill-part-want">
+            <text class="skill-part-label">想学</text>
+            <text class="skill-part-value">{{item.wantSkill || '待补充'}}</text>
+          </view>
+        </view>
+
+        <view class="feed-footer">
+          <view class="feed-stat-list">
+            <view class="feed-stat" catchtap="stopCardTap">
+              <text class="stat-icon">♡</text>
+              <text>{{item.likeCount || 0}}</text>
+            </view>
+            <view class="feed-stat" catchtap="stopCardTap">
+              <text class="stat-icon">☆</text>
+              <text>{{item.favoriteCount || 0}}</text>
+            </view>
+            <view class="feed-stat" catchtap="stopCardTap">
+              <text class="stat-icon">◌</text>
+              <text>{{item.viewCount || 0}}</text>
+            </view>
+          </view>
+          <button class="exchange-button" catchtap="applySkill" data-id="{{item.id}}">申请交换</button>
+        </view>
+      </view>
+    </view>
+
+    <view wx:else class="empty-state">
+      <view class="empty-icon">✦</view>
+      <text class="empty-title">还没有找到相关交换</text>
+      <text class="empty-description">换个主题，或者发布你的技能吧</text>
+      <button class="empty-action" bindtap="openPublish">发布技能</button>
     </view>
   </view>
 
-  <view class="mt-6 px-4 mb-24">
-    <view class="flex items-center justify-between mb-3">
-      <text class="text-lg font-bold text-gray-800">热门技能交换</text>
-      <view class="flex items-center text-primary text-sm" bindtap="goToSkillExchange">
-        <text>更多</text>
-        <text class="ml-1">›</text>
-      </view>
-    </view>
-    <view class="space-y-3">
-      <view wx:for="{{hotSkills}}" wx:key="id" class="bg-white p-4 rounded-xl card-shadow">
-        <view class="flex">
-          <image class="w-14 h-14 rounded-full object-cover flex-shrink-0 mr-3" src="{{item.userAvatar || 'https://mmbiz.qpic.cn/mmbiz/icTdbqWNOwNRna42FI242Lcia07jQodd2FJGIYQfG0LAJGFxM4FbnQP6yfMxBgJ0F3YRqJCJ1aPAK2dQagdusBZg/0'}}" />
-          <view class="flex-1">
-            <view class="flex justify-between items-start">
-              <view>
-                <text class="font-semibold text-sm text-gray-800">{{item.userNickname || item.username || '用户'}}</text>
-                <text class="text-xs text-gray-500 ml-2">{{item.city}}</text>
-              </view>
-            </view>
-            <view class="mt-2">
-              <view class="flex flex-wrap gap-2 mb-1">
-                <text class="bg-primary-10 text-primary px-2 py-0-5 rounded text-xs">我提供：{{item.provideSkill}}</text>
-                <text class="bg-secondary-10 text-secondary px-2 py-0-5 rounded text-xs">我想要：{{item.wantSkill}}</text>
-              </view>
-              <text class="text-xs text-gray-500 line-clamp-1">{{item.description}}</text>
-            </view>
-          </view>
-        </view>
-        <view class="flex items-center justify-between mt-3 pt-3 border-t border-gray-100">
-          <view class="flex items-center text-xs text-gray-400">
-            <text>👁</text>
-            <text class="ml-1">{{item.viewCount || 0}}</text>
-          </view>
-          <button class="text-xs bg-primary text-white px-4 py-1-5 rounded-full" bindtap="goToSkillDetail" data-id="{{item.id}}">
-            申请交换
-          </button>
-        </view>
-      </view>
-    </view>
-  </view>
+  <app-tab-bar active="home" unread-count="{{unreadCount}}" />
 </view>

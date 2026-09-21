@@ -1,0 +1,213 @@
+<view class="publish-page">
+  <view class="publish-header" style="padding-top: {{headerTopPadding}}px;">
+    <view class="publish-nav" style="padding-right: {{menuRightSpace}}px;">
+      <view class="back-button" bindtap="goBack">‹</view>
+      <text class="publish-nav-title">{{pageTitle}}</text>
+    </view>
+    <view class="publish-hero-copy">
+      <text class="publish-eyebrow">SKILLON · 技能连接</text>
+      <text class="publish-heading">{{pageTitle}}</text>
+      <text class="publish-subtitle">{{pageSubtitle}}</text>
+    </view>
+    <view class="mode-switch">
+      <view class="mode-option {{mode === 'exchange' ? 'mode-option-active' : ''}}" bindtap="switchMode" data-mode="exchange">
+        技能交换
+      </view>
+      <view class="mode-option {{mode === 'demand' ? 'mode-option-active' : ''}}" bindtap="switchMode" data-mode="demand">
+        学习需求
+      </view>
+    </view>
+  </view>
+
+  <view class="publish-form">
+    <view class="form-card">
+      <view class="form-section-heading">
+        <view class="section-number">1</view>
+        <view>
+          <text class="section-title">基本信息</text>
+          <text class="section-desc">让别人快速理解你想做什么</text>
+        </view>
+      </view>
+
+      <view class="form-field">
+        <view class="field-label-row">
+          <text class="field-label">标题</text>
+          <text class="field-required">必填</text>
+          <text class="field-count">{{form.title.length}}/40</text>
+        </view>
+        <input
+          class="form-input"
+          value="{{form.title}}"
+          maxlength="40"
+          data-field="title"
+          placeholder="{{mode === 'demand' ? '例如：想找人带我入门 UI 设计' : '例如：用 Python 编程交换摄影入门'}}"
+          placeholder-class="form-placeholder"
+          bindinput="onFieldInput"
+        />
+      </view>
+
+      <view class="form-field">
+        <view class="field-label-row">
+          <text class="field-label">技能分类</text>
+          <text class="field-required">必填</text>
+        </view>
+        <view class="form-select {{form.categoryId ? 'form-select-selected' : ''}}" bindtap="chooseCategory">
+          <text>{{categoryName}}</text>
+          <text class="form-select-arrow">›</text>
+        </view>
+      </view>
+    </view>
+
+    <view class="form-card">
+      <view class="form-section-heading">
+        <view class="section-number">2</view>
+        <view>
+          <text class="section-title">技能内容</text>
+          <text class="section-desc">描述越具体，匹配结果越准确</text>
+        </view>
+      </view>
+
+      <view wx:if="{{mode === 'exchange'}}">
+        <view class="form-field skill-field skill-field-green">
+          <view class="field-label-row">
+            <text class="field-label">我能提供</text>
+            <text class="field-required">必填</text>
+          </view>
+          <input class="form-input" value="{{form.iCan}}" maxlength="255" data-field="iCan" placeholder="例如：Python 基础、网页开发" placeholder-class="form-placeholder" bindinput="onFieldInput" />
+        </view>
+        <view class="skill-exchange-divider">⇄</view>
+        <view class="form-field skill-field skill-field-coral">
+          <view class="field-label-row">
+            <text class="field-label">我想学习</text>
+            <text class="field-required">必填</text>
+          </view>
+          <input class="form-input" value="{{form.iWant}}" maxlength="255" data-field="iWant" placeholder="例如：人像摄影、构图与修图" placeholder-class="form-placeholder" bindinput="onFieldInput" />
+        </view>
+      </view>
+
+      <view wx:else>
+        <view class="form-field skill-field skill-field-coral">
+          <view class="field-label-row">
+            <text class="field-label">我想学习</text>
+            <text class="field-required">必填</text>
+          </view>
+          <input class="form-input" value="{{form.iWant}}" maxlength="255" data-field="iWant" placeholder="写清楚想学的技能和当前水平" placeholder-class="form-placeholder" bindinput="onFieldInput" />
+        </view>
+        <view class="form-field skill-field skill-field-green demand-offer-field">
+          <view class="field-label-row">
+            <text class="field-label">我可以提供</text>
+            <text class="field-optional">选填</text>
+          </view>
+          <input class="form-input" value="{{form.iCan}}" maxlength="255" data-field="iCan" placeholder="可以交换的技能，留空则显示“可协商”" placeholder-class="form-placeholder" bindinput="onFieldInput" />
+        </view>
+      </view>
+    </view>
+
+    <view class="form-card">
+      <view class="form-section-heading">
+        <view class="section-number">3</view>
+        <view>
+          <text class="section-title">交换方式</text>
+          <text class="section-desc">选择适合双方的沟通场景</text>
+        </view>
+      </view>
+
+      <view class="form-field">
+        <text class="field-label field-label-block">学习方式</text>
+        <view class="learn-type-group">
+          <view class="learn-type-option {{form.learnType === 0 ? 'learn-type-option-active' : ''}}" bindtap="selectLearnType" data-value="0">
+            <view class="learn-type-icon">⌁</view>
+            <view>
+              <text class="learn-type-title">线上交流</text>
+              <text class="learn-type-desc">视频、语音或图文</text>
+            </view>
+          </view>
+          <view class="learn-type-option {{form.learnType === 1 ? 'learn-type-option-active' : ''}}" bindtap="selectLearnType" data-value="1">
+            <view class="learn-type-icon">⌖</view>
+            <view>
+              <text class="learn-type-title">线下交流</text>
+              <text class="learn-type-desc">同城约定时间地点</text>
+            </view>
+          </view>
+        </view>
+      </view>
+
+      <view class="form-field">
+        <view class="field-label-row">
+          <text class="field-label">所在城市</text>
+          <text class="field-required">必填</text>
+        </view>
+        <input class="form-input" value="{{form.city}}" maxlength="30" data-field="city" placeholder="例如：安庆；线上交流也请填写所在地" placeholder-class="form-placeholder" bindinput="onFieldInput" />
+      </view>
+    </view>
+
+    <view class="form-card">
+      <view class="form-section-heading">
+        <view class="section-number">4</view>
+        <view>
+          <text class="section-title">详细说明</text>
+          <text class="section-desc">介绍经验、目标和期望的交流方式</text>
+        </view>
+      </view>
+
+      <view class="form-field">
+        <view class="field-label-row">
+          <text class="field-label">内容描述</text>
+          <text class="field-required">必填</text>
+          <text class="field-count">{{form.description.length}}/600</text>
+        </view>
+        <textarea
+          class="form-textarea"
+          value="{{form.description}}"
+          maxlength="600"
+          data-field="description"
+          placeholder="{{mode === 'demand' ? '可以说明目前基础、学习目标、期望频率和可交流时间...' : '可以说明你的经验、能提供的内容、希望对方具备什么能力...'}}"
+          placeholder-class="form-placeholder"
+          bindinput="onFieldInput"
+        />
+      </view>
+
+      <view class="form-field">
+        <text class="field-label field-label-block">技能标签 <text class="field-optional">最多 5 个</text></text>
+        <view class="tag-input-row">
+          <input class="tag-input" value="{{tagInput}}" maxlength="12" placeholder="输入标签" placeholder-class="form-placeholder" bindinput="onTagInput" bindconfirm="addTag" />
+          <button class="tag-add-button" bindtap="addTag">添加</button>
+        </view>
+        <view wx:if="{{form.tags.length > 0}}" class="tag-list">
+          <view wx:for="{{form.tags}}" wx:key="*this" class="tag-item" catchtap="removeTag" data-index="{{index}}">
+            # {{item}} <text>×</text>
+          </view>
+        </view>
+      </view>
+
+      <view class="form-field">
+        <text class="field-label field-label-block">封面图片 <text class="field-optional">选填</text></text>
+        <view wx:if="{{coverPreview}}" class="cover-preview-wrap">
+          <image class="cover-preview" src="{{coverPreview}}" mode="aspectFill" />
+          <view class="cover-status">{{uploading ? '上传中...' : '已上传'}}</view>
+          <view class="cover-remove" bindtap="removeCover">×</view>
+        </view>
+        <view wx:else class="cover-uploader" bindtap="chooseCover">
+          <view class="cover-add-icon">＋</view>
+          <text class="cover-add-title">添加一张能代表技能的图片</text>
+          <text class="cover-add-desc">支持 JPG、PNG、WebP，建议横向图片</text>
+        </view>
+      </view>
+    </view>
+
+    <view class="publish-agreement" bindtap="toggleAgreement">
+      <view class="agreement-checkbox {{agreed ? 'agreement-checkbox-checked' : ''}}">{{agreed ? '✓' : ''}}</view>
+      <text>我已阅读并同意《技能发布规范》，保证内容真实、友善且与技能学习相关。</text>
+    </view>
+  </view>
+
+  <view class="publish-submit-bar">
+    <view class="submit-summary">
+      <text class="submit-summary-title">{{mode === 'demand' ? '发布学习需求' : '发布技能交换'}}</text>
+      <text class="submit-summary-desc">发布后可在首页和技能广场看到</text>
+    </view>
+    <button class="submit-button {{submitting ? 'submit-button-disabled' : ''}}" loading="{{submitting}}" bindtap="submitForm">
+      {{submitting ? '发布中' : '确认发布'}}
+    </button>
+  </view>
+</view>

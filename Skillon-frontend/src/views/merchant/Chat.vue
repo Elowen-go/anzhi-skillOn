@@ -1,5 +1,5 @@
 <template>
-  <div class="chat-container">
+  <div class="chat-container" ref="chatContainerRef">
     <!-- 左侧会话列表 -->
     <div class="chat-sidebar">
       <div class="sidebar-header">
@@ -63,17 +63,44 @@
       </div>
       
       <div class="chat-input">
-        <el-upload
-          class="avatar-uploader"
-          :action="''"
-          :auto-upload="false"
-          :on-change="handleImageUpload"
-          :show-file-list="false"
-        >
-          <el-button size="small" type="primary">
-            <el-icon><Camera /></el-icon>
-          </el-button>
-        </el-upload>
+        <div class="input-tools">
+          <el-upload
+            class="avatar-uploader"
+            :action="''"
+            :auto-upload="false"
+            :on-change="handleImageUpload"
+            :show-file-list="false"
+          >
+            <el-button size="small" type="primary">
+              <el-icon><Camera /></el-icon>
+            </el-button>
+          </el-upload>
+          <button class="tool-btn" type="button" title="表情" @click="toggleEmojiPicker">
+            <svg width="20" height="20" viewBox="0 0 1024 1024" fill="#606266" aria-hidden="true">
+              <path d="M512 64C264.6 64 64 264.6 64 512s200.6 448 448 448 448-200.6 448-448S759.4 64 512 64zm0 820c-205.4 0-372-166.6-372-372s166.6-372 372-372 372 166.6 372 372-166.6 372-372 372z"></path>
+              <path d="M352 384c-44.2 0-80 35.8-80 80s35.8 80 80 80 80-35.8 80-80-35.8-80-80-80zm160 128c0-44.2-35.8-80-80-80s-80 35.8-80 80 35.8 80 80 80 80-35.8 80-80zm160-128c-44.2 0-80 35.8-80 80s35.8 80 80 80 80-35.8 80-80-35.8-80-80-80z"></path>
+            </svg>
+          </button>
+          <div v-if="showEmojiPicker" class="emoji-picker">
+            <div class="emoji-picker-header">
+              <span class="emoji-picker-title">表情</span>
+              <button class="emoji-close-btn" type="button" title="关闭" @click="showEmojiPicker = false">
+                <svg width="14" height="14" viewBox="0 0 1024 1024" fill="#909399" aria-hidden="true">
+                  <path d="M563.8 512l262.5-312.9c4.4-5.2.7-13.1-6.1-13.1h-79.8c-4.7 0-9.2 2.1-12.3 5.7L511.6 449.8 295.1 191.7c-3-3.6-7.5-5.7-12.3-5.7H203c-6.8 0-10.5 7.9-6.1 13.1L459.4 512 196.9 824.9c-4.4 5.2-.7 13.1 6.1 13.1h79.8c4.7 0 9.2-2.1 12.3-5.7l216.5-258.1 216.5 258.1c3.1 3.6 7.5 5.7 12.3 5.7h79.8c6.8 0 10.5-7.9 6.1-13.1L563.8 512z"></path>
+                </svg>
+              </button>
+            </div>
+            <div class="emoji-grid">
+              <button
+                v-for="(emoji, idx) in emojis"
+                :key="idx"
+                class="emoji-item"
+                type="button"
+                @click="insertEmoji(emoji)"
+              >{{ emoji }}</button>
+            </div>
+          </div>
+        </div>
         <el-input
           v-model="inputMessage"
           type="textarea"
@@ -93,7 +120,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
+import { ref, onMounted, onUnmounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage, ElIcon } from 'element-plus'
 import { Camera } from '@element-plus/icons-vue'
@@ -104,6 +131,37 @@ import { getImageUrl } from '../../utils/url'
 const route = useRoute()
 const router = useRouter()
 const chatMessages = ref<HTMLElement | null>(null)
+const chatContainerRef = ref<HTMLElement | null>(null)
+const showEmojiPicker = ref(false)
+
+const emojis = [
+  '😊', '😂', '🤣', '❤️', '😍', '🥰', '😘', '😗', '😙', '😚',
+  '😋', '😛', '😜', '🤪', '😝', '🤑', '🤗', '🤭', '🤔', '🤐',
+  '😀', '😁', '😃', '😄', '😅', '😆', '🤩', '😏', '😒', '😞',
+  '😔', '😟', '😕', '🙃', '😣', '😥', '😮', '🤨', '😐', '😑',
+  '😶', '😬', '🙄', '😯', '😪', '😫', '😴', '😌', '😲', '😷',
+  '🤒', '🤕', '🤢', '🤮', '🤧', '😇', '🥳', '🥺', '🤠', '😎',
+  '👍', '👎', '👊', '✊', '🤛', '🤜', '👏', '🙌', '👐', '🤝',
+  '💪', '🤳', '✌️', '🤟', '🤘', '👌', '✋', '🤚', '🖐️', '🖖',
+  '💖', '💗', '💓', '💞', '💕', '💘', '💝', '💜', '💙', '💚',
+  '💛', '🧡', '🖤', '🤍', '🤎', '💔', '❣️', '💟', '✨', '⭐',
+  '🌟', '💫', '🔥', '💯', '🎉', '🎊', '🎈', '🎁', '🎀', '🌸'
+]
+
+const toggleEmojiPicker = () => {
+  showEmojiPicker.value = !showEmojiPicker.value
+}
+
+const insertEmoji = (emoji: string) => {
+  inputMessage.value += emoji
+}
+
+const handleClickOutside = (event: MouseEvent) => {
+  const target = event.target as HTMLElement
+  if (chatContainerRef.value && !chatContainerRef.value.contains(target)) {
+    showEmojiPicker.value = false
+  }
+}
 
 // 聊天用户信息
 const chatUser = ref({
@@ -417,19 +475,27 @@ const goBack = () => {
 onMounted(() => {
   initChat()
   scrollToBottom()
+  document.addEventListener('mousedown', handleClickOutside)
+})
+
+onUnmounted(() => {
+  document.removeEventListener('mousedown', handleClickOutside)
 })
 </script>
 
 <style scoped>
 .chat-container {
   display: flex;
-  height: 100vh;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
   background-color: #f5f7fa;
 }
 
 /* 左侧会话列表 */
 .chat-sidebar {
   width: 300px;
+  min-height: 0;
   border-right: 1px solid #e4e7ed;
   background-color: #ffffff;
   display: flex;
@@ -529,6 +595,8 @@ onMounted(() => {
 /* 右侧聊天区 */
 .chat-main {
   flex: 1;
+  min-width: 0;
+  min-height: 0;
   display: flex;
   flex-direction: column;
   background-color: #f5f7fa;
@@ -578,6 +646,7 @@ onMounted(() => {
 
 .chat-messages {
   flex: 1;
+  min-height: 0;
   padding: 20px;
   overflow-y: auto;
   display: flex;
@@ -675,6 +744,127 @@ onMounted(() => {
 
 .self-content .message-status.read {
   color: #b3e68c;
+}
+
+.input-tools {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  position: relative;
+  flex-shrink: 0;
+}
+
+.avatar-uploader {
+  display: flex;
+  align-items: flex-end;
+  width: 36px;
+  height: 36px;
+}
+
+.avatar-uploader :deep(.el-button) {
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.avatar-uploader :deep(.el-icon) {
+  font-size: 18px;
+}
+
+.tool-btn {
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+  border: 1px solid #dcdfe6;
+  border-radius: 50%;
+  background: #ffffff;
+  color: #606266;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s ease;
+}
+
+.tool-btn:hover {
+  color: #409eff;
+  border-color: #b3d8ff;
+  background: #ecf5ff;
+}
+
+.emoji-picker {
+  position: absolute;
+  bottom: 52px;
+  left: 0;
+  width: 300px;
+  background: #ffffff;
+  border: 1px solid #e4e7ed;
+  border-radius: 12px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+  z-index: 100;
+  overflow: hidden;
+}
+
+.emoji-picker-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 14px;
+  border-bottom: 1px solid #ebeef5;
+}
+
+.emoji-picker-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: #303133;
+}
+
+.emoji-close-btn {
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.emoji-close-btn:hover {
+  background: #f5f7fa;
+}
+
+.emoji-grid {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  gap: 2px;
+  padding: 10px;
+  max-height: 190px;
+  overflow-y: auto;
+}
+
+.emoji-item {
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+  transition: background-color 0.15s ease, transform 0.15s ease;
+}
+
+.emoji-item:hover {
+  background: #ecf5ff;
+  transform: scale(1.12);
 }
 
 .chat-input {

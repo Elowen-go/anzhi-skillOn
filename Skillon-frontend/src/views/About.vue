@@ -53,8 +53,9 @@
 
 <style scoped>
 .about-page {
-  min-height: 60vh;
-  padding: 40px 0;
+  min-height: 100vh;
+  padding: 48px 0 72px;
+  background: #EBE5DF;
 }
 
 .container {
@@ -66,16 +67,17 @@
 .page-title {
   font-size: 32px;
   font-weight: bold;
-  color: #303133;
+  color: #4A4238;
   text-align: center;
-  margin-bottom: 48px;
+  margin-bottom: 40px;
 }
 
 .content {
-  background: white;
-  border-radius: 8px;
+  background: #EBE5DF;
+  border-radius: 24px;
   padding: 40px;
-  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.1);
+  box-shadow: 8px 8px 16px #cdc7c0, -8px -8px 16px #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.3);
 }
 
 .section {
@@ -89,14 +91,14 @@
 .section-title {
   font-size: 20px;
   font-weight: bold;
-  color: #303133;
+  color: #4A4238;
   margin-bottom: 16px;
 }
 
 .section-text {
   font-size: 15px;
   line-height: 1.8;
-  color: #606266;
+  color: #857F79;
   margin: 0;
 }
 
@@ -110,20 +112,21 @@
 .value-card {
   text-align: center;
   padding: 24px;
-  background: #f5f7fa;
-  border-radius: 8px;
+  background: #EBE5DF;
+  border-radius: 16px;
+  box-shadow: 4px 4px 8px #cdc7c0, -4px -4px 8px #ffffff;
 }
 
 .value-card h3 {
   font-size: 18px;
   font-weight: bold;
-  color: #409EFF;
+  color: #D4A373;
   margin: 0 0 8px 0;
 }
 
 .value-card p {
   font-size: 14px;
-  color: #909399;
+  color: #857F79;
   margin: 0;
 }
 

@@ -212,10 +212,13 @@ import { serviceApi } from '../../api/service'
 import { marketingApi } from '../../api/marketing'
 import { userCouponApi } from '../../api/userCoupon'
 import { complaintApi } from '../../api/complaint'
+import { useUserStore } from '../../stores/user'
+import { promptLogin } from '../../utils/loginPrompt'
 import { getImageUrl } from '../../utils/url'
 
 const route = useRoute()
 const router = useRouter()
+const userStore = useUserStore()
 
 // 商家信息
 const merchant = ref({
@@ -241,8 +244,8 @@ const services = ref([] as any[])
 
 // 优惠券列表
 const coupons = ref<any[]>([])
-const hasClaimedCoupons = reactive(new Set<number>())
-const claimingCouponId = ref<number | null>(null)
+const hasClaimedCoupons = reactive(new Set<string | number>())
+const claimingCouponId = ref<string | number | null>(null)
 
 // 加载状态
 const loading = ref(true)
@@ -264,9 +267,13 @@ const formatDate = (dateStr: string) => {
 
 // 获取用户ID
 const getUserId = () => {
-  const userId = localStorage.getItem('userId')
+  if (!userStore.isLoggedIn && !localStorage.getItem('token')) {
+    return null
+  }
+
+  const userId = userStore.userId || localStorage.getItem('userId')
   if (userId) {
-    return userId
+    return String(userId)
   }
   return null
 }
@@ -456,8 +463,7 @@ const loadMerchantCoupons = async () => {
 const handleClaimCoupon = async (couponId: number) => {
   const userId = getUserId()
   if (!userId) {
-    ElMessage.warning('请先登录')
-    router.push('/login')
+    promptLogin()
     return
   }
   
@@ -487,8 +493,7 @@ const handleViewService = (serviceId: string) => {
 const handleComplaintMerchant = () => {
   const userId = getUserId()
   if (!userId) {
-    ElMessage.warning('请先登录')
-    router.push('/login')
+    promptLogin()
     return
   }
   complaintDialogVisible.value = true
@@ -501,8 +506,7 @@ const handleComplaintMerchant = () => {
 const submitComplaint = async () => {
   const userId = getUserId()
   if (!userId) {
-    ElMessage.warning('请先登录')
-    router.push('/login')
+    promptLogin()
     return
   }
 
@@ -536,6 +540,7 @@ const submitComplaint = async () => {
 }
 
 onMounted(() => {
+  userStore.restoreState()
   loadMerchantInfo()
   loadMerchantCoupons()
 })

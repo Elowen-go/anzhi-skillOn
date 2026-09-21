@@ -21,6 +21,9 @@ Skillon-backend/src/main/resources/application-prod.yml
 
 # 支付和第三方服务密钥
 Skillon-backend/src/main/resources/cert/*.pem
+natapp.exe
+natapp-config.ini
+natapp.log
 
 # IDE相关文件
 .vscode/

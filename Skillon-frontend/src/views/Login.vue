@@ -159,7 +159,16 @@ const handleLogin = async () => {
         router.push(redirectPath)
       } catch (error) {
         loading.value = false
-        ElMessage.error('登录失败，请检查用户名和密码')
+
+        // 请求拦截器已经处理了接口、网络和 HTTP 错误，这里只处理本地响应结构异常。
+        const requestError = error as any
+        const handledByRequest = requestError?.response
+          || requestError?.request
+          || typeof requestError?.code === 'number'
+
+        if (!handledByRequest) {
+          ElMessage.error(requestError?.message || '登录失败，请稍后重试')
+        }
       }
     }
   })

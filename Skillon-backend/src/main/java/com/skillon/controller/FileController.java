@@ -49,6 +49,12 @@ public class FileController {
         return saveImage(file, uploadPath + File.separator + "badges", "badges/");
     }
 
+    @PostMapping("/coupon-upload")
+    @PreAuthorize("hasAnyRole('MERCHANT', 'ADMIN')")
+    public Response<String> uploadCouponImage(@RequestParam("file") MultipartFile file) {
+        return saveImage(file, uploadPath + File.separator + "coupons", "coupons/");
+    }
+
     @GetMapping("/**")
     public ResponseEntity<Resource> downloadFile(HttpServletRequest request) {
         try {

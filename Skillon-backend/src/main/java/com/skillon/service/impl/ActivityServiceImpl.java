@@ -71,6 +71,8 @@ public class ActivityServiceImpl implements ActivityService {
             ActivityDTO dto = new ActivityDTO();
             BeanUtils.copyProperties(coupon, dto);
             dto.setType("coupon");
+            // The activity API uses coverImage for both promotion and coupon cards.
+            dto.setCoverImage(coupon.getImageUrl());
             dto.setHotScore(calculateHotScore(coupon));
             setMerchantInfo(dto, coupon.getMerchantId());
             result.add(dto);

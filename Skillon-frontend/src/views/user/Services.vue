@@ -44,7 +44,7 @@
               v-for="cat in categoryOptions" 
               :key="cat.id" 
               class="dropdown-item"
-              :class="{ active: searchForm.category === cat.id }"
+              :class="{ active: String(searchForm.category) === String(cat.id) }"
               @click="selectCategory(cat.id)"
             >
               {{ cat.name }}
@@ -251,8 +251,24 @@ let priceUpdateTimer: number | null = null
 // 获取选中分类名称
 const selectedCategoryName = computed(() => {
   if (!searchForm.category) return ''
-  const cat = categoryOptions.value.find(c => c.id === searchForm.category)
-  return cat ? cat.name : ''
+  const targetId = String(searchForm.category)
+
+  const findCategoryName = (tree: Category[]): string => {
+    for (const category of tree) {
+      if (String(category.id) === targetId) {
+        return category.name
+      }
+      if (category.children && category.children.length > 0) {
+        const childName = findCategoryName(category.children)
+        if (childName) {
+          return childName
+        }
+      }
+    }
+    return ''
+  }
+
+  return findCategoryName(categoryOptions.value)
 })
 
 // 切换分类下拉框

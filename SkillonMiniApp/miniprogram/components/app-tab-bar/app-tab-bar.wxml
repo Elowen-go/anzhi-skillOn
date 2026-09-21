@@ -1,0 +1,56 @@
+<view wx:if="{{publishVisible}}" class="publish-backdrop" bindtap="closePublish">
+  <view class="publish-sheet" catchtap="keepSheetOpen">
+    <view class="publish-handle"></view>
+    <view class="publish-heading">
+      <text class="publish-title">你想做什么？</text>
+      <text class="publish-subtitle">选择一种方式，让技能产生连接</text>
+    </view>
+    <view class="publish-grid">
+      <view class="publish-option" bindtap="choosePublishAction" data-action="exchange">
+        <view class="publish-option-icon publish-option-green">⇄</view>
+        <text class="publish-option-title">发布技能交换</text>
+        <text class="publish-option-desc">写下我会与想学</text>
+      </view>
+      <view class="publish-option" bindtap="choosePublishAction" data-action="demand">
+        <view class="publish-option-icon publish-option-coral">◇</view>
+        <text class="publish-option-title">发布学习需求</text>
+        <text class="publish-option-desc">寻找适合的技能伙伴</text>
+      </view>
+      <view class="publish-option" bindtap="choosePublishAction" data-action="service">
+        <view class="publish-option-icon publish-option-violet">券</view>
+        <text class="publish-option-title">找专业服务</text>
+        <text class="publish-option-desc">浏览平台付费服务</text>
+      </view>
+      <view class="publish-option" bindtap="choosePublishAction" data-action="match">
+        <view class="publish-option-icon publish-option-pink">⌁</view>
+        <text class="publish-option-title">智能技能匹配</text>
+        <text class="publish-option-desc">发现更合适的交换</text>
+      </view>
+    </view>
+  </view>
+  <view class="publish-close" catchtap="closePublish">×</view>
+</view>
+
+<view class="app-tab-bar">
+  <view class="tab-item {{active === 'home' ? 'tab-item-active' : ''}}" bindtap="navigate" data-target="home">
+    <view class="tab-icon tab-icon-home"><text>⌂</text></view>
+    <text class="tab-label">首页</text>
+  </view>
+  <view class="tab-item {{active === 'market' ? 'tab-item-active' : ''}}" bindtap="navigate" data-target="market">
+    <view class="tab-icon tab-icon-market"><text>▱</text></view>
+    <text class="tab-label">集市</text>
+  </view>
+  <view class="tab-spacer"></view>
+  <view class="tab-item {{active === 'messages' ? 'tab-item-active' : ''}}" bindtap="navigate" data-target="messages">
+    <view class="tab-icon-wrap">
+      <view class="tab-icon tab-icon-message"><text>•••</text></view>
+      <text wx:if="{{unreadCount > 0}}" class="tab-badge">{{unreadCount > 99 ? '99+' : unreadCount}}</text>
+    </view>
+    <text class="tab-label">消息</text>
+  </view>
+  <view class="tab-item {{active === 'profile' ? 'tab-item-active' : ''}}" bindtap="navigate" data-target="profile">
+    <view class="tab-icon tab-icon-profile"><text>○</text></view>
+    <text class="tab-label">我的</text>
+  </view>
+  <view class="tab-publish" bindtap="openPublish">＋</view>
+</view>

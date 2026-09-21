@@ -1,4 +1,8 @@
 {
-  "navigationBarTitleText": "消息中心",
-  "navigationStyle": "custom"
+  "navigationBarTitleText": "消息",
+  "navigationStyle": "custom",
+  "backgroundColor": "#ffffff",
+  "usingComponents": {
+    "app-tab-bar": "/components/app-tab-bar/app-tab-bar"
+  }
 }

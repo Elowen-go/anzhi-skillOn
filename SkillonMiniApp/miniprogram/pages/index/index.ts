@@ -1,96 +1,76 @@
 import { get } from '../../utils/request';
 import { API_URLS } from '../../utils/config';
-import type { Service, SkillExchange } from '../../types';
+import type { SkillExchange } from '../../types';
 
 Page({
   data: {
     searchKeyword: '',
-    bannerList: [
-      { id: 1, image: 'https://design.gemcoder.com/staticResource/echoAiSystemImages/2133de8eb1b31eb6d3ac5f5493747ed6.png' },
-      { id: 2, image: 'https://design.gemcoder.com/staticResource/echoAiSystemImages/84b0b8da105f6b8205eea314b60a8608.png' },
-      { id: 3, image: 'https://design.gemcoder.com/staticResource/echoAiSystemImages/ea1dec87f205b5d03662e83da0189948.png' }
+    // Fallback values keep the first paint below the status bar while the
+    // device metrics are being read. They are replaced in onLoad.
+    headerTopPadding: 58,
+    menuRightSpace: 98,
+    location: '安庆',
+    currentTopic: 'recommend',
+    currentTopicName: '推荐',
+    unreadCount: 3,
+    defaultAvatar: 'https://mmbiz.qpic.cn/mmbiz/icTdbqWNOwNRna42FI242Lcia07jQodd2FJGIYQfG0LAJGFxM4FbnQP6yfMxBgJ0F3YRqJCJ1aPAK2dQagdusBZg/0',
+    topicList: [
+      { id: 'recommend', name: '推荐', icon: '' },
+      { id: 'following', name: '关注', icon: '' },
+      { id: 'design', name: '设计', icon: '✿' },
+      { id: 'photo', name: '相机', icon: '▣' },
+      { id: 'language', name: '语言', icon: '▮' },
+      { id: 'coding', name: '编程', icon: '⌘' }
     ],
-    currentBanner: 0,
-    categoryList: [
-      { id: 1, name: '设计', icon: '🎨', bgColor: '#fef2f2' },
-      { id: 2, name: '编程', icon: '💻', bgColor: '#eff6ff' },
-      { id: 3, name: '视频', icon: '🎬', bgColor: '#f0fdf4' },
-      { id: 4, name: '音频', icon: '🎵', bgColor: '#fffbeb' },
-      { id: 5, name: '写作', icon: '✍️', bgColor: '#faf5ff' },
-      { id: 6, name: '摄影', icon: '📷', bgColor: '#fdf2f8' },
-      { id: 7, name: '营销', icon: '📊', bgColor: '#eef2ff' }
-    ],
-    hotServices: [] as Service[],
-    hotSkills: [] as SkillExchange[]
+    hotSkills: [] as SkillExchange[],
+    loading: false
   },
 
   onLoad() {
-    this.loadHotServices();
+    const systemInfo = wx.getSystemInfoSync();
+    const menuButton = wx.getMenuButtonBoundingClientRect?.();
+    const statusBarHeight = systemInfo.statusBarHeight || 24;
+    const windowWidth = systemInfo.windowWidth || 375;
+    const menuRightSpace = menuButton
+      ? Math.max(86, windowWidth - menuButton.left + 8)
+      : 98;
+    const horizontalPadding = 28 * windowWidth / 750;
+    const topPadding = statusBarHeight + horizontalPadding;
+
+    this.setData({
+      headerTopPadding: topPadding,
+      menuRightSpace
+    });
     this.loadHotSkills();
-    this.startBannerAutoPlay();
   },
 
   onShow() {
-    this.startBannerAutoPlay();
+    // The home page owns its visual navigation bar. Hide the native bar here
+    // so the floating publish action does not create a second bottom nav.
+    wx.hideTabBar({ animation: false });
   },
 
   onHide() {
-    this.stopBannerAutoPlay();
+    // Keep the native tab bar hidden; all four main pages use app-tab-bar.
   },
 
   onUnload() {
-    this.stopBannerAutoPlay();
-  },
-
-  bannerTimer: null as number | null,
-
-  startBannerAutoPlay() {
-    if (this.bannerTimer) return;
-    this.bannerTimer = setInterval(() => {
-      const { bannerList, currentBanner } = this.data;
-      const nextIndex = (currentBanner + 1) % bannerList.length;
-      this.setData({ currentBanner: nextIndex });
-    }, 3000) as unknown as number;
-  },
-
-  stopBannerAutoPlay() {
-    if (this.bannerTimer) {
-      clearInterval(this.bannerTimer);
-      this.bannerTimer = null;
-    }
-  },
-
-  async loadHotServices() {
-    try {
-      const data = await get(API_URLS.service.hot, { topN: 4 }, false);
-      const services = data.map((item: Service) => ({
-        ...item,
-        tag: Math.random() > 0.7 ? '热门' : Math.random() > 0.5 ? '新品' : ''
-      }));
-      this.setData({ hotServices: services });
-    } catch (error) {
-      console.error('加载热门服务失败:', error);
-      this.setData({
-        hotServices: [
-          { id: 1, title: '专业UI界面设计 APP界面设计 网页设计', price: 299, images: 'https://design.gemcoder.com/staticResource/echoAiSystemImages/9ec7f15894c65340e3aa9947434505f4.png', rating: 4.8, viewCount: 2300, tag: '热门' },
-          { id: 2, title: '全栈网站开发 响应式HTML页面定制开发', price: 1599, images: 'https://design.gemcoder.com/staticResource/echoAiSystemImages/52faed28f9dcd272721f1887ec72b736.png', rating: 5.0, viewCount: 1800, tag: '新品' },
-          { id: 3, title: '专业视频剪辑 调色 短视频制作', price: 129, images: 'https://design.gemcoder.com/staticResource/echoAiSystemImages/a4c97d3b2a554ae223f0738c92a38945.png', rating: 4.2, viewCount: 1200 },
-          { id: 4, title: '原创文案撰写 软文 产品文案 品牌故事', price: 89, images: 'https://design.gemcoder.com/staticResource/echoAiSystemImages/7b4e5fbb09c8ace7d6dc2265ade0c561.png', rating: 4.5, viewCount: 985 }
-        ]
-      });
-    }
+    // Non-tab pages do not render the native tab bar.
   },
 
   async loadHotSkills() {
+    this.setData({ loading: true });
     try {
-      const data = await get(API_URLS.skill.hot, { topN: 2 }, false);
-      this.setData({ hotSkills: data });
+      const data = await get(API_URLS.skill.hot, { topN: 8 }, false);
+      this.setData({ hotSkills: Array.isArray(data) ? data : [], loading: false });
     } catch (error) {
       console.error('加载热门技能失败:', error);
       this.setData({
+        loading: false,
         hotSkills: [
-          { id: 1, provideSkill: 'UI设计', wantSkill: '前端开发', city: '北京', description: '5年设计经验，擅长移动端界面设计，希望寻找前端开发工程师交换技能', viewCount: 328, userNickname: '张明设计师', userAvatar: 'https://design.gemcoder.com/staticResource/echoAiSystemImages/3b377f1239031c2f1cc37226e12684a3.png' },
-          { id: 2, provideSkill: '商业摄影', wantSkill: '后期修图', city: '上海', description: '商业摄影师，擅长产品和人像摄影，寻找后期修图师交流学习', viewCount: 256, userNickname: '李摄影', userAvatar: 'https://design.gemcoder.com/staticResource/echoAiSystemImages/81f05abddd71a0167719f03239bc7d6d.png' }
+          { id: 1, provideSkill: '编程', wantSkill: '摄影', city: '安庆', description: '我来自安庆，希望找到喜欢摄影的伙伴，一起分享编程入门和创作经验。', viewCount: 328, userNickname: '安之', userAvatar: 'https://design.gemcoder.com/staticResource/echoAiSystemImages/3b377f1239031c2f1cc37226e12684a3.png', title: '初来乍到，请多关照！', userId: 1, status: 1, createTime: '', updateTime: '' },
+          { id: 2, provideSkill: '程序设计', wantSkill: '摄影技能', city: '上海', description: '程序员、摄影爱好者，也喜欢研究 AIGC。想深入学习摄影、日语和 UI 设计。', viewCount: 256, userNickname: 'time', userAvatar: 'https://design.gemcoder.com/staticResource/echoAiSystemImages/81f05abddd71a0167719f03239bc7d6d.png', title: '寻找长期技能交换伙伴', userId: 2, status: 1, createTime: '', updateTime: '' },
+          { id: 3, provideSkill: 'UI设计', wantSkill: '前端开发', city: '北京', description: '5年设计经验，擅长移动端界面设计，希望寻找前端开发工程师长期交流。', viewCount: 189, userNickname: '张明设计师', userAvatar: 'https://design.gemcoder.com/staticResource/echoAiSystemImages/948a63b7023a6b5c3308b22193c75f03.png', title: '设计师的技能交换', userId: 3, status: 1, createTime: '', updateTime: '' }
         ]
       });
     }
@@ -109,12 +89,92 @@ Page({
     }
   },
 
+  focusSearch() {
+    // Tapping the shell is enough to focus the native input on the next frame.
+  },
+
+  chooseLocation() {
+    const cities = ['安庆', '北京', '上海', '广州', '深圳', '杭州'];
+    wx.showActionSheet({
+      itemList: cities,
+      success: (res) => {
+        this.setData({ location: cities[res.tapIndex] });
+      }
+    });
+  },
+
+  showMore() {
+    wx.showActionSheet({
+      itemList: ['附近的人', '只看线上', '发布规则'],
+      success: (res) => {
+        if (res.tapIndex === 2) {
+          wx.showModal({
+            title: '技能交换规则',
+            content: '请尊重彼此时间，友好沟通，不发布与技能交换无关的内容。',
+            showCancel: false
+          });
+        }
+      }
+    });
+  },
+
+  selectTopic(e: any) {
+    const topicId = e.currentTarget.dataset.id as string;
+    const topic = this.data.topicList.find(item => item.id === topicId);
+    this.setData({ currentTopic: topicId, currentTopicName: topic?.name || '推荐' });
+  },
+
+  showFeedFilter() {
+    wx.showActionSheet({
+      itemList: ['最新发布', '浏览最多', '距离最近'],
+      success: () => {
+        wx.showToast({ title: '筛选已更新', icon: 'success' });
+      }
+    });
+  },
+
+  refreshFeed() {
+    this.loadHotSkills();
+  },
+
+  openPublish() {
+    wx.showActionSheet({
+      itemList: ['发布技能交换', '发布学习需求'],
+      success: (res) => {
+        if (res.tapIndex === 0) {
+          wx.showToast({ title: '发布页面开发中', icon: 'none' });
+        } else {
+          wx.showToast({ title: '需求发布开发中', icon: 'none' });
+        }
+      }
+    });
+  },
+
+  applySkill(e: any) {
+    const skillId = e.currentTarget.dataset.id;
+    wx.navigateTo({ url: `/pages/skill/detail?id=${skillId}` });
+  },
+
+  stopCardTap() {
+    // Intentionally empty; catchtap keeps stat controls from opening details.
+  },
+
+  goHome() {},
+
+  goToMessages() {
+    wx.switchTab({ url: '/pages/messages/index' });
+  },
+
+  goToProfile() {
+    wx.switchTab({ url: '/pages/profile/index' });
+  },
+
   goToServices() {
     wx.switchTab({ url: '/pages/services/list' });
   },
 
   goToSkillExchange() {
-    wx.switchTab({ url: '/pages/skill/list' });
+    wx.navigateTo({ url: '/pages/skill/list' });
   },
 
   goToActivities() {

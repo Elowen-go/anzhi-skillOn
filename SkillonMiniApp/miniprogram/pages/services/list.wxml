@@ -1,57 +1,122 @@
-<view class="container">
-  <view class="bg-white sticky top-0 z-10">
-    <view class="p-4">
-      <view class="flex flex-wrap gap-2 mb-3">
-        <view class="flex items-center border rounded-full px-4 py-2" :class="selectedCategory === '' ? 'bg-primary text-white' : 'text-gray-600'" bindtap="showCategoryPicker">
-          <text class="text-sm">{{selectedCategory === '' ? '分类：全部' : '分类：' + getCategoryName(selectedCategory)}}</text>
-          <text class="ml-1 text-xs">▼</text>
-        </view>
-        <view class="flex items-center border rounded-full px-4 py-2" :class="selectedPrice === '' ? 'bg-primary text-white' : 'text-gray-600'" bindtap="showPricePicker">
-          <text class="text-sm">{{selectedPrice === '' ? '价格：任意' : '价格：' + selectedPrice}}</text>
-          <text class="ml-1 text-xs">▼</text>
-        </view>
-        <view class="flex items-center border rounded-full px-4 py-2" :class="selectedSort === '' ? 'bg-primary text-white' : 'text-gray-600'" bindtap="showSortPicker">
-          <text class="text-sm">{{selectedSort === '' ? '排序：综合' : '排序：' + getSortName(selectedSort)}}</text>
-          <text class="ml-1 text-xs">▼</text>
-        </view>
+<view class="market-page">
+  <view class="market-header" style="padding-top: {{headerTopPadding}}px;">
+    <view class="market-nav" style="padding-right: {{menuRightSpace}}px;">
+      <text class="market-title">技能集市</text>
+    </view>
+
+    <view class="market-toolbar">
+      <view class="market-tabs">
+        <view
+          wx:for="{{marketTabs}}"
+          wx:key="id"
+          class="market-tab {{currentTab === item.id ? 'market-tab-active' : ''}}"
+          bindtap="switchMarketTab"
+          data-id="{{item.id}}"
+        >{{item.name}}</view>
       </view>
-      <view class="relative">
-        <input class="w-full pl-9 pr-4 py-3 rounded-lg bg-gray-100 focus-outline-none text-sm" placeholder="搜索服务" type="text" value="{{searchKeyword}}" bindinput="onSearchInput" bindconfirm="onSearch" />
-        <text class="absolute left-3 top-half translate-y-center text-gray-400 text-base">🔍</text>
+      <view class="market-search">
+        <text class="market-search-icon">⌕</text>
+        <input
+          class="market-search-input"
+          value="{{searchKeyword}}"
+          placeholder="搜索服务或商家"
+          placeholder-class="market-search-placeholder"
+          confirm-type="search"
+          bindinput="onSearchInput"
+          bindconfirm="onSearch"
+        />
       </view>
+      <view class="market-filter" bindtap="showFilterMenu">⌘</view>
     </view>
   </view>
 
-  <view class="p-4">
-    <view class="grid grid-cols-2 gap-3">
-      <view wx:for="{{serviceList}}" wx:key="id" class="bg-white rounded-xl overflow-hidden card-shadow" bindtap="goToDetail" data-id="{{item.id}}">
-        <view class="h-32 overflow-hidden">
-          <image class="w-full h-full object-cover" src="{{item.images}}" mode="aspectFill" />
+  <view class="market-notice">
+    <text class="notice-icon">!</text>
+    <text>平台交易由订单担保，请勿脱离平台私下付款</text>
+  </view>
+
+  <view class="active-filters" wx:if="{{selectedCategory || selectedPrice}}">
+    <view wx:if="{{selectedCategory}}" class="active-filter" bindtap="showCategoryPicker">
+      {{selectedCategoryName}} ×
+    </view>
+    <view wx:if="{{selectedPrice}}" class="active-filter active-filter-coral" bindtap="showPricePicker">
+      {{selectedPriceLabel}} ×
+    </view>
+    <text class="clear-filter" bindtap="clearFilters">清除筛选</text>
+  </view>
+
+  <view class="market-content">
+    <view wx:if="{{loading && serviceList.length === 0}}" class="market-skeleton-list">
+      <view wx:for="{{[1, 2, 3]}}" wx:key="*this" class="market-skeleton-card">
+        <view class="market-skeleton-image"></view>
+        <view class="market-skeleton-copy">
+          <view class="market-skeleton-line market-skeleton-short"></view>
+          <view class="market-skeleton-line"></view>
+          <view class="market-skeleton-line"></view>
         </view>
-        <view class="p-3">
-          <text class="text-sm font-semibold line-clamp-2 h-14 mb-1">{{item.title}}</text>
-          <view class="flex items-center text-yellow-500 text-xs mb-1">
-            <text wx:for="5" wx:key="index">{{index < Math.floor(item.rating || 4) ? '⭐' : '☆'}}</text>
-            <text class="text-gray-500 ml-1">{{item.rating || 4.0}}</text>
+      </view>
+    </view>
+
+    <view wx:elif="{{serviceList.length > 0}}" class="service-feed">
+      <view
+        wx:for="{{serviceList}}"
+        wx:key="id"
+        class="service-card"
+        bindtap="goToDetail"
+        data-id="{{item.id}}"
+      >
+        <view class="merchant-row">
+          <view class="merchant-avatar">{{item.merchantInitial}}</view>
+          <view class="merchant-copy">
+            <view class="merchant-name-row">
+              <text class="merchant-name">{{item.merchantName || '认证服务商'}}</text>
+              <text class="merchant-verified">✓</text>
+            </view>
+            <text class="merchant-meta">{{item.city}} · {{item.rating || '5.0'}} 分 · 已服务 {{item.salesCount || 0}} 次</text>
           </view>
-          <view class="flex items-center justify-between">
-            <text class="text-secondary font-bold text-sm">
-              <text class="text-xs">¥</text>{{item.price}}
-            </text>
-            <text class="text-xs text-gray-500">{{item.merchantName || '商家'}}</text>
+          <text class="service-category">{{item.categoryName}}</text>
+        </view>
+
+        <view class="service-main {{item.coverImage ? '' : 'service-main-no-image'}}">
+          <image wx:if="{{item.coverImage}}" class="service-cover" src="{{item.coverImage}}" mode="aspectFill" />
+          <view class="service-copy">
+            <view class="service-badge-row">
+              <text class="service-badge">{{item.badge}}</text>
+              <text wx:if="{{item.online}}" class="online-badge">线上</text>
+            </view>
+            <text class="service-title">{{item.title}}</text>
+            <text wx:if="{{item.description}}" class="service-description">{{item.description}}</text>
+          </view>
+        </view>
+
+        <view class="service-tag-row">
+          <text wx:for="{{item.tags}}" wx:key="*this" class="service-tag"># {{item}}</text>
+        </view>
+
+        <view class="service-footer">
+          <view class="service-stats">
+            <view class="service-stat"><text class="service-stat-icon">♡</text>{{item.viewCount || 0}}</view>
+            <view class="service-stat"><text class="service-stat-icon">☆</text>{{item.rating || '5.0'}}</view>
+          </view>
+          <view class="service-price">
+            <text class="price-prefix">¥</text>
+            <text class="price-value">{{item.price}}</text>
+            <text class="price-unit">/次</text>
           </view>
         </view>
       </view>
     </view>
+
+    <view wx:else class="market-empty">
+      <view class="market-empty-icon">▱</view>
+      <text class="market-empty-title">暂时没有合适的服务</text>
+      <text class="market-empty-desc">换个关键词或筛选条件试试</text>
+      <button class="market-empty-button" bindtap="clearFilters">查看全部服务</button>
+    </view>
+
+    <view wx:if="{{loading && serviceList.length > 0}}" class="load-more">正在加载更多服务...</view>
+    <view wx:elif="{{!hasMore && serviceList.length > 0}}" class="load-more">已经到底了</view>
   </view>
 
-  <view wx:if="{{loading}}" class="text-center text-gray-500 text-sm py-4">
-    加载中...
-  </view>
-  <view wx:if="{{!loading && serviceList.length === 0}}" class="text-center text-gray-500 text-sm py-12">
-    暂无服务
-  </view>
-  <view wx:if="{{hasMore && !loading}}" class="text-center text-gray-500 text-sm py-4" bindtap="loadMore">
-    加载更多...
-  </view>
+  <app-tab-bar active="market" unread-count="{{unreadCount}}" />
 </view>

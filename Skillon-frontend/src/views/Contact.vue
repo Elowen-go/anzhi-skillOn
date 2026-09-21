@@ -112,8 +112,9 @@ onMounted(() => {
 
 <style scoped>
 .contact-page {
-  min-height: 60vh;
-  padding: 40px 0;
+  min-height: 100vh;
+  padding: 48px 0 72px;
+  background: #EBE5DF;
 }
 
 .container {
@@ -125,16 +126,17 @@ onMounted(() => {
 .page-title {
   font-size: 32px;
   font-weight: bold;
-  color: #303133;
+  color: #4A4238;
   text-align: center;
-  margin-bottom: 48px;
+  margin-bottom: 40px;
 }
 
 .content {
-  background: white;
-  border-radius: 8px;
+  background: #EBE5DF;
+  border-radius: 24px;
   padding: 40px;
-  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.1);
+  box-shadow: 8px 8px 16px #cdc7c0, -8px -8px 16px #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.3);
 }
 
 .contact-grid {
@@ -154,7 +156,7 @@ onMounted(() => {
 .section-title {
   font-size: 18px;
   font-weight: bold;
-  color: #303133;
+  color: #4A4238;
   margin-bottom: 16px;
 }
 
@@ -163,7 +165,7 @@ onMounted(() => {
   align-items: center;
   gap: 12px;
   font-size: 15px;
-  color: #606266;
+  color: #857F79;
   margin-bottom: 16px;
 }
 
@@ -173,7 +175,45 @@ onMounted(() => {
 
 .info-item .el-icon {
   font-size: 20px;
-  color: #409EFF;
+  color: #D4A373;
+}
+
+.contact-form :deep(.el-form-item__label) {
+  color: #75695d;
+  font-weight: 500;
+}
+
+.contact-form :deep(.el-input__wrapper),
+.contact-form :deep(.el-textarea__inner) {
+  background: #EBE5DF;
+  border-radius: 12px;
+  box-shadow: inset 3px 3px 6px #cdc7c0, inset -3px -3px 6px #ffffff;
+  border: 1px solid rgba(205, 199, 192, 0.35);
+  color: #4A4238;
+}
+
+.contact-form :deep(.el-input__wrapper.is-focus),
+.contact-form :deep(.el-textarea__inner:focus) {
+  box-shadow: inset 3px 3px 6px #cdc7c0, inset -3px -3px 6px #ffffff, 0 0 0 1px rgba(212, 163, 115, 0.35);
+  border-color: rgba(212, 163, 115, 0.6);
+}
+
+.contact-form :deep(.el-input__inner::placeholder),
+.contact-form :deep(.el-textarea__inner::placeholder) {
+  color: #a69b8d;
+}
+
+.contact-form :deep(.el-button--primary) {
+  background: #D4A373;
+  border-color: #D4A373;
+  color: #fff;
+  box-shadow: 4px 4px 8px #c4a078, -4px -4px 8px #e8c49a;
+  border-radius: 12px;
+}
+
+.contact-form :deep(.el-button--primary:hover) {
+  background: #c49363;
+  border-color: #c49363;
 }
 
 @media (max-width: 768px) {

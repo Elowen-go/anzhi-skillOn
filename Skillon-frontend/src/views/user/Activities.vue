@@ -92,32 +92,31 @@
 
 <script setup lang="ts">
 import { ref, onMounted } from 'vue'
-import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import activityApi from '../../api/activity'
 import { userCouponApi } from '../../api/userCoupon'
 import { useUserStore } from '../../stores/user'
+import { promptLogin } from '../../utils/loginPrompt'
 import { getImageUrl } from '../../utils/url'
 
-const router = useRouter()
 const userStore = useUserStore()
 
 interface Activity {
-  id: number
+  id: string | number
   type: string
   name: string
   description: string
   coverImage?: string
   startTime: string
   endTime: string
-  merchantId: number
+  merchantId: string | number
   merchantName: string
   merchantAvatar: string
 }
 
 const activities = ref<Activity[]>([])
 const hotActivities = ref<Activity[]>([])
-const hasClaimedCoupons = ref<Set<number>>(new Set())
+const hasClaimedCoupons = ref<Set<string | number>>(new Set())
 
 const getCoverImage = (activity: Activity) => {
   if (activity.coverImage) {
@@ -136,8 +135,7 @@ const handleClaimCoupon = async (activity: Activity) => {
   try {
     const userId = userStore.userId
     if (!userId) {
-      ElMessage.error('请先登录')
-      router.push('/login')
+      promptLogin()
       return
     }
     

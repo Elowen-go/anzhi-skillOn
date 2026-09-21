@@ -15,6 +15,17 @@
           </div>
           <el-table :data="coupons" style="width: 100%">
             <el-table-column prop="id" label="优惠券ID" width="120" />
+            <el-table-column label="图片" width="90">
+              <template #default="scope">
+                <el-image
+                  v-if="scope.row.imageUrl"
+                  :src="getImageUrl(scope.row.imageUrl)"
+                  fit="cover"
+                  class="coupon-table-image"
+                />
+                <span v-else class="no-image">暂无</span>
+              </template>
+            </el-table-column>
             <el-table-column prop="name" label="优惠券名称" />
             <el-table-column prop="code" label="优惠券码" />
             <el-table-column label="类型" width="100">
@@ -111,6 +122,26 @@
         <el-form-item label="优惠券码">
           <el-input v-model="couponForm.code" placeholder="请输入优惠券码" />
         </el-form-item>
+        <el-form-item label="优惠券图片">
+          <el-upload
+            class="coupon-image-uploader"
+            :http-request="uploadCouponImage"
+            :before-upload="beforeCouponImageUpload"
+            :show-file-list="false"
+          >
+            <img
+              v-if="couponForm.imageUrl"
+              :src="getImageUrl(couponForm.imageUrl)"
+              class="coupon-image-preview"
+              alt="优惠券图片"
+            />
+            <div v-else class="coupon-image-placeholder">
+              <el-icon><Upload /></el-icon>
+              <span>添加图片</span>
+            </div>
+          </el-upload>
+          <div class="upload-tip">支持 JPG、PNG、GIF、WEBP，大小不超过 10MB</div>
+        </el-form-item>
         <el-form-item label="优惠券类型">
           <el-radio-group v-model="couponForm.type">
             <el-radio label="1">满减券</el-radio>
@@ -193,12 +224,14 @@
 
 <script setup lang="ts">
 import { ref, onMounted, reactive } from 'vue';
-import { Plus } from '@element-plus/icons-vue';
+import { Plus, Upload } from '@element-plus/icons-vue';
 import { marketingApi } from '../../api/marketing';
 import { serviceApi } from '../../api/service';
 import { merchantApi } from '../../api/merchant';
 import { ElMessage } from 'element-plus';
 import type { Id } from '../../types';
+import request from '../../api/request';
+import { getImageUrl } from '../../utils/url';
 
 // 类型定义
 interface Service {
@@ -225,6 +258,7 @@ const couponForm = reactive({
   merchantId: '',
   name: '',
   code: '',
+  imageUrl: '',
   type: 1,
   value: 0,
   minOrderAmount: 0,
@@ -353,6 +387,7 @@ const handleCreateCoupon = async () => {
   couponForm.merchantId = merchantId;
   couponForm.name = '';
   couponForm.code = '';
+  couponForm.imageUrl = '';
   couponForm.type = 1;
   couponForm.value = 0;
   couponForm.minOrderAmount = 0;
@@ -366,6 +401,39 @@ const handleCreateCoupon = async () => {
 const handleEditCoupon = (coupon: any) => {
   Object.assign(couponForm, coupon);
   couponDialogVisible.value = true;
+};
+
+const beforeCouponImageUpload = (file: File) => {
+  const allowedTypes = ['image/jpeg', 'image/png', 'image/gif', 'image/webp'];
+  if (!allowedTypes.includes(file.type)) {
+    ElMessage.error('只能上传 JPG、PNG、GIF 或 WEBP 图片');
+    return false;
+  }
+  if (file.size > 10 * 1024 * 1024) {
+    ElMessage.error('图片大小不能超过 10MB');
+    return false;
+  }
+  return true;
+};
+
+const uploadCouponImage = async (options: any) => {
+  const formData = new FormData();
+  formData.append('file', options.file);
+  try {
+    const response = await request.post('/files/coupon-upload', formData, {
+      headers: { 'Content-Type': 'multipart/form-data' }
+    }) as any;
+    if (response?.data) {
+      couponForm.imageUrl = response.data;
+      options.onSuccess(response);
+      ElMessage.success('优惠券图片上传成功');
+    } else {
+      options.onError(new Error('上传失败'));
+    }
+  } catch (error) {
+    options.onError(error);
+    ElMessage.error('优惠券图片上传失败');
+  }
 };
 
 const submitCoupon = async () => {
@@ -581,5 +649,63 @@ onMounted(async () => {
 
 .mt-2 {
   margin-top: 8px;
+}
+
+.coupon-table-image {
+  width: 56px;
+  height: 40px;
+  border-radius: 6px;
+  display: block;
+}
+
+.no-image {
+  color: #a8abb2;
+  font-size: 12px;
+}
+
+.coupon-image-uploader {
+  width: 240px;
+}
+
+.coupon-image-uploader :deep(.el-upload) {
+  width: 240px;
+  height: 140px;
+  overflow: hidden;
+  border: 1px dashed #c0c4cc;
+  border-radius: 6px;
+  background: #fafafa;
+  transition: border-color 0.2s ease;
+}
+
+.coupon-image-uploader :deep(.el-upload:hover) {
+  border-color: var(--el-color-primary);
+}
+
+.coupon-image-preview {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.coupon-image-placeholder {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  height: 100%;
+  color: #909399;
+}
+
+.coupon-image-placeholder .el-icon {
+  font-size: 28px;
+}
+
+.upload-tip {
+  margin-top: 8px;
+  color: #909399;
+  font-size: 12px;
+  line-height: 1.5;
 }
 </style>

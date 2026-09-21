@@ -196,49 +196,49 @@ const router = createRouter({
           path: 'create-skill',
           name: 'UserCreateSkill',
           component: () => import('../views/user/CreateSkill.vue'),
-          meta: { title: '发布技能' }
+          meta: { title: '发布技能', requiresAuth: true }
         },
         {
           path: 'create-skill/:id',
           name: 'UserEditSkill',
           component: () => import('../views/user/CreateSkill.vue'),
-          meta: { title: '编辑技能' }
+          meta: { title: '编辑技能', requiresAuth: true }
         },
         {
           path: 'orders',
           name: 'UserOrders',
           component: () => import('../views/user/Orders.vue'),
-          meta: { title: '我的订单' }
+          meta: { title: '我的订单', requiresAuth: true }
         },
         {
           path: 'transactions',
           name: 'UserTransactions',
           component: () => import('../views/user/Transactions.vue'),
-          meta: { title: '交易记录' }
+          meta: { title: '交易记录', requiresAuth: true }
         },
         {
           path: 'evaluations',
           name: 'UserEvaluations',
           component: () => import('../views/user/Evaluations.vue'),
-          meta: { title: '评价管理' }
+          meta: { title: '评价管理', requiresAuth: true }
         },
         {
           path: 'complaints',
           name: 'UserComplaints',
           component: () => import('../views/user/Complaints.vue'),
-          meta: { title: '投诉管理' }
+          meta: { title: '投诉管理', requiresAuth: true }
         },
         {
           path: 'my-coupons',
           name: 'UserMyCoupons',
           component: () => import('../views/user/MyCoupons.vue'),
-          meta: { title: '我的优惠券' }
+          meta: { title: '我的优惠券', requiresAuth: true }
         },
         {
           path: 'profile',
           name: 'UserProfile',
           component: () => import('../views/user/Profile.vue'),
-          meta: { title: '个人中心' }
+          meta: { title: '个人中心', requiresAuth: true }
         },
         {
           path: 'merchant/:id',
@@ -250,31 +250,31 @@ const router = createRouter({
           path: 'order/create',
           name: 'UserOrderCreate',
           component: () => import('../views/user/OrderCreate.vue'),
-          meta: { title: '创建订单' }
+          meta: { title: '创建订单', requiresAuth: true }
         },
         {
           path: 'payment',
           name: 'UserPayment',
           component: () => import('../views/user/Payment.vue'),
-          meta: { title: '订单支付' }
+          meta: { title: '订单支付', requiresAuth: true }
         },
         {
           path: 'order/:id',
           name: 'UserOrderDetail',
           component: () => import('../views/user/OrderDetail.vue'),
-          meta: { title: '订单详情' }
+          meta: { title: '订单详情', requiresAuth: true }
         },
         {
           path: 'chat',
           name: 'UserChat',
           component: () => import('../views/user/Chat.vue'),
-          meta: { title: '聊天' }
+          meta: { title: '聊天', requiresAuth: true }
         },
         {
           path: 'messages',
           name: 'UserMessages',
           component: () => import('../views/user/Messages.vue'),
-          meta: { title: '消息中心' }
+          meta: { title: '消息中心', requiresAuth: true }
         },
         {
           path: 'activities',
@@ -379,7 +379,8 @@ router.beforeEach((to, _from, next) => {
   // 需要登录的页面
   const token = localStorage.getItem('token')
   if (!token && to.meta.requiresAuth) {
-    next('/login')
+    const redirect = encodeURIComponent(to.fullPath)
+    next(`/login?redirect=${redirect}`)
     return
   }
   

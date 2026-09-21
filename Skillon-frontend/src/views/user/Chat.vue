@@ -170,6 +170,7 @@ import { ref, onMounted, onUnmounted } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { userApi } from '../../api/user'
+import { merchantApi } from '../../api/merchant'
 import { chatApi } from '../../api/chat'
 import { orderApi } from '../../api/order'
 import { getImageUrl } from '../../utils/url'
@@ -237,6 +238,18 @@ const conversationId = ref('')
 
 // 会话列表
 const conversations = ref<any[]>([])
+
+const getChatAvatar = async (userId: string, userData: any) => {
+  // 商家头像来自 merchant.logo，普通用户头像仍使用 user.avatar
+  try {
+    const merchantResponse = await merchantApi.getMerchantByUserId(String(userId)) as any
+    const merchant = merchantResponse.data?.data || merchantResponse.data || merchantResponse
+    if (merchant?.logo) return merchant.logo
+  } catch (_error) {
+    // 对方不是商家或商家资料暂时不可用时使用用户头像
+  }
+  return userData?.avatar || ''
+}
 
 // 当前用户头像
 const currentUserAvatar = ref(localStorage.getItem('avatar') || '')
@@ -316,6 +329,7 @@ const getConversations = async (userId: string) => {
         const otherUserId = conv.userId1 === userId ? conv.userId2 : conv.userId1
         const userResponse = await userApi.getUserById(otherUserId) as any
         const userData = userResponse.data
+        const avatar = await getChatAvatar(String(otherUserId), userData)
         
         // 获取未读消息数量
         const unreadResponse = await chatApi.getUnreadCount(conv.id, userId) as any
@@ -340,7 +354,7 @@ const getConversations = async (userId: string) => {
           id: conv.id,
           userId: otherUserId,
           name: userData?.username || '未知用户',
-          avatar: userData?.avatar || '',
+          avatar,
           lastMessage: lastMessageContent,
           lastTime: lastMessage ? new Date(lastMessage.createTime).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' }) : '',
           unreadCount: unreadCount
@@ -364,12 +378,13 @@ const createOrGetConversation = async (currentUserId: string, targetUserId: stri
       // 获取用户信息
       const userResponse = await userApi.getUserById(targetUserId) as any
       const userData = userResponse.data
-      
+
       if (userData) {
+        const avatar = await getChatAvatar(String(targetUserId), userData)
         chatUser.value = {
           id: userData.id,
           username: userData.username || '未知用户',
-          avatar: userData.avatar || '',
+          avatar,
           online: true
         }
       }

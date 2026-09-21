@@ -1,5 +1,5 @@
 <template>
-  <el-container style="min-height: 100vh">
+  <el-container class="merchant-layout">
     <el-aside :width="isCollapse ? '64px' : '200px'" class="aside" :class="{ 'is-collapse': isCollapse }">
       <div class="logo">
         <h3 class="logo-text">Skillon</h3>
@@ -75,17 +75,19 @@
         <div class="header-right">
           <!-- 聊天图标 -->
           <div class="chat-icon" @click="handleChat">
-            <el-badge :value="chatUnreadCount" :hidden="chatUnreadCount === 0" type="danger" :max="99">
-              <el-icon><ChatDotRound /></el-icon>
+            <el-badge :value="chatUnreadCount" v-if="chatUnreadCount > 0" type="danger" :max="99">
+              <el-icon size="18"><ChatDotRound /></el-icon>
             </el-badge>
+            <el-icon size="18" v-else><ChatDotRound /></el-icon>
           </div>
           
           <!-- 消息图标 -->
           <el-dropdown trigger="click" class="message-dropdown">
             <div class="message-icon">
-              <el-badge :value="unreadCount" :hidden="unreadCount === 0" type="danger" :max="99">
-                <el-icon class="message-icon-inner"><BellFilled /></el-icon>
+              <el-badge :value="unreadCount" v-if="unreadCount > 0" type="danger" :max="99">
+                <el-icon size="18" class="message-icon-inner"><BellFilled /></el-icon>
               </el-badge>
+              <el-icon size="18" class="message-icon-inner" v-else><BellFilled /></el-icon>
             </div>
             <template #dropdown>
               <el-dropdown-menu>
@@ -125,7 +127,7 @@
           </el-dropdown>
         </div>
       </el-header>
-      <el-main class="main">
+      <el-main class="main" :class="{ 'main-chat': route.path === '/merchant/chat' }">
         <router-view />
       </el-main>
     </el-container>
@@ -151,6 +153,8 @@ import {
 } from '@element-plus/icons-vue'
 import { messageApi, type Message } from '../../api/message'
 import { chatApi } from '../../api/chat'
+import { merchantApi } from '../../api/merchant'
+import { getImageUrl } from '../../utils/url'
 import { ElMessage } from 'element-plus'
 
 // 本地消息类型，用于显示
@@ -167,10 +171,31 @@ const isCollapse = ref(false)
 const activeMenu = ref('/merchant/home')
 const breadcrumb = ref([{ title: '仪表盘', path: '/merchant/home' }])
 const username = ref('商家')
-const userAvatar = computed(() => {
-  // 这里可以后续优化，从用户状态中获取头像
-  return '/images/placeholder.svg'
-})
+const merchantLogo = ref('')
+const userAvatar = computed(() => getImageUrl(merchantLogo.value) || '/images/placeholder.svg')
+
+const loadMerchantProfile = async () => {
+  const userId = localStorage.getItem('userId')
+  if (!userId) return
+
+  try {
+    const response = await merchantApi.getMerchantByUserId(userId) as any
+    const merchant = response.data?.data || response.data || response
+    if (merchant) {
+      username.value = merchant.merchantName || merchant.merchant_name || localStorage.getItem('nickname') || localStorage.getItem('username') || '商家'
+      merchantLogo.value = merchant.logo || ''
+    }
+  } catch (_error) {
+    // 商家资料加载失败时保留默认头像和名称，不影响布局使用
+  }
+}
+
+const handleMerchantProfileUpdated = (event: Event) => {
+  const detail = (event as CustomEvent<{ logo?: string; merchantName?: string }>).detail
+  if (!detail) return
+  if (detail.logo !== undefined) merchantLogo.value = detail.logo
+  if (detail.merchantName) username.value = detail.merchantName
+}
 
 // 消息相关
 const messages = ref<LocalMessage[]>([])
@@ -368,14 +393,17 @@ watch(
 
 onMounted(() => {
   updateBreadcrumb()
+  loadMerchantProfile()
   loadMessages()
   fetchUnreadCount()
   fetchChatUnreadCount()
   startMessagePolling()
+  window.addEventListener('merchant-profile-updated', handleMerchantProfileUpdated)
 })
 
 onUnmounted(() => {
   stopMessagePolling()
+  window.removeEventListener('merchant-profile-updated', handleMerchantProfileUpdated)
 })
 </script>
 
@@ -383,13 +411,35 @@ onUnmounted(() => {
 .aside {
   background-color: #fff;
   transition: width 0.3s;
-  overflow-y: auto;
+  height: 100vh;
+  flex: 0 0 auto;
+  overflow: hidden;
   overflow-x: hidden;
   border-right: 1px solid #e8e8e8;
 }
 
+.merchant-layout {
+  width: 100%;
+  height: 100vh;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.merchant-layout > :deep(.el-container) {
+  min-width: 0;
+  height: 100vh;
+  min-height: 0;
+  overflow: hidden;
+}
+
 .aside.is-collapse {
   width: 64px !important;
+}
+
+:deep(.el-badge__content.is-fixed) {
+  top: 2px;
+  right: 2px;
+  transform: translate(50%, -50%);
 }
 
 .logo {
@@ -457,6 +507,7 @@ onUnmounted(() => {
   justify-content: space-between;
   padding: 0 24px;
   height: 64px;
+  flex: 0 0 64px;
 }
 
 .header-left {
@@ -587,6 +638,14 @@ onUnmounted(() => {
 .main {
   background-color: #f5f7fa;
   padding: 24px;
+  min-height: 0;
+  flex: 1 1 auto;
   overflow-y: auto;
+  overflow-x: hidden;
+}
+
+.main-chat {
+  padding: 0;
+  overflow: hidden;
 }
 </style>

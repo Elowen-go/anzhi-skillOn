@@ -4,6 +4,7 @@
     "pages/services/list",
     "pages/services/detail",
     "pages/skill/list",
+    "pages/skill/create",
     "pages/skill/detail",
     "pages/skill/apply",
     "pages/orders/list",
@@ -20,7 +21,7 @@
   },
   "tabBar": {
     "color": "#999999",
-    "selectedColor": "#1677ff",
+    "selectedColor": "#10b98d",
     "borderStyle": "black",
     "backgroundColor": "#ffffff",
     "list": [
@@ -33,12 +34,8 @@
         "text": "服务"
       },
       {
-        "pagePath": "pages/skill/list",
-        "text": "技能"
-      },
-      {
-        "pagePath": "pages/orders/list",
-        "text": "订单"
+        "pagePath": "pages/messages/index",
+        "text": "消息"
       },
       {
         "pagePath": "pages/profile/index",

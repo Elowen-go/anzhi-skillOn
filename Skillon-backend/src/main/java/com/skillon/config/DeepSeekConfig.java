@@ -28,4 +28,18 @@ public class DeepSeekConfig {
      * DeepSeek API 温度
      */
     private Double temperature = 0.7;
+
+    /**
+     * 判断是否配置了可用于鉴权的 API Key。
+     * 空值和示例占位值都视为未配置，避免向第三方发送无效请求。
+     */
+    public boolean isConfigured() {
+        if (apiKey == null || apiKey.isBlank()) {
+            return false;
+        }
+
+        String normalizedKey = apiKey.trim();
+        return !normalizedKey.equalsIgnoreCase("your-deepseek-api-key-here")
+                && !normalizedKey.equalsIgnoreCase("your_api_key_here");
+    }
 }

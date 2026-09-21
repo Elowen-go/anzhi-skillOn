@@ -13,6 +13,8 @@ public class Coupon {
     private Long merchantId;
     private String name;
     private String code;
+    /** Stored as a relative path such as coupons/uuid.png. */
+    private String imageUrl;
     private Integer type; // 1: 满减券, 2: 折扣券
     private BigDecimal value; // 满减金额或折扣比例
     private BigDecimal minOrderAmount; // 最低订单金额

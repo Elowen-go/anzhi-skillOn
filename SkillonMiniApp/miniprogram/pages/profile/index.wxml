@@ -1,87 +1,103 @@
-<view class="container">
-  <view class="bg-gradient-to-br from-primary to-primary-light p-6 text-white">
-    <view class="flex items-center">
-      <image class="w-20 h-20 rounded-full bg-white/20 flex items-center justify-center mr-4" src="https://mmbiz.qpic.cn/mmbiz/icTdbqWNOwNRna42FI242Lcia07jQodd2FJGIYQfG0LAJGFxM4FbnQP6yfMxBgJ0F3YRqJCJ1aPAK2dQagdusBZg/0" />
-      <view class="flex-1">
-        <text class="text-xl font-bold">{{userInfo.nickname || '点击登录'}}</text>
-        <text class="text-sm opacity-80 mt-1 block">技能达人 | 北京</text>
+<view class="profile-page">
+  <view class="profile-hero" style="padding-top: {{headerTopPadding}}px;">
+    <view class="profile-user-row">
+      <view class="profile-avatar-wrap" bindtap="editProfile">
+        <image class="profile-avatar" src="{{avatarUrl}}" mode="aspectFill" />
+        <view class="profile-avatar-edit">✎</view>
       </view>
-      <button class="px-4 py-2 bg-white/20 rounded-full text-sm" bindtap="goToLogin">
-        {{isLoggedIn ? '编辑资料' : '去登录'}}
-      </button>
+      <view class="profile-user-copy">
+        <view class="profile-name-row">
+          <text class="profile-name">{{displayName}}</text>
+          <text class="profile-credit">信用 {{creditScore}}</text>
+        </view>
+        <view class="profile-meta-row">
+          <text class="profile-role">{{isLoggedIn ? '技能探索者' : '登录后开启技能旅程'}}</text>
+          <view class="profile-edit" bindtap="editProfile">{{isLoggedIn ? '编辑资料' : '去登录'}} ›</view>
+        </view>
+      </view>
     </view>
-    
-    <view class="flex justify-around mt-6">
-      <view class="text-center">
-        <text class="text-2xl font-bold">12</text>
-        <text class="text-xs opacity-80 mt-1 block">服务订单</text>
+
+    <view class="profile-skill-tags">
+      <text wx:for="{{skillTags}}" wx:key="*this" class="profile-skill-tag"># {{item}}</text>
+    </view>
+
+    <view class="profile-social-row">
+      <view class="profile-social-item">
+        <text class="profile-social-number">{{followingCount}}</text>
+        <text class="profile-social-label">关注</text>
       </view>
-      <view class="text-center">
-        <text class="text-2xl font-bold">5</text>
-        <text class="text-xs opacity-80 mt-1 block">技能交换</text>
+      <view class="profile-social-item">
+        <text class="profile-social-number">{{followerCount}}</text>
+        <text class="profile-social-label">粉丝</text>
       </view>
-      <view class="text-center">
-        <text class="text-2xl font-bold">23</text>
-        <text class="text-xs opacity-80 mt-1 block">我的收藏</text>
+      <view class="profile-share" bindtap="shareProfile">↗</view>
+    </view>
+  </view>
+
+  <view class="notify-card">
+    <view class="notify-icon">●</view>
+    <view class="notify-copy">
+      <text class="notify-title">接收订单与交换进度通知</text>
+      <text class="notify-desc">不错过支付、接单和申请结果</text>
+    </view>
+    <button class="notify-button" bindtap="enableNotifications">接收</button>
+  </view>
+
+  <view class="profile-body">
+    <view class="profile-shortcuts">
+      <view wx:for="{{shortcutList}}" wx:key="action" class="profile-shortcut" bindtap="handleAction" data-action="{{item.action}}">
+        <view class="profile-shortcut-icon profile-shortcut-icon-{{item.color}}">{{item.icon}}</view>
+        <text class="profile-shortcut-label">{{item.label}}</text>
       </view>
-      <view class="text-center">
-        <text class="text-2xl font-bold">156</text>
-        <text class="text-xs opacity-80 mt-1 block">积分</text>
+    </view>
+
+    <view class="profile-business-row">
+      <view class="profile-business-item" bindtap="handleAction" data-action="wallet">
+        <view class="profile-business-icon">▣</view>
+        <text class="profile-business-label">优惠券</text>
+        <text class="profile-business-value">{{couponCount}} 张</text>
+        <text class="profile-business-arrow">›</text>
+      </view>
+      <view class="profile-business-divider"></view>
+      <view class="profile-business-item" bindtap="handleAction" data-action="orders">
+        <view class="profile-business-icon">▤</view>
+        <text class="profile-business-label">订单</text>
+        <text class="profile-business-value">{{orderCount}}</text>
+        <text class="profile-business-arrow">›</text>
+      </view>
+    </view>
+
+    <view class="skill-card" bindtap="handleAction" data-action="skills">
+      <view class="skill-card-decoration">✦</view>
+      <text class="skill-card-title">创建你的技能卡片</text>
+      <text class="skill-card-subtitle">让更多人发现你的独特技能</text>
+      <view class="skill-card-tags">
+        <text>展示我会的技能</text>
+        <text>写下想学习的方向</text>
+      </view>
+      <view class="skill-card-action">立即创建 <text>→</text></view>
+    </view>
+
+    <view class="profile-menu">
+      <view class="profile-menu-item" bindtap="handleAction" data-action="evaluation">
+        <view class="profile-menu-icon profile-menu-icon-green">★</view>
+        <text class="profile-menu-label">我的评价</text>
+        <text class="profile-menu-note">查看服务与交换评价</text>
+        <text class="profile-menu-arrow">›</text>
+      </view>
+      <view class="profile-menu-item" bindtap="handleAction" data-action="service">
+        <view class="profile-menu-icon profile-menu-icon-blue">?</view>
+        <text class="profile-menu-label">帮助与客服</text>
+        <text class="profile-menu-note">常见问题和意见反馈</text>
+        <text class="profile-menu-arrow">›</text>
+      </view>
+      <view class="profile-menu-item" bindtap="handleAction" data-action="settings">
+        <view class="profile-menu-icon profile-menu-icon-gray">⚙</view>
+        <text class="profile-menu-label">设置</text>
+        <text class="profile-menu-arrow">›</text>
       </view>
     </view>
   </view>
 
-  <view class="bg-white mx-4 -mt-4 rounded-xl p-4 card-shadow">
-    <view class="flex items-center justify-between">
-      <view class="flex items-center">
-        <text class="text-lg">🎁</text>
-        <text class="ml-3 text-sm font-medium text-gray-800">优惠券</text>
-      </view>
-      <view class="flex items-center text-primary text-sm">
-        <text>3张可用</text>
-        <text class="ml-1">›</text>
-      </view>
-    </view>
-  </view>
-
-  <view class="bg-white mx-4 mt-4 rounded-xl card-shadow overflow-hidden">
-    <view wx:for="menuList" wx:key="id" 
-      class="flex items-center justify-between p-4 border-b border-gray-100 last:border-b-0"
-      bindtap="goToPage" data-url="{{item.url}}">
-      <view class="flex items-center">
-        <text class="text-xl mr-3">{{item.icon}}</text>
-        <text class="text-sm font-medium text-gray-800">{{item.label}}</text>
-      </view>
-      <view class="flex items-center">
-        <text wx:if="item.badge" class="mr-2 w-5 h-5 bg-danger text-white text-xs rounded-full flex items-center justify-center">
-          {{item.badge}}
-        </text>
-        <text class="text-gray-400">›</text>
-      </view>
-    </view>
-  </view>
-
-  <view class="bg-white mx-4 mt-4 rounded-xl card-shadow overflow-hidden">
-    <view wx:for="serviceMenuList" wx:key="id" 
-      class="flex items-center justify-between p-4 border-b border-gray-100 last:border-b-0"
-      bindtap="goToPage" data-url="{{item.url}}">
-      <view class="flex items-center">
-        <text class="text-xl mr-3">{{item.icon}}</text>
-        <text class="text-sm font-medium text-gray-800">{{item.label}}</text>
-      </view>
-      <text class="text-gray-400">›</text>
-    </view>
-  </view>
-
-  <view class="bg-white mx-4 mt-4 rounded-xl card-shadow overflow-hidden mb-20">
-    <view wx:for="settingMenuList" wx:key="id" 
-      class="flex items-center justify-between p-4 border-b border-gray-100 last:border-b-0"
-      bindtap="goToPage" data-url="{{item.url}}">
-      <view class="flex items-center">
-        <text class="text-xl mr-3">{{item.icon}}</text>
-        <text class="text-sm font-medium text-gray-800">{{item.label}}</text>
-      </view>
-      <text class="text-gray-400">›</text>
-    </view>
-  </view>
+  <app-tab-bar active="profile" unread-count="{{unreadCount}}" />
 </view>

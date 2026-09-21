@@ -205,6 +205,12 @@ const saveBasicInfo = async () => {
 
     
     if (response.data) {
+      window.dispatchEvent(new CustomEvent('merchant-profile-updated', {
+        detail: {
+          logo: merchantForm.logo,
+          merchantName: merchantForm.merchantName
+        }
+      }))
       ElMessage.success('保存成功');
     } else {
       ElMessage.error('保存失败');

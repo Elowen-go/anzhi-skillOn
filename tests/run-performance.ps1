@@ -1,5 +1,5 @@
 param(
-  [string]$BaseUrl = 'http://localhost:18080',
+  [string]$BaseUrl = 'http://localhost:8080',
   [string]$Path = '/categories/tree',
   [int]$Requests = 20,
   [int]$DelayMs = 0

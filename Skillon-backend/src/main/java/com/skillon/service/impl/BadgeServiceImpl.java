@@ -59,13 +59,9 @@ public class BadgeServiceImpl extends ServiceImpl<BadgeMapper, Badge> implements
             BadgeDTO dto = new BadgeDTO();
             BeanUtils.copyProperties(badge, dto);
             
-            // 补全图片URL
-            if (dto.getIconActive() != null && !dto.getIconActive().startsWith("http")) {
-                dto.setIconActive(fileBaseUrl + "/badges/" + dto.getIconActive());
-            }
-            if (dto.getIconInactive() != null && !dto.getIconInactive().startsWith("http")) {
-                dto.setIconInactive(fileBaseUrl + "/badges/" + dto.getIconInactive());
-            }
+            // 统一处理徽章图片地址，兼容历史数据中的文件名和 badges/文件名格式
+            dto.setIconActive(toBadgeImageUrl(dto.getIconActive()));
+            dto.setIconInactive(toBadgeImageUrl(dto.getIconInactive()));
             
             // 判断是否已获得
             if (userBadgeMap.containsKey(badge.getId())) {
@@ -100,13 +96,8 @@ public class BadgeServiceImpl extends ServiceImpl<BadgeMapper, Badge> implements
                 BadgeDTO dto = new BadgeDTO();
                 BeanUtils.copyProperties(badge, dto);
                 
-                // 补全图片URL
-                if (dto.getIconActive() != null && !dto.getIconActive().startsWith("http")) {
-                    dto.setIconActive(fileBaseUrl + "/badges/" + dto.getIconActive());
-                }
-                if (dto.getIconInactive() != null && !dto.getIconInactive().startsWith("http")) {
-                    dto.setIconInactive(fileBaseUrl + "/badges/" + dto.getIconInactive());
-                }
+                dto.setIconActive(toBadgeImageUrl(dto.getIconActive()));
+                dto.setIconInactive(toBadgeImageUrl(dto.getIconInactive()));
                 
                 dto.setObtained(true);
                 dto.setObtainTime(userBadge.getObtainTime());
@@ -185,13 +176,8 @@ public class BadgeServiceImpl extends ServiceImpl<BadgeMapper, Badge> implements
             BadgeDTO dto = new BadgeDTO();
             BeanUtils.copyProperties(badge, dto);
             
-            // 补全图片URL
-            if (dto.getIconActive() != null && !dto.getIconActive().startsWith("http")) {
-                dto.setIconActive(fileBaseUrl + "/badges/" + dto.getIconActive());
-            }
-            if (dto.getIconInactive() != null && !dto.getIconInactive().startsWith("http")) {
-                dto.setIconInactive(fileBaseUrl + "/badges/" + dto.getIconInactive());
-            }
+            dto.setIconActive(toBadgeImageUrl(dto.getIconActive()));
+            dto.setIconInactive(toBadgeImageUrl(dto.getIconInactive()));
             
             result.add(dto);
         }
@@ -209,6 +195,41 @@ public class BadgeServiceImpl extends ServiceImpl<BadgeMapper, Badge> implements
         badge.setCreateTime(LocalDateTime.now());
         badge.setUpdateTime(LocalDateTime.now());
         return this.save(badge);
+    }
+
+    private String toBadgeImageUrl(String imagePath) {
+        if (imagePath == null || imagePath.isBlank()) {
+            return imagePath;
+        }
+        String normalized = imagePath.trim().replace('\\', '/');
+        if (normalized.startsWith("http://") || normalized.startsWith("https://")) {
+            return normalized;
+        }
+        if (normalized.startsWith("/api/files/")) {
+            return joinFileBaseUrl(normalized.substring("/api/files/".length()));
+        }
+        if (normalized.startsWith("/files/")) {
+            return joinFileBaseUrl(normalized.substring("/files/".length()));
+        }
+        while (normalized.startsWith("/")) {
+            normalized = normalized.substring(1);
+        }
+        if (normalized.startsWith("api/files/")) {
+            normalized = normalized.substring("api/files/".length());
+        } else if (normalized.startsWith("files/")) {
+            normalized = normalized.substring("files/".length());
+        }
+        if (normalized.startsWith("badges/")) {
+            normalized = normalized.substring("badges/".length());
+        }
+        return joinFileBaseUrl("badges/" + normalized);
+    }
+
+    private String joinFileBaseUrl(String relativePath) {
+        String baseUrl = fileBaseUrl.endsWith("/")
+                ? fileBaseUrl.substring(0, fileBaseUrl.length() - 1)
+                : fileBaseUrl;
+        return baseUrl + "/" + relativePath.replaceFirst("^/+", "");
     }
 
     @Override
@@ -249,4 +270,3 @@ public class BadgeServiceImpl extends ServiceImpl<BadgeMapper, Badge> implements
         return userBadgeMapper.insert(userBadge) > 0;
     }
 }
-

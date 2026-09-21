@@ -1,6 +1,5 @@
 import { defineStore } from 'pinia'
 import { authApi } from '../api/auth'
-import { ElMessage } from 'element-plus'
 
 interface User {
   id: number | string
@@ -85,7 +84,6 @@ export const useUserStore = defineStore('user', {
         
         return response
       } catch (error) {
-        ElMessage.error('登录失败，请检查用户名和密码')
         throw error
       }
     },
@@ -103,6 +101,7 @@ export const useUserStore = defineStore('user', {
       localStorage.removeItem('email')
       localStorage.removeItem('phone')
       localStorage.removeItem('role')
+      localStorage.removeItem('avatar')
     },
     
     // 从localStorage恢复用户状态

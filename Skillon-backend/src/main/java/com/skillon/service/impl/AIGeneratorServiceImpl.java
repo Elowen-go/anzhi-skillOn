@@ -16,6 +16,7 @@ import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.*;
 import org.springframework.stereotype.Service;
+import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestTemplate;
 
 import java.time.LocalDateTime;
@@ -29,6 +30,13 @@ import java.util.stream.Collectors;
 @Slf4j
 @Service
 public class AIGeneratorServiceImpl implements AIGeneratorService {
+
+    private static final String AI_NOT_CONFIGURED_MESSAGE =
+            "智能客服暂未配置，请联系管理员配置 DeepSeek API Key 后再试。";
+    private static final String AI_AUTH_FAILED_MESSAGE =
+            "智能客服鉴权失败，请联系管理员检查 DeepSeek API Key 是否有效。";
+    private static final String AI_UNAVAILABLE_MESSAGE =
+            "抱歉，智能客服暂时无法响应，请稍后再试，或直接联系我们的人工客服。";
 
     @Autowired
     private CategoryService categoryService;
@@ -160,9 +168,20 @@ public class AIGeneratorServiceImpl implements AIGeneratorService {
             String aiReply = callDeepSeekAPIForChat(historyMessages);
             saveMessage(session.getId(), "assistant", aiReply);
             log.info("AI客服 - 回复成功: {}", aiReply);
+        } catch (DeepSeekConfigurationException e) {
+            log.warn("AI客服未配置 DeepSeek API Key");
+            saveMessage(session.getId(), "assistant", AI_NOT_CONFIGURED_MESSAGE);
+        } catch (HttpClientErrorException e) {
+            if (isAuthenticationFailure(e)) {
+                log.warn("AI客服 DeepSeek 鉴权失败，HTTP状态: {}", e.getStatusCode());
+                saveMessage(session.getId(), "assistant", AI_AUTH_FAILED_MESSAGE);
+            } else {
+                log.error("AI客服请求失败，HTTP状态: {}", e.getStatusCode(), e);
+                saveMessage(session.getId(), "assistant", AI_UNAVAILABLE_MESSAGE);
+            }
         } catch (Exception e) {
             log.error("AI客服生成失败", e);
-            saveMessage(session.getId(), "assistant", "抱歉，我现在有点忙，请稍后再试，或直接联系我们的人工客服。");
+            saveMessage(session.getId(), "assistant", AI_UNAVAILABLE_MESSAGE);
         }
 
         return createOrGetSession(session.getId(), userId);
@@ -211,7 +230,8 @@ public class AIGeneratorServiceImpl implements AIGeneratorService {
     }
 
     private String callDeepSeekAPIForDescription(String prompt) throws Exception {
-        String url = deepSeekConfig.getBaseUrl() + "/chat/completions";
+        ensureDeepSeekConfigured();
+        String url = getChatCompletionsUrl();
 
         DeepSeekRequest.Message systemMessage = new DeepSeekRequest.Message(
             "system",
@@ -235,7 +255,7 @@ public class AIGeneratorServiceImpl implements AIGeneratorService {
 
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.APPLICATION_JSON);
-        headers.setBearerAuth(deepSeekConfig.getApiKey());
+        headers.setBearerAuth(deepSeekConfig.getApiKey().trim());
 
         HttpEntity<DeepSeekRequest> entity = new HttpEntity<>(request, headers);
 
@@ -259,17 +279,18 @@ public class AIGeneratorServiceImpl implements AIGeneratorService {
     }
 
     private String callDeepSeekAPIForChat(List<DeepSeekRequest.Message> messages) throws Exception {
-        String url = deepSeekConfig.getBaseUrl() + "/chat/completions";
+        ensureDeepSeekConfigured();
+        String url = getChatCompletionsUrl();
 
         DeepSeekRequest request = new DeepSeekRequest();
         request.setModel(deepSeekConfig.getModel());
         request.setMessages(messages);
-        request.setMaxTokens(1000);
-        request.setTemperature(0.7);
+        request.setMaxTokens(deepSeekConfig.getMaxTokens());
+        request.setTemperature(deepSeekConfig.getTemperature());
 
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.APPLICATION_JSON);
-        headers.setBearerAuth(deepSeekConfig.getApiKey());
+        headers.setBearerAuth(deepSeekConfig.getApiKey().trim());
 
         HttpEntity<DeepSeekRequest> entity = new HttpEntity<>(request, headers);
 
@@ -290,6 +311,28 @@ public class AIGeneratorServiceImpl implements AIGeneratorService {
         }
 
         throw new RuntimeException("DeepSeek API 返回无效响应");
+    }
+
+    private void ensureDeepSeekConfigured() {
+        if (!deepSeekConfig.isConfigured()) {
+            throw new DeepSeekConfigurationException();
+        }
+    }
+
+    private String getChatCompletionsUrl() {
+        String baseUrl = deepSeekConfig.getBaseUrl();
+        if (baseUrl == null || baseUrl.isBlank()) {
+            throw new DeepSeekConfigurationException();
+        }
+        return baseUrl.trim().replaceAll("/+$", "") + "/chat/completions";
+    }
+
+    private boolean isAuthenticationFailure(HttpClientErrorException exception) {
+        return exception.getStatusCode() == HttpStatus.UNAUTHORIZED
+                || exception.getStatusCode() == HttpStatus.FORBIDDEN;
+    }
+
+    private static class DeepSeekConfigurationException extends RuntimeException {
     }
 
     private String buildPrompt(String canProvide, String wantLearn, String categoryName,

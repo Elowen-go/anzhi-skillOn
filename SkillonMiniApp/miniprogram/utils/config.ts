@@ -12,6 +12,7 @@ export const API_URLS = {
     hot: `${BASE_URL}/service/hot`
   },
   skill: {
+    create: `${BASE_URL}/skill-exchange`,
     search: `${BASE_URL}/skill-exchange/search`,
     detail: `${BASE_URL}/skill-exchange/`,
     apply: `${BASE_URL}/skill-exchange/apply/`,
@@ -27,11 +28,11 @@ export const API_URLS = {
     complete: `${BASE_URL}/order/complete/`
   },
   message: {
-    list: `${BASE_URL}/api/messages/receiver/`,
-    unread: `${BASE_URL}/api/messages/unread/`,
-    unreadCount: `${BASE_URL}/api/messages/unread-count/`,
-    markRead: `${BASE_URL}/api/messages/read/`,
-    markAllRead: `${BASE_URL}/api/messages/read-all/`
+    list: `${BASE_URL}/messages/receiver/`,
+    unread: `${BASE_URL}/messages/unread/`,
+    unreadCount: `${BASE_URL}/messages/unread-count/`,
+    markRead: `${BASE_URL}/messages/read/`,
+    markAllRead: `${BASE_URL}/messages/read-all/`
   },
   user: {
     info: `${BASE_URL}/user/`,
@@ -60,6 +61,9 @@ export const API_URLS = {
   },
   category: {
     list: `${BASE_URL}/category/all`
+  },
+  file: {
+    upload: `${BASE_URL}/files/upload`
   }
 };
 

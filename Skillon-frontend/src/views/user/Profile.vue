@@ -743,7 +743,7 @@
               :class="{ 'badge-obtained': badge.obtained }"
             >
               <div class="badge-icon">
-                <img :src="badge.obtained ? badge.iconActive : badge.iconInactive" :alt="badge.name" />
+                <img :src="getImageUrl(badge.obtained ? badge.iconActive : badge.iconInactive)" :alt="badge.name" />
               </div>
               <div class="badge-info">
             <h4 class="badge-name">{{ badge.name }}</h4>
@@ -813,10 +813,12 @@ import { complaintApi } from '../../api/complaint'
 import { badgeApi } from '../../api/badge'
 import { useUserStore } from '../../stores/user'
 import request from '../../api/request'
+import { promptLogin } from '../../utils/loginPrompt'
 import { getImageUrl } from '../../utils/url'
 
 const router = useRouter()
 const userStore = useUserStore()
+const isGuest = computed(() => !userStore.isLoggedIn || !userStore.userId)
 
 // 类型定义
 interface SkillExchange {
@@ -977,6 +979,15 @@ const groupedSkillApplications = computed(() => {
     return groups
   }, {} as Record<string, SkillApplication[]>)
 })
+
+const ensureLoggedIn = () => {
+  if (!isGuest.value) {
+    return true
+  }
+
+  promptLogin()
+  return false
+}
 
 // 申请人详情对话框
 const showUserDialog = ref(false)
@@ -1224,8 +1235,6 @@ const loadUserData = async () => {
       
       // 再次检查用户ID
       if (!userStore.userId) {
-        // 用户未登录，显示默认数据
-        ElMessage.info('请先登录以查看个人信息')
         return
       }
     }
@@ -1500,6 +1509,8 @@ watch(
 
 // 编辑个人资料
 const editProfile = () => {
+  if (!ensureLoggedIn()) return
+
   // 初始化表单数据
   editForm.value = {
     username: user.value.username || '',
@@ -1518,12 +1529,16 @@ const editProfile = () => {
 
 // 编辑技能交换
 const editSkillExchange = (_id: string) => {
+  if (!ensureLoggedIn()) return
+
   // 这里可以实现编辑技能交换的逻辑
   ElMessage.success('编辑技能交换功能开发中')
 }
 
 // 删除技能交换
 const deleteSkillExchange = (_id: string) => {
+  if (!ensureLoggedIn()) return
+
   // 这里可以实现删除技能交换的逻辑
   ElMessage.success('技能交换已删除')
 }
@@ -1537,6 +1552,8 @@ const viewSkillExchangeDetail = (id: string) => {
 
 // 评价技能交换
 const evaluateSkillExchange = (id: string) => {
+  if (!ensureLoggedIn()) return
+
   router.push(`/user/skill-detail/${id}`)
 }
 
@@ -1612,11 +1629,9 @@ const viewServiceDetail = (id: string) => {
 // 取消收藏
 const removeFavorite = async (favoriteId: string, serviceId: string) => {
   try {
-    if (!userStore.userId) {
-      ElMessage.error('请先登录')
-      return
-    }
-    const response = await collectionApi.removeCollection(userStore.userId, serviceId)
+    if (!ensureLoggedIn()) return
+
+    const response = await collectionApi.removeCollection(userStore.userId as string | number, serviceId)
     if (response.data.code === 200) {
       // 从收藏列表中移除
       user.value.favorites = user.value.favorites.filter(favorite => favorite.id !== favoriteId)
@@ -1636,6 +1651,8 @@ const navigateTo = (path: string) => {
 
 // 修改密码
 const changePassword = () => {
+  if (!ensureLoggedIn()) return
+
   // 重置表单
   changePasswordForm.value = {
     oldPassword: '',
@@ -1689,6 +1706,8 @@ const handleChangePassword = async () => {
 
 // 绑定邮箱
 const bindEmail = () => {
+  if (!ensureLoggedIn()) return
+
   // 重置表单
   bindEmailForm.value = {
     email: user.value.email || ''
@@ -1734,6 +1753,8 @@ const handleBindEmail = async () => {
 
 // 绑定手机
 const bindPhone = () => {
+  if (!ensureLoggedIn()) return
+
   // 重置表单
   bindPhoneForm.value = {
     phone: user.value.phone || ''
@@ -1780,6 +1801,7 @@ const handleBindPhone = async () => {
 // 接受技能交换申请
 const acceptApplication = async (applicationId: string) => {
   try {
+    if (!ensureLoggedIn()) return
 
     const response = await skillExchangeApi.acceptApplication(applicationId)
     
@@ -1801,6 +1823,8 @@ const acceptApplication = async (applicationId: string) => {
 // 拒绝技能交换申请
 const rejectApplication = async (applicationId: string) => {
   try {
+    if (!ensureLoggedIn()) return
+
     await skillExchangeApi.rejectApplication(applicationId)
     ElMessage.success('申请已拒绝')
     // 重新加载技能交换申请列表
@@ -1813,6 +1837,8 @@ const rejectApplication = async (applicationId: string) => {
 // 查看申请人详情
 const viewUserProfile = async (userId: string) => {
   try {
+    if (!ensureLoggedIn()) return
+
     loadingUser.value = true
     const userResponse = await userApi.getUserById(userId) as any
     const userData = userResponse.data.data || userResponse.data
@@ -1842,6 +1868,8 @@ const viewUserProfile = async (userId: string) => {
 
 // 联系申请人
 const contactApplicant = (userId: string) => {
+  if (!ensureLoggedIn()) return
+
   // 跳转到聊天页面
   router.push(`/user/chat?userId=${userId}`)
 }
@@ -1849,6 +1877,8 @@ const contactApplicant = (userId: string) => {
 // 联系技能发布者
 const contactSkillOwner = async (skillExchangeId: string) => {
   try {
+    if (!ensureLoggedIn()) return
+
     // 获取技能交换详情，获取发布者ID
     const response = await skillExchangeApi.getSkillExchangeDetail(skillExchangeId) as any
     const skillExchange = response.data.data || response.data
@@ -1867,6 +1897,8 @@ const contactSkillOwner = async (skillExchangeId: string) => {
 // 保存个人资料
 const saveProfile = async () => {
   try {
+    if (!ensureLoggedIn()) return
+
     loadingEdit.value = true
     
     // 调用后端API更新个人资料
@@ -1882,6 +1914,9 @@ const saveProfile = async () => {
     }) as any
     
     if (response.data.code === 200 || response.code === 200) {
+      window.dispatchEvent(new CustomEvent('user-profile-updated', {
+        detail: { avatar: editForm.value.avatar }
+      }))
       // 更新成功，刷新用户数据
       ElMessage.success('个人资料更新成功')
       await loadUserData()
@@ -1898,6 +1933,11 @@ const saveProfile = async () => {
 
 // 头像上传处理
 const handleAvatarUpload = async (options: any) => {
+  if (!ensureLoggedIn()) {
+    options.onError(new Error('请先登录'))
+    return
+  }
+
   const { file } = options
   const formData = new FormData()
   formData.append('file', file)
@@ -2001,11 +2041,15 @@ const getStatusText = (status: number): string => {
 
 // 查看订单详情
 const viewOrderDetail = (id: number) => {
+  if (!ensureLoggedIn()) return
+
   router.push(`/user/order/${id}`)
 }
 
 // 联系商家
 const handleContact = (orderId: number) => {
+  if (!ensureLoggedIn()) return
+
   router.push(`/user/chat?orderId=${orderId}`)
 }
 
@@ -2016,8 +2060,9 @@ const handleContact = (orderId: number) => {
 onMounted(() => {
   // 从localStorage恢复用户状态
   userStore.restoreState()
-  // 加载用户数据
-  loadUserData()
+  if (!isGuest.value) {
+    loadUserData()
+  }
   
   // 启动倒计时定时器
   countdownTimer = window.setInterval(() => {
@@ -2043,6 +2088,8 @@ watch(
     if (newValue) {
       // 用户登录后，重新加载用户数据
       loadUserData()
+    } else {
+      activeNav.value = 'skills'
     }
   }
 )

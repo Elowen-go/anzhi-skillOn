@@ -162,9 +162,16 @@
               </div>
               <div class="coupon-right">
                 <div class="coupon-name">{{ coupon.name || '优惠券' }}</div>
+                <div v-if="claimedCouponIds.has(coupon.id)" class="coupon-claimed">已领取</div>
               </div>
-              <el-button size="small" class="claim-btn" @click="handleClaimCoupon(coupon)" :loading="claimingId === coupon.id">
-                领取
+              <el-button
+                size="small"
+                class="claim-btn"
+                :disabled="claimedCouponIds.has(coupon.id)"
+                @click="handleClaimCoupon(coupon)"
+                :loading="claimingId === coupon.id"
+              >
+                {{ claimedCouponIds.has(coupon.id) ? '已领取' : '领取' }}
               </el-button>
             </div>
           </div>
@@ -231,8 +238,9 @@ const allCoupons = ref<Map<Id, any>>(new Map())
 const selectedCoupon = ref<any>(null)
 const selectedCouponId = ref<string | number | null>(null)
 const merchantCoupons = ref<any[]>([])
+const claimedCouponIds = ref<Set<string | number>>(new Set())
 const loadingMerchantCoupons = ref(false)
-const claimingId = ref<number | null>(null)
+const claimingId = ref<string | number | null>(null)
 
 // 计算优惠金额
 const discountAmount = computed(() => {
@@ -323,6 +331,11 @@ const loadAvailableCoupons = async () => {
       if (Array.isArray(actualData)) {
         // 只筛选未使用且满足条件的优惠券
         const unusedCoupons = actualData.filter((uc: any) => uc.status === 0)
+        claimedCouponIds.value = new Set(
+          actualData
+            .map((uc: any) => uc.couponId)
+            .filter((couponId: string | number | undefined) => couponId !== undefined && couponId !== null)
+        )
         
         // 加载每个优惠券的详情
         for (const userCoupon of unusedCoupons) {
@@ -355,10 +368,10 @@ const loadMerchantCoupons = async () => {
         const now = new Date()
         merchantCoupons.value = data.filter((coupon: any) => {
           // 过滤已过期的优惠券
-          if (coupon.endTime) {
-            return new Date(coupon.endTime) > now
-          }
-          return true
+          if (coupon.status !== 2) return false
+          if (coupon.startTime && new Date(coupon.startTime) > now) return false
+          if (coupon.endTime && new Date(coupon.endTime) <= now) return false
+          return !claimedCouponIds.value.has(coupon.id)
         })
       }
     }
@@ -376,11 +389,17 @@ const handleClaimCoupon = async (coupon: any) => {
     return
   }
   
+  if (claimedCouponIds.value.has(coupon.id)) {
+    ElMessage.info('这张优惠券已经领取过了')
+    return
+  }
+
   claimingId.value = coupon.id
   try {
     const response = await userCouponApi.claimCoupon(userId, coupon.id) as any
     if (response?.data) {
       ElMessage.success('领取成功')
+      claimedCouponIds.value = new Set([...claimedCouponIds.value, coupon.id])
       // 从可领取列表中移除
       merchantCoupons.value = merchantCoupons.value.filter((c: any) => c.id !== coupon.id)
       // 重新加载用户优惠券，这样刚领取的会出现在已领取列表
@@ -527,15 +546,17 @@ const handleCancel = () => {
 }
 
 // 打开优惠券对话框时，加载商家可领取的优惠券
-watch(showCouponDialog, (val) => {
+watch(showCouponDialog, async (val) => {
   if (val) {
-    loadMerchantCoupons()
+    // 先加载用户已领取记录，再筛选商家优惠券，避免请求并发导致重复显示
+    await loadAvailableCoupons()
+    await loadMerchantCoupons()
   }
 })
 
-onMounted(() => {
-  loadServiceDetail()
-  loadAvailableCoupons()
+onMounted(async () => {
+  await loadServiceDetail()
+  await loadAvailableCoupons()
 })
 </script>
 

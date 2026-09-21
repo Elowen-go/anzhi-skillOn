@@ -244,13 +244,15 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted, onUnmounted } from 'vue'
+import { ref, computed, onMounted, onUnmounted, watch } from 'vue'
+import { useRoute } from 'vue-router'
 import { Search } from '@element-plus/icons-vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { orderApi } from '../../api/order'
 import { merchantApi } from '../../api/merchant'
 import { ORDER_STATUS, ORDER_STATUS_TEXT, ORDER_STATUS_TYPE } from '../../constants/orderStatus'
 
+const route = useRoute()
 const orderId = ref('')
 const customerName = ref('')
 const orderStatus = ref<number | 'all'>('all')
@@ -515,6 +517,13 @@ const viewOrderDetail = async (id: string) => {
   }
 }
 
+const openOrderDetailFromQuery = async () => {
+  const queryOrderId = route.query.orderId
+  if (typeof queryOrderId === 'string' && queryOrderId) {
+    await viewOrderDetail(queryOrderId)
+  }
+}
+
 const cancelOrder = async (id: string) => {
   ElMessageBox.confirm('确定要取消这个订单吗？', '提示', {
     confirmButtonText: '确定',
@@ -595,10 +604,17 @@ const handleCurrentChange = (current: number) => {
   loadOrders()
 }
 
-onMounted(() => {
-  loadOrders()
+onMounted(async () => {
+  await loadOrders()
+  await openOrderDetailFromQuery()
   // 启动倒计时更新
   countdownTimer.value = window.setInterval(updateCountdowns, 1000)
+})
+
+watch(() => route.query.orderId, (queryOrderId) => {
+  if (typeof queryOrderId === 'string' && queryOrderId) {
+    void viewOrderDetail(queryOrderId)
+  }
 })
 
 onUnmounted(() => {

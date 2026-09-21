@@ -58,8 +58,10 @@ alipay.private-key=你的应用私钥
 alipay.public-key=支付宝公钥
 alipay.gateway-url=https://openapi.alipaydev.com/gateway.do
 alipay.return-url=http://localhost:5173/payment/success
-alipay.notify-url=http://localhost:8080/api/alipay/notify
+alipay.notify-url=https://你的-natapp-公网域名/alipay/notify
 ```
+
+如果你在本地联调，推荐先运行 `update-natapp.ps1` 启动 NATAPP，再把脚本输出的 `notify_url` 填到支付宝沙箱回调配置里。
 
 ---
 

@@ -13,11 +13,11 @@
 
         <!-- Nav Items (Desktop) -->
         <nav class="navbar-nav">
-          <a href="/user/home" class="nav-item" :class="{ active: activeNav === 'home' }">首页</a>
-          <a href="/user/services" class="nav-item" :class="{ active: activeNav === 'services' }">服务</a>
-          <a href="/user/activities" class="nav-item" :class="{ active: activeNav === 'activities' }">活动</a>
-          <a href="/user/skill-exchange" class="nav-item" :class="{ active: activeNav === 'skill-exchange' }">技能交换</a>
-          <a href="/user/orders" class="nav-item" :class="{ active: activeNav === 'orders' }">订单</a>
+          <a href="/user/home" class="nav-item" :class="{ active: activeNav === 'home' }" @click.prevent="handleNav('/user/home')">首页</a>
+          <a href="/user/services" class="nav-item" :class="{ active: activeNav === 'services' }" @click.prevent="handleNav('/user/services')">服务</a>
+          <a href="/user/activities" class="nav-item" :class="{ active: activeNav === 'activities' }" @click.prevent="handleNav('/user/activities')">活动</a>
+          <a href="/user/skill-exchange" class="nav-item" :class="{ active: activeNav === 'skill-exchange' }" @click.prevent="handleNav('/user/skill-exchange')">技能交换</a>
+          <a href="/user/orders" class="nav-item" :class="{ active: activeNav === 'orders' }" @click.prevent="handleNav('/user/orders', true)">订单</a>
         </nav>
 
         <!-- Actions -->
@@ -154,6 +154,7 @@ import { messageApi, type Message } from '../../api/message'
 import { chatApi } from '../../api/chat'
 import { ElMessage } from 'element-plus'
 import AIChat from '../../components/AIChat.vue'
+import { promptLogin } from '../../utils/loginPrompt'
 import { getImageUrl } from '../../utils/url'
 
 const router = useRouter()
@@ -205,6 +206,15 @@ const userAvatar = computed(() => {
   const user = userStore.user
   return getImageUrl(user?.avatar || '/images/placeholder.svg')
 })
+
+const handleNav = (path: string, requiresLogin = false) => {
+  if (requiresLogin && !userStore.isLoggedIn) {
+    promptLogin(path)
+    return
+  }
+
+  router.push(path)
+}
 
 // 消息相关状态
 const unreadCount = ref(0)
@@ -417,8 +427,7 @@ const handleChat = () => {
 
 // 处理退出登录
 const handleLogout = () => {
-  localStorage.removeItem('token')
-  localStorage.removeItem('role')
+  userStore.logout()
   router.push('/login')
 }
 

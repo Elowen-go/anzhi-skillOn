@@ -2,9 +2,11 @@ package com.skillon.service.impl;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import com.skillon.entity.Category;
 import com.skillon.entity.Merchant;
 import com.skillon.entity.ServiceEntity;
 import com.skillon.mapper.ServiceMapper;
+import com.skillon.service.CategoryService;
 import com.skillon.service.MerchantService;
 import com.skillon.service.ServiceService;
 import com.skillon.service.ViewCountService;
@@ -14,7 +16,10 @@ import lombok.extern.slf4j.Slf4j;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 @Service
 @Slf4j
@@ -25,6 +30,9 @@ public class ServiceServiceImpl extends ServiceImpl<ServiceMapper, ServiceEntity
     
     @Autowired
     private ViewCountService viewCountService;
+
+    @Autowired
+    private CategoryService categoryService;
 
     /**
      * 创建服务
@@ -88,11 +96,12 @@ public class ServiceServiceImpl extends ServiceImpl<ServiceMapper, ServiceEntity
     public List<ServiceEntity> searchServices(String keyword, Long categoryId, BigDecimal minPrice, BigDecimal maxPrice) {
         LambdaQueryWrapper<ServiceEntity> queryWrapper = new LambdaQueryWrapper<ServiceEntity>();
         if (keyword != null && !keyword.isEmpty()) {
-            queryWrapper.like(ServiceEntity::getTitle, keyword).or()
-                    .like(ServiceEntity::getDescription, keyword);
+            queryWrapper.and(wrapper -> wrapper.like(ServiceEntity::getTitle, keyword)
+                    .or()
+                    .like(ServiceEntity::getDescription, keyword));
         }
         if (categoryId != null) {
-            queryWrapper.eq(ServiceEntity::getCategoryId, categoryId);
+            queryWrapper.in(ServiceEntity::getCategoryId, getCategoryAndChildrenIds(categoryId));
         }
         if (minPrice != null) {
             queryWrapper.ge(ServiceEntity::getPrice, minPrice);
@@ -102,6 +111,25 @@ public class ServiceServiceImpl extends ServiceImpl<ServiceMapper, ServiceEntity
         }
         queryWrapper.eq(ServiceEntity::getStatus, 1); // 只查询审核通过的
         return list(queryWrapper);
+    }
+
+    private List<Long> getCategoryAndChildrenIds(Long categoryId) {
+        Set<Long> result = new HashSet<>();
+        result.add(categoryId);
+
+        List<Category> categories = categoryService.list();
+        collectChildCategoryIds(categoryId, categories, result);
+
+        return new ArrayList<>(result);
+    }
+
+    private void collectChildCategoryIds(Long parentId, List<Category> categories, Set<Long> result) {
+        for (Category category : categories) {
+            Long currentParentId = category.getParentId();
+            if (currentParentId != null && currentParentId.equals(parentId) && result.add(category.getId())) {
+                collectChildCategoryIds(category.getId(), categories, result);
+            }
+        }
     }
     
     /**

@@ -1,40 +1,74 @@
-<view class="container">
-  <view class="bg-white sticky top-0 z-10">
-    <scroll-view scroll-x class="flex-1">
-      <view class="flex">
-        <view wx:for="messageTypes" wx:key="value" 
-          class="px-6 py-3 text-sm" 
-          :class="currentType === item.value ? 'text-primary border-b-2 border-primary font-semibold' : 'text-gray-500'"
-          bindtap="switchType" data-value="{{item.value}}">
-          {{item.label}}
-          <view wx:if="item.value === '' && unreadCount > 0" class="ml-1 w-4 h-4 bg-danger text-white text-xs rounded-full flex items-center justify-center">
-            {{unreadCount > 99 ? '99+' : unreadCount}}
-          </view>
-        </view>
-      </view>
-    </scroll-view>
+<view class="message-page">
+  <view class="message-header" style="padding-top: {{headerTopPadding}}px; padding-left: {{menuRightSpace}}px; padding-right: {{menuRightSpace}}px;">
+    <text class="message-page-title">消息</text>
   </view>
 
-  <view class="p-4">
-    <view wx:if="messageList.length === 0" class="text-center py-16">
-      <text class="text-6xl block mb-4">📭</text>
-      <text class="text-gray-500 text-sm">暂无{{currentTypeLabel}}消息</text>
-    </view>
-
-    <view wx:else class="space-y-3">
-      <view wx:for="messageList" wx:key="id" 
-        class="bg-white rounded-xl p-4 card-shadow"
-        :class="{ 'bg-gray-50': item.isRead === 0 }"
-        bindtap="markRead" data-id="{{item.id}}">
-        <view class="flex justify-between items-start">
-          <view class="flex-1">
-            <text class="text-sm font-medium text-gray-800">{{item.title || '系统通知'}}</text>
-            <text class="text-xs text-gray-500 mt-1 block">{{item.content}}</text>
-          </view>
-          <text class="text-xs text-gray-400">{{item.createTime}}</text>
+  <view class="message-content">
+    <view class="message-shortcuts">
+      <view
+        wx:for="{{messageShortcuts}}"
+        wx:key="type"
+        class="message-shortcut"
+        bindtap="selectShortcut"
+        data-type="{{item.type}}"
+      >
+        <view class="shortcut-icon shortcut-icon-{{item.color}}">
+          <text>{{item.icon}}</text>
+          <text wx:if="{{item.count > 0}}" class="shortcut-badge">{{item.count > 99 ? '99+' : item.count}}</text>
         </view>
-        <view wx:if="item.isRead === 0" class="w-2 h-2 bg-primary rounded-full mt-2"></view>
+        <text class="shortcut-label">{{item.label}}</text>
       </view>
     </view>
+
+    <view class="message-section-heading">
+      <view>
+        <text class="message-section-title">{{currentTypeLabel}}</text>
+        <text class="message-section-subtitle">{{unreadCount > 0 ? unreadCount + ' 条未读消息' : '消息都已读完'}}</text>
+      </view>
+      <text wx:if="{{unreadCount > 0}}" class="read-all" bindtap="markAllRead">全部已读</text>
+    </view>
+
+    <view wx:if="{{loading}}" class="message-loading">
+      <view wx:for="{{[1, 2, 3]}}" wx:key="*this" class="message-skeleton">
+        <view class="message-skeleton-avatar"></view>
+        <view class="message-skeleton-copy">
+          <view class="message-skeleton-line message-skeleton-short"></view>
+          <view class="message-skeleton-line"></view>
+        </view>
+      </view>
+    </view>
+
+    <view wx:elif="{{messageList.length > 0}}" class="message-list">
+      <view
+        wx:for="{{messageList}}"
+        wx:key="id"
+        class="message-row {{item.isRead === 0 ? 'message-row-unread' : ''}}"
+        bindtap="openMessage"
+        data-id="{{item.id}}"
+        data-type="{{item.type}}"
+      >
+        <view class="message-avatar message-avatar-{{item.color}}">
+          <text>{{item.icon}}</text>
+          <view wx:if="{{item.isRead === 0}}" class="unread-dot"></view>
+        </view>
+        <view class="message-copy">
+          <view class="message-title-row">
+            <text class="message-title">{{item.title}}</text>
+            <text class="message-time">{{item.createTime}}</text>
+          </view>
+          <text class="message-preview">{{item.content}}</text>
+          <text class="message-type">{{item.typeLabel}}</text>
+        </view>
+        <text class="message-arrow">›</text>
+      </view>
+    </view>
+
+    <view wx:else class="message-empty">
+      <view class="message-empty-icon">•••</view>
+      <text class="message-empty-title">暂无{{currentTypeLabel}}</text>
+      <text class="message-empty-desc">新的订单、交换申请和系统提醒会显示在这里</text>
+    </view>
   </view>
+
+  <app-tab-bar active="messages" unread-count="{{unreadCount}}" />
 </view>

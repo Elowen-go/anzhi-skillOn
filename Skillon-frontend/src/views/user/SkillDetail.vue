@@ -56,7 +56,7 @@
           </p>
         </div>
         <div class="user-actions">
-          <template v-if="String(skill.userId) === currentUserId">
+          <template v-if="isLoggedIn && String(skill.userId) === currentUserId">
             <button v-if="skill.status === 1" class="neumorphic-btn" @click="editSkill">编辑</button>
             <button v-if="skill.status === 1" class="neumorphic-btn danger" @click="deleteSkill">删除</button>
             <template v-if="hasAcceptedApplication">
@@ -71,7 +71,7 @@
                 </template>
                 <template v-else-if="skill.status === 3">
                   <button class="neumorphic-btn success" disabled>技能交换已完成</button>
-                  <button v-if="!hasEvaluated" class="neumorphic-btn primary" @click="showEvaluateDialog = true">评价交换</button>
+                  <button v-if="!hasEvaluated" class="neumorphic-btn primary" @click="openEvaluateDialog">评价交换</button>
                   <button v-else class="neumorphic-btn" disabled>已评价</button>
                 </template>
                 <template v-else-if="Boolean(skill.initiatorCompleted) && !Boolean(skill.applicantCompleted)">
@@ -95,7 +95,7 @@
               class="neumorphic-btn"
               :class="{ 'applied': hasApplied }"
               :disabled="hasApplied"
-              @click="showApplyDialog = true"
+              @click="openApplyDialog"
             >
               <el-icon><RefreshLeft /></el-icon>
               {{ hasApplied ? '已申请交换' : '申请交换' }}
@@ -108,7 +108,7 @@
               </template>
               <template v-else-if="skill.status === 3">
                 <button class="neumorphic-btn success" disabled>技能交换已完成</button>
-                <button v-if="!hasEvaluated" class="neumorphic-btn primary" @click="showEvaluateDialog = true">评价交换</button>
+                <button v-if="!hasEvaluated" class="neumorphic-btn primary" @click="openEvaluateDialog">评价交换</button>
                 <button v-else class="neumorphic-btn" disabled>已评价</button>
               </template>
               <template v-else-if="Boolean(skill.initiatorCompleted) && !Boolean(skill.applicantCompleted)">
@@ -222,18 +222,21 @@
 </template>
 
 <script lang="ts" setup>
-import { ref, onMounted, watch } from 'vue'
+import { computed, ref, onMounted, watch } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { ChatDotRound, RefreshLeft, ArrowLeft } from '@element-plus/icons-vue'
 import { ElMessage } from 'element-plus'
 import { skillExchangeApi } from '../../api/skillexchange'
 import { userApi } from '../../api/user'
 import { categoryApi } from '../../api/category'
+import { useUserStore } from '../../stores/user'
+import { promptLogin } from '../../utils/loginPrompt'
 import { getImageUrl } from '../../utils/url'
 import type { Id } from '../../types'
 
 const router = useRouter()
 const route = useRoute()
+const userStore = useUserStore()
 
 // 分类数据
 const categories = ref<Array<{ id: Id; name: string }>>([])
@@ -276,7 +279,17 @@ const loadCategories = async () => {
 const loading = ref(false)
 
 // 当前登录用户ID
-const currentUserId = ref(localStorage.getItem('userId'))
+const currentUserId = computed(() => (userStore.userId ? String(userStore.userId) : ''))
+const isLoggedIn = computed(() => userStore.isLoggedIn)
+
+const ensureLoggedIn = () => {
+  if (isLoggedIn.value && currentUserId.value) {
+    return true
+  }
+
+  promptLogin()
+  return false
+}
 
 // 是否已申请交换
 const hasApplied = ref(false)
@@ -552,6 +565,7 @@ const getRelatedSkillImage = (_skill: any) => {
 
 // 页面加载时获取技能详情
 onMounted(async () => {
+  userStore.restoreState()
   await loadCategories()
   loadSkillDetail()
   loadRelatedSkills()
@@ -572,6 +586,8 @@ watch(() => route.params.id, (newId) => {
 
 // 联系用户
 const contactUser = async () => {
+  if (!ensureLoggedIn()) return
+
   if (!skill.value.userId) {
     ElMessage.error('无法获取用户信息')
     return
@@ -588,11 +604,15 @@ const contactUser = async () => {
 
 // 编辑技能
 const editSkill = () => {
+  if (!ensureLoggedIn()) return
+
   router.push(`/user/create-skill/${skill.value.id}`)
 }
 
 // 删除技能
 const deleteSkill = () => {
+  if (!ensureLoggedIn()) return
+
   if (confirm('确定要删除这个技能吗？')) {
     skillExchangeApi.deleteSkillExchange(skill.value.id)
       .then(() => {
@@ -606,9 +626,23 @@ const deleteSkill = () => {
   }
 }
 
+const openApplyDialog = () => {
+  if (!ensureLoggedIn()) return
+
+  showApplyDialog.value = true
+}
+
+const openEvaluateDialog = () => {
+  if (!ensureLoggedIn()) return
+
+  showEvaluateDialog.value = true
+}
+
 // 提交申请
 const submitApplication = async () => {
   try {
+    if (!ensureLoggedIn()) return
+
     await skillExchangeApi.applySkillExchange(skill.value.id, applyForm.value.description)
     ElMessage.success('交换申请已发送')
     showApplyDialog.value = false
@@ -619,7 +653,7 @@ const submitApplication = async () => {
 
     if (err.message === '用户未登录') {
       ElMessage.error('请先登录后再申请交换')
-      router.push('/login')
+      promptLogin()
     } else {
       ElMessage.error('申请交换失败，请稍后重试')
     }
@@ -629,6 +663,8 @@ const submitApplication = async () => {
 // 完成技能交换
 const completeSkillExchange = async () => {
   try {
+    if (!ensureLoggedIn()) return
+
 
     await skillExchangeApi.completeSkillExchange(skill.value.id)
 
@@ -641,7 +677,7 @@ const completeSkillExchange = async () => {
 
     if (err.message === '用户未登录') {
       ElMessage.error('请先登录后再完成技能交换')
-      router.push('/login')
+      promptLogin()
     } else {
       ElMessage.error('完成技能交换失败，请稍后重试')
     }
@@ -651,6 +687,8 @@ const completeSkillExchange = async () => {
 // 提交评价
 const submitEvaluation = async () => {
   try {
+    if (!ensureLoggedIn()) return
+
     // 计算被评价人ID
     let evaluateeId = ''
     if (String(skill.value.userId) === currentUserId.value) {
@@ -692,7 +730,7 @@ const submitEvaluation = async () => {
 
     if (err.message === '用户未登录') {
       ElMessage.error('请先登录后再评价')
-      router.push('/login')
+      promptLogin()
     } else {
       ElMessage.error('提交评价失败，请稍后重试')
     }

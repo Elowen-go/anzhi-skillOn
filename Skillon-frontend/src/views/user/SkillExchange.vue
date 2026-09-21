@@ -188,7 +188,7 @@
             <p class="skill-description">{{ skill.description }}</p>
             <div class="skill-actions">
               <button class="exchange-btn" @click="viewSkillDetail(skill.id)">查看详情</button>
-              <template v-if="String(skill.userId) === currentUserId">
+              <template v-if="isLoggedIn && String(skill.userId) === currentUserId">
                 <button class="exchange-btn small secondary" @click="editSkill(skill.id)">编辑</button>
                 <button class="exchange-btn small danger" @click="deleteSkill(skill.id)">删除</button>
               </template>
@@ -218,10 +218,12 @@
 import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
+import { useUserStore } from '../../stores/user'
 import { skillExchangeApi } from '../../api/skillexchange'
 import { userApi } from '../../api/user'
 import { categoryApi } from '../../api/category'
 import { skillExchangeMatchApi } from '../../api/skillExchangeMatch'
+import { promptLogin } from '../../utils/loginPrompt'
 import { getImageUrl } from '../../utils/url'
 import type { Id } from '../../types'
 
@@ -317,11 +319,13 @@ interface MatchDTO {
 }
 
 const router = useRouter()
+const userStore = useUserStore()
 
 const recommendedMatches = ref<MatchDTO[]>([])
 
 // 当前登录用户ID
-const currentUserId = ref(localStorage.getItem('userId'))
+const currentUserId = computed(() => (userStore.userId ? String(userStore.userId) : ''))
+const isLoggedIn = computed(() => userStore.isLoggedIn)
 
 // 分类数据
 const categories = ref<Category[]>([])
@@ -586,11 +590,9 @@ const viewSkillDetail = (id: number | string) => {
 // 联系用户
 const contactUser = (skill: Skill) => {
   const targetUserId = skill.userId
-  const currentUserId = localStorage.getItem('userId')
 
-  if (!currentUserId) {
-    ElMessage.error('请先登录后再联系对方')
-    router.push('/login')
+  if (!isLoggedIn.value || !currentUserId.value) {
+    promptLogin()
     return
   }
 
@@ -599,7 +601,7 @@ const contactUser = (skill: Skill) => {
     return
   }
 
-  if (String(targetUserId) === String(currentUserId)) {
+  if (String(targetUserId) === String(currentUserId.value)) {
     ElMessage.warning('不能联系自己')
     return
   }
@@ -629,13 +631,18 @@ const deleteSkill = (id: string | number) => {
 
 // 导航到创建技能页面
 const navigateToCreateSkill = () => {
+  if (!isLoggedIn.value) {
+    promptLogin()
+    return
+  }
+
   router.push('/user/create-skill')
 }
 
 // 加载AI智能推荐
 const loadAIMatches = async () => {
   try {
-    const userId = localStorage.getItem('userId')
+    const userId = userStore.userId ? String(userStore.userId) : ''
     if (!userId) {
       return
     }

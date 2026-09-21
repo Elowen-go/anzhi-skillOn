@@ -12,14 +12,14 @@ jwt:
 file:
   upload:
     path: ${FILE_UPLOAD_PATH:./files}
-    url: ${FILE_BASE_URL:http://localhost:18080/api/files}
+    url: ${FILE_BASE_URL:http://localhost:${SERVER_PORT:8080}/api/files}
 
 deepseek:
-  api-key: your-deepseek-api-key-here
-  base-url: https://api.deepseek.com
-  model: deepseek-chat
-  max-tokens: 1000
-  temperature: 0.7
+  api-key: ${DEEPSEEK_API_KEY:}
+  base-url: ${DEEPSEEK_BASE_URL:https://api.deepseek.com}
+  model: ${DEEPSEEK_MODEL:deepseek-chat}
+  max-tokens: ${DEEPSEEK_MAX_TOKENS:1000}
+  temperature: ${DEEPSEEK_TEMPERATURE:0.7}
 
 # 日志配置
 # 开发环境：INFO（显示 info、warn、error）

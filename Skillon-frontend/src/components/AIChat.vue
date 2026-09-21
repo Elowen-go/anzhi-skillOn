@@ -32,7 +32,8 @@
             :class="['message', msg.role]"
           >
             <div class="message-avatar">
-              <el-icon :size="24" v-if="msg.role === 'assistant'"><Service /></el-icon>
+              <img v-if="msg.role === 'assistant'" src="/images/ai-avatar.png" alt="AI客服头像" class="message-avatar-image" />
+              <img v-else-if="currentUserAvatar" :src="getImageUrl(currentUserAvatar)" alt="我的头像" class="message-avatar-image" />
               <el-icon :size="24" v-else><User /></el-icon>
             </div>
             <div class="message-bubble">
@@ -41,7 +42,7 @@
           </div>
           <div v-if="isLoading" class="message assistant">
             <div class="message-avatar">
-              <el-icon :size="24"><Service /></el-icon>
+              <img src="/images/ai-avatar.png" alt="AI客服头像" class="message-avatar-image" />
             </div>
             <div class="message-bubble">
               <p class="typing-dots">
@@ -86,12 +87,14 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted, onUnmounted, nextTick, computed } from 'vue'
+import { ref, onMounted, onUnmounted, nextTick, computed, watch } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { Service, User } from '@element-plus/icons-vue'
+import { User } from '@element-plus/icons-vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useUserStore } from '../stores/user'
+import { userApi } from '../api/user'
 import { aiApi, type AIChatMessageVO } from '../api/ai'
+import { getImageUrl } from '../utils/url'
 
 const userStore = useUserStore()
 const router = useRouter()
@@ -104,6 +107,30 @@ const userId = ref<string | number | null>(null)
 const messageInput = ref('')
 const messages = ref<AIChatMessageVO[]>([])
 const chatMessagesRef = ref<HTMLElement | null>(null)
+const currentUserAvatar = ref(localStorage.getItem('avatar') || '')
+
+const loadCurrentUserAvatar = async () => {
+  const currentUserId = userStore.user?.id || localStorage.getItem('userId')
+  if (!currentUserId) return
+
+  try {
+    const response = await userApi.getUserById(String(currentUserId)) as any
+    const userData = response.data?.data || response.data || response
+    if (userData) {
+      currentUserAvatar.value = userData.avatar || ''
+      localStorage.setItem('avatar', currentUserAvatar.value)
+    }
+  } catch (_error) {
+    // 资料读取失败时保留缓存头像或默认图标
+  }
+}
+
+const handleUserProfileUpdated = (event: Event) => {
+  const detail = (event as CustomEvent<{ avatar?: string }>).detail
+  if (detail?.avatar !== undefined) {
+    currentUserAvatar.value = detail.avatar
+  }
+}
 
 // 拖拽相关
 const position = ref({ x: window.innerWidth - 150, y: window.innerHeight - 280 })
@@ -213,11 +240,18 @@ onMounted(() => {
   if (userStore.user) {
     userId.value = userStore.user.id
   }
+  void loadCurrentUserAvatar()
+  window.addEventListener('user-profile-updated', handleUserProfileUpdated)
 })
 
 onUnmounted(() => {
   document.removeEventListener('mousemove', onDrag)
   document.removeEventListener('mouseup', stopDrag)
+  window.removeEventListener('user-profile-updated', handleUserProfileUpdated)
+})
+
+watch(() => userStore.user?.avatar, (avatar) => {
+  if (avatar !== undefined) currentUserAvatar.value = avatar || ''
 })
 
 const loadSession = async () => {
@@ -404,11 +438,24 @@ const sendMessage = async (content: string) => {
   justify-content: center;
   color: #909399;
   flex-shrink: 0;
+  border: 2px solid #ffffff;
+  box-sizing: border-box;
+}
+
+.message-avatar-image {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
 }
 
 .message.user .message-avatar {
   background: #409eff;
   color: white;
+}
+
+.message.user .message-avatar:has(.message-avatar-image) {
+  background: #ffffff;
 }
 
 .message-bubble {

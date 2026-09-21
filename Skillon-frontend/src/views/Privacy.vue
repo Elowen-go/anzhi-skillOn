@@ -63,8 +63,9 @@
 
 <style scoped>
 .privacy-page {
-  min-height: 60vh;
-  padding: 40px 0;
+  min-height: 100vh;
+  padding: 48px 0 72px;
+  background: #EBE5DF;
 }
 
 .container {
@@ -76,16 +77,17 @@
 .page-title {
   font-size: 32px;
   font-weight: bold;
-  color: #303133;
+  color: #4A4238;
   text-align: center;
-  margin-bottom: 48px;
+  margin-bottom: 40px;
 }
 
 .content {
-  background: white;
-  border-radius: 8px;
+  background: #EBE5DF;
+  border-radius: 24px;
   padding: 40px;
-  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.1);
+  box-shadow: 8px 8px 16px #cdc7c0, -8px -8px 16px #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.3);
 }
 
 .section {
@@ -99,23 +101,23 @@
 .section-title {
   font-size: 18px;
   font-weight: bold;
-  color: #303133;
+  color: #4A4238;
   margin-bottom: 12px;
 }
 
 .section-text {
   font-size: 15px;
   line-height: 1.8;
-  color: #606266;
+  color: #857F79;
   margin: 0;
 }
 
 .last-updated {
   margin-top: 48px;
   padding-top: 24px;
-  border-top: 1px solid #e8e8e8;
+  border-top: 1px solid rgba(205, 199, 192, 0.3);
   text-align: center;
-  color: #909399;
+  color: #A69B8D;
   font-size: 14px;
 }
 

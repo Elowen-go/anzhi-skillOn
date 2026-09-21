@@ -2,19 +2,48 @@ import { get } from '../../utils/request';
 import { API_URLS } from '../../utils/config';
 import type { Service } from '../../types';
 
+interface ServiceCard {
+  id: number;
+  title: string;
+  description: string;
+  price: number;
+  merchantName: string;
+  merchantInitial: string;
+  coverImage: string;
+  rating: number;
+  viewCount: number;
+  salesCount: number;
+  city: string;
+  categoryName: string;
+  badge: string;
+  online: boolean;
+  tags: string[];
+}
+
 Page({
   data: {
-    serviceList: [] as Service[],
+    serviceList: [] as ServiceCard[],
     searchKeyword: '',
     selectedCategory: '',
+    selectedCategoryName: '',
     selectedPrice: '',
+    selectedPriceLabel: '',
     selectedSort: '',
+    currentTab: 'recommend',
+    headerTopPadding: 56,
+    menuRightSpace: 96,
+    unreadCount: 3,
     page: 1,
     size: 10,
     hasMore: true,
     loading: false,
+    marketTabs: [
+      { id: 'recommend', name: '推荐' },
+      { id: 'latest', name: '最新' },
+      { id: 'rating', name: '高分' }
+    ],
     categoryOptions: [
-      { value: '', label: '全部' },
+      { value: '', label: '全部分类' },
       { value: '1', label: '设计' },
       { value: '2', label: '编程' },
       { value: '3', label: '视频' },
@@ -24,110 +53,148 @@ Page({
       { value: '7', label: '营销' }
     ],
     priceOptions: [
-      { value: '', label: '任意' },
-      { value: '0-100', label: '0-100元' },
+      { value: '', label: '不限价格' },
+      { value: '0-100', label: '100元以内' },
       { value: '100-500', label: '100-500元' },
       { value: '500-1000', label: '500-1000元' },
       { value: '1000+', label: '1000元以上' }
-    ],
-    sortOptions: [
-      { value: '', label: '综合' },
-      { value: 'price_asc', label: '价格升序' },
-      { value: 'price_desc', label: '价格降序' },
-      { value: 'sales', label: '销量优先' },
-      { value: 'rating', label: '评分优先' }
     ]
   },
 
-  onLoad(options: any) {
-    if (options?.keyword) {
+  onLoad(options: Record<string, string>) {
+    this.setSafeArea();
+    if (options.keyword) {
       this.setData({ searchKeyword: decodeURIComponent(options.keyword) });
     }
-    if (options?.category) {
-      this.setData({ selectedCategory: options.category });
+    if (options.category) {
+      const option = this.data.categoryOptions.find(item => item.value === options.category);
+      this.setData({
+        selectedCategory: options.category,
+        selectedCategoryName: option?.label || ''
+      });
     }
     this.loadServices();
   },
 
+  onShow() {
+    wx.hideTabBar({ animation: false });
+  },
+
   onPullDownRefresh() {
-    this.setData({ page: 1, serviceList: [], hasMore: true });
-    this.loadServices(() => {
-      wx.stopPullDownRefresh();
-    });
+    this.resetAndLoad(() => wx.stopPullDownRefresh());
   },
 
   onReachBottom() {
     if (this.data.hasMore && !this.data.loading) {
-      this.loadMore();
+      this.setData({ page: this.data.page + 1 });
+      this.loadServices();
     }
+  },
+
+  setSafeArea() {
+    const systemInfo = wx.getSystemInfoSync();
+    const menuButton = wx.getMenuButtonBoundingClientRect();
+    const statusBarHeight = systemInfo.statusBarHeight || 24;
+    const windowWidth = systemInfo.windowWidth || 375;
+    this.setData({
+      headerTopPadding: statusBarHeight + 8,
+      menuRightSpace: Math.max(88, windowWidth - menuButton.left + 8)
+    });
+  },
+
+  normalizeService(service: Service, index: number): ServiceCard {
+    const source = service as Service & {
+      coverImage?: string;
+      city?: string;
+      tags?: string;
+      categoryName?: string;
+    };
+    const category = this.data.categoryOptions.find(item => item.value === String(source.categoryId));
+    const coverImage = source.coverImage || (source.images ? source.images.split(',')[0] : '');
+    const merchantName = source.merchantName || '认证服务商';
+    const fallbackTags = [category?.label || '技能服务', index % 2 === 0 ? '支持定制' : '快速响应'];
+
+    return {
+      id: source.id,
+      title: source.title,
+      description: source.description || '',
+      price: source.price,
+      merchantName,
+      merchantInitial: merchantName.slice(0, 1),
+      coverImage,
+      rating: source.rating || 5,
+      viewCount: source.viewCount || 0,
+      salesCount: source.salesCount || 0,
+      city: source.city || ['上海', '北京', '杭州', '深圳'][index % 4],
+      categoryName: source.categoryName || category?.label || '技能服务',
+      badge: index === 0 ? '平台推荐' : '有技能',
+      online: true,
+      tags: source.tags ? source.tags.split(',').filter(Boolean).slice(0, 3) : fallbackTags
+    };
   },
 
   async loadServices(callback?: () => void) {
     const { searchKeyword, selectedCategory, selectedPrice, selectedSort, page, size } = this.data;
-    
+    this.setData({ loading: true });
+
     try {
-      this.setData({ loading: true });
-      
-      const params: Record<string, any> = {
-        page,
-        size
-      };
-      
+      const params: Record<string, string | number> = { page, size };
       if (searchKeyword) params.keyword = searchKeyword;
       if (selectedCategory) params.category = selectedCategory;
       if (selectedSort) params.sort = selectedSort;
-      
       if (selectedPrice) {
-        const priceRange = selectedPrice.split('-');
-        if (priceRange[0]) params.minPrice = priceRange[0];
-        if (priceRange[1] && priceRange[1] !== '+') params.maxPrice = priceRange[1];
+        const [minPrice, maxPrice] = selectedPrice.split('-');
+        if (minPrice) params.minPrice = minPrice;
+        if (maxPrice) params.maxPrice = maxPrice;
       }
-      
+
       const data = await get(API_URLS.service.search, params, false);
-      
-      const services = data.data || data;
-      const total = data.total || services.length;
-      
-      if (page === 1) {
-        this.setData({ serviceList: services });
-      } else {
-        this.setData({ serviceList: [...this.data.serviceList, ...services] });
-      }
-      
-      this.setData({ 
-        hasMore: this.data.serviceList.length < total,
-        loading: false 
+      const services = (data?.data || data || []) as Service[];
+      const normalized = services.map((item, index) => this.normalizeService(item, index));
+      const nextList = page === 1 ? normalized : [...this.data.serviceList, ...normalized];
+      const total = data?.total || normalized.length;
+      this.setData({
+        serviceList: nextList,
+        hasMore: nextList.length < total,
+        loading: false
       });
-      
-      callback?.();
     } catch (error) {
       console.error('加载服务失败:', error);
-      this.setData({ loading: false });
       this.loadMockData(page === 1);
+      this.setData({ loading: false });
+    } finally {
       callback?.();
     }
   },
 
   loadMockData(isRefresh: boolean) {
-    const mockServices: Service[] = [
-      { id: 1, title: '品牌Logo设计 企业商标设计 原创设计', price: 199, images: 'https://design.gemcoder.com/staticResource/echoAiSystemImages/e87a24a200013de3fdbe032df8edebf2.png', rating: 4.3, merchantName: '设计师小王', viewCount: 1500 },
-      { id: 2, title: '网站SEO优化 搜索引擎排名优化', price: 899, images: 'https://design.gemcoder.com/staticResource/echoAiSystemImages/11c17e3299cbf81af4f39079dd68f0b6.png', rating: 4.7, merchantName: '营销专家', viewCount: 800 },
-      { id: 3, title: '原创插画设计 人物插画 商业插画定制', price: 399, images: 'https://design.gemcoder.com/staticResource/echoAiSystemImages/2e340bf2036957f7b0f320805044a2e4.png', rating: 4.4, merchantName: '插画师阿雅', viewCount: 1200 },
-      { id: 4, title: '原生APP开发 iOS安卓应用定制开发', price: 5999, images: 'https://design.gemcoder.com/staticResource/echoAiSystemImages/a2cf960960aaaecd957b75a96c871849.png', rating: 5.0, merchantName: '程技术团队', viewCount: 600 },
-      { id: 5, title: '专业PPT设计 商务演示文稿制作', price: 159, images: 'https://design.gemcoder.com/staticResource/echoAiSystemImages/9ec7f15894c65340e3aa9947434505f4.png', rating: 4.6, merchantName: 'PPT达人', viewCount: 2000 },
-      { id: 6, title: 'UI/UX设计 用户体验设计 界面优化', price: 499, images: 'https://design.gemcoder.com/staticResource/echoAiSystemImages/52faed28f9dcd272721f1887ec72b736.png', rating: 4.8, merchantName: '设计工作室', viewCount: 900 }
-    ];
-    
-    if (isRefresh) {
-      this.setData({ serviceList: mockServices, hasMore: false });
-    } else {
-      this.setData({ serviceList: [...this.data.serviceList, ...mockServices], hasMore: false });
-    }
+    const raw = [
+      { id: 1, title: '品牌视觉与 Logo 设计，提供三套方案并支持修改', description: '适合个人品牌、工作室和初创团队。', price: 199, merchantName: '青禾设计', images: 'https://design.gemcoder.com/staticResource/echoAiSystemImages/e87a24a200013de3fdbe032df8edebf2.png', rating: 4.9, viewCount: 1500, salesCount: 86, categoryId: 1 },
+      { id: 2, title: '前端页面开发与响应式适配，可按设计稿还原', description: 'Vue、微信小程序和企业展示站均可沟通。', price: 599, merchantName: '代码工坊', images: 'https://design.gemcoder.com/staticResource/echoAiSystemImages/a2cf960960aaaecd957b75a96c871849.png', rating: 5, viewCount: 980, salesCount: 42, categoryId: 2 },
+      { id: 3, title: '商业人像与产品摄影，含基础精修和交付', description: '支持同城预约，成片风格可提前确认。', price: 299, merchantName: '光影摄影', images: 'https://design.gemcoder.com/staticResource/echoAiSystemImages/81f05abddd71a0167719f03239bc7d6d.png', rating: 4.8, viewCount: 768, salesCount: 35, categoryId: 6 },
+      { id: 4, title: '商务 PPT 设计与内容排版，让表达更清楚', description: '路演、汇报、答辩均可，支持加急。', price: 159, merchantName: '简报研究所', images: 'https://design.gemcoder.com/staticResource/echoAiSystemImages/9ec7f15894c65340e3aa9947434505f4.png', rating: 4.7, viewCount: 2000, salesCount: 121, categoryId: 1 }
+    ] as Service[];
+    const mockServices = raw.map((item, index) => this.normalizeService(item, index));
+    this.setData({
+      serviceList: isRefresh ? mockServices : [...this.data.serviceList, ...mockServices],
+      hasMore: false
+    });
   },
 
-  loadMore() {
-    this.setData({ page: this.data.page + 1 });
-    this.loadServices();
+  resetAndLoad(callback?: () => void) {
+    this.setData({ page: 1, serviceList: [], hasMore: true });
+    this.loadServices(callback);
+  },
+
+  switchMarketTab(e: any) {
+    const tab = e.currentTarget.dataset.id as string;
+    const sortMap: Record<string, string> = {
+      recommend: '',
+      latest: 'latest',
+      rating: 'rating'
+    };
+    this.setData({ currentTab: tab, selectedSort: sortMap[tab] || '' });
+    this.resetAndLoad();
   },
 
   onSearchInput(e: any) {
@@ -135,8 +202,21 @@ Page({
   },
 
   onSearch() {
-    this.setData({ page: 1, serviceList: [], hasMore: true });
-    this.loadServices();
+    this.resetAndLoad();
+  },
+
+  showFilterMenu() {
+    wx.showActionSheet({
+      itemList: ['服务分类', '价格区间', '评分优先'],
+      success: (res) => {
+        if (res.tapIndex === 0) this.showCategoryPicker();
+        if (res.tapIndex === 1) this.showPricePicker();
+        if (res.tapIndex === 2) {
+          this.setData({ currentTab: 'rating', selectedSort: 'rating' });
+          this.resetAndLoad();
+        }
+      }
+    });
   },
 
   showCategoryPicker() {
@@ -144,8 +224,8 @@ Page({
       itemList: this.data.categoryOptions.map(item => item.label),
       success: (res) => {
         const selected = this.data.categoryOptions[res.tapIndex];
-        this.setData({ selectedCategory: selected.value, page: 1, serviceList: [], hasMore: true });
-        this.loadServices();
+        this.setData({ selectedCategory: selected.value, selectedCategoryName: selected.label });
+        this.resetAndLoad();
       }
     });
   },
@@ -155,37 +235,25 @@ Page({
       itemList: this.data.priceOptions.map(item => item.label),
       success: (res) => {
         const selected = this.data.priceOptions[res.tapIndex];
-        this.setData({ selectedPrice: selected.value, page: 1, serviceList: [], hasMore: true });
-        this.loadServices();
+        this.setData({ selectedPrice: selected.value, selectedPriceLabel: selected.label });
+        this.resetAndLoad();
       }
     });
   },
 
-  showSortPicker() {
-    wx.showActionSheet({
-      itemList: this.data.sortOptions.map(item => item.label),
-      success: (res) => {
-        const selected = this.data.sortOptions[res.tapIndex];
-        this.setData({ selectedSort: selected.value, page: 1, serviceList: [], hasMore: true });
-        this.loadServices();
-      }
+  clearFilters() {
+    this.setData({
+      searchKeyword: '',
+      selectedCategory: '',
+      selectedCategoryName: '',
+      selectedPrice: '',
+      selectedPriceLabel: ''
     });
-  },
-
-  getCategoryName(value: string) {
-    const option = this.data.categoryOptions.find(opt => opt.value === value);
-    return option?.label || '全部';
-  },
-
-  getSortName(value: string) {
-    const option = this.data.sortOptions.find(opt => opt.value === value);
-    return option?.label || '综合';
+    this.resetAndLoad();
   },
 
   goToDetail(e: any) {
     const serviceId = e.currentTarget.dataset.id;
-    wx.navigateTo({
-      url: `/pages/services/detail?id=${serviceId}`
-    });
+    wx.navigateTo({ url: `/pages/services/detail?id=${serviceId}` });
   }
 });

@@ -143,10 +143,13 @@ import { serviceApi } from '../../api/service'
 import { merchantApi } from '../../api/merchant'
 import { collectionApi } from '../../api/collection'
 import { evaluationApi } from '../../api/evaluation'
+import { useUserStore } from '../../stores/user'
+import { promptLogin } from '../../utils/loginPrompt'
 import { getImageUrl } from '../../utils/url'
 
 const router = useRouter()
 const route = useRoute()
+const userStore = useUserStore()
 
 // 服务信息
 const service = ref({
@@ -189,9 +192,13 @@ const collectLoading = ref(false)
 
 // 从localStorage获取用户信息
 const getUserId = () => {
-  const userId = localStorage.getItem('userId')
+  if (!userStore.isLoggedIn && !localStorage.getItem('token')) {
+    return null
+  }
+
+  const userId = userStore.userId || localStorage.getItem('userId')
   if (userId) {
-    return userId
+    return String(userId)
   }
   return null
 }
@@ -339,6 +346,11 @@ const checkCollectionStatus = async () => {
 
 // 立即购买
 const handleBuy = () => {
+  if (!getUserId()) {
+    promptLogin()
+    return
+  }
+
   // 跳转到订单创建页面
   router.push(`/user/order/create?serviceId=${service.value.id}`)
 }
@@ -347,8 +359,7 @@ const handleBuy = () => {
 const handleCollect = async () => {
   const userId = getUserId()
   if (!userId) {
-    ElMessage.warning('请先登录')
-    router.push('/login')
+    promptLogin()
     return
   }
   
@@ -387,6 +398,11 @@ const handleCollect = async () => {
 
 // 联系商家
 const handleChat = () => {
+  if (!getUserId()) {
+    promptLogin()
+    return
+  }
+
   // 跳转到聊天页面
   if (service.value.merchantId) {
     router.push(`/user/chat?merchantId=${service.value.merchantId}`)
@@ -425,6 +441,7 @@ const handleViewMerchant = () => {
 }
 
 onMounted(() => {
+  userStore.restoreState()
   // 加载服务详情
   loadServiceDetail()
 })

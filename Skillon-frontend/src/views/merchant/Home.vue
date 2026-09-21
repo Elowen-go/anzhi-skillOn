@@ -440,7 +440,8 @@ const loadStatistics = async () => {
           recentOrders.value = orders.slice(0, 5).map((order: any) => ({
             id: order.id || '',
             serviceName: order.serviceName || '未知服务',
-            customerName: order.customerName || '未知客户',
+            // 商家订单接口返回 OrderDTO.userName，表格内部统一使用 customerName
+            customerName: order.userName || order.contactName || '未知客户',
             price: order.price || 0,
             status: order.status === 0 ? 'pending' :
               order.status === 1 ? 'paid' :
@@ -475,7 +476,11 @@ const loadStatistics = async () => {
 
 // 查看订单详情
 const viewOrderDetail = (id: string) => {
-  router.push(`/merchant/order-manage/detail/${id}`)
+  // 订单详情由订单管理页的弹窗承载，使用已注册路由并通过查询参数传递订单 ID
+  router.push({
+    name: 'MerchantOrderManage',
+    query: { orderId: String(id) }
+  })
 }
 
 // 初始化订单趋势图表

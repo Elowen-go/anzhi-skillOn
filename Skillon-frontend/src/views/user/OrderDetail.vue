@@ -523,9 +523,9 @@ const getStatusType = (status: number) => {
 const getPaymentMethodText = (method: number) => {
   const methodMap: Record<number, string> = {
     0: '未支付',
-    1: '银行卡支付',
-    2: '微信支付',
-    3: '支付宝'
+    1: '微信支付',
+    2: '支付宝支付',
+    3: '银行卡支付'
   }
   return methodMap[method] || '未知'
 }

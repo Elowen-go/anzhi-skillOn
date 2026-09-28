@@ -56,7 +56,7 @@ function Get-NatappPublicUrl {
                 return ($urls[0]).TrimEnd("/")
             }
         } catch {
-            # Some NATAPP builds expose the web UI without the ngrok-compatible JSON API.
+            # Some NATAPP builds expose the web UI without the local tunnel JSON API.
         }
 
         try {

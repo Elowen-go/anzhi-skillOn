@@ -259,6 +259,12 @@ const router = createRouter({
           meta: { title: '订单支付', requiresAuth: true }
         },
         {
+          path: 'payment-result',
+          name: 'UserPaymentResult',
+          component: () => import('../views/user/PaymentResult.vue'),
+          meta: { title: '支付结果', requiresAuth: true }
+        },
+        {
           path: 'order/:id',
           name: 'UserOrderDetail',
           component: () => import('../views/user/OrderDetail.vue'),
@@ -313,6 +319,12 @@ const router = createRouter({
           name: 'MerchantOrderManage',
           component: () => import('../views/merchant/OrderManage.vue'),
           meta: { title: '订单管理', requiresAuth: true, role: 2 }
+        },
+        {
+          path: 'refund-manage',
+          name: 'MerchantRefundManage',
+          component: () => import('../views/merchant/RefundManage.vue'),
+          meta: { title: '售后管理', requiresAuth: true, role: 2 }
         },
         {
           path: 'evaluation-manage',

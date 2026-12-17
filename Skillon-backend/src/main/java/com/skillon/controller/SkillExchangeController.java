@@ -92,9 +92,10 @@ public class SkillExchangeController {
             @RequestParam(required = false) String keyword,
             @RequestParam(required = false) Long categoryId,
             @RequestParam(required = false) String city,
+            @RequestParam(required = false, defaultValue = "latest") String sort,
             @RequestParam(defaultValue = "1") int page,
             @RequestParam(defaultValue = "10") int size) {
-        Page<SkillExchange> skillExchanges = skillExchangeService.searchSkillExchanges(keyword, categoryId, city, page, size);
+        Page<SkillExchange> skillExchanges = skillExchangeService.searchSkillExchanges(keyword, categoryId, city, sort, page, size);
         
         // 转换为DTO并添加用户信息
         List<SkillExchangeDTO> skillDTOs = skillExchanges.getRecords().stream().map(skill -> {
@@ -127,6 +128,14 @@ public class SkillExchangeController {
     public Response<List<SkillExchange>> getSkillExchangesByCity(@PathVariable String city) {
         List<SkillExchange> skillExchanges = skillExchangeService.getSkillExchangesByCity(city);
         return Response.success(skillExchanges);
+    }
+
+    /**
+     * 获取当前已发布技能中实际存在的城市选项。
+     */
+    @GetMapping("/cities")
+    public Response<List<String>> getAvailableCities() {
+        return Response.success(skillExchangeService.getAvailableCities());
     }
 
     /**

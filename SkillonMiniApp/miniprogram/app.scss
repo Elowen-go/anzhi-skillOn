@@ -6,6 +6,31 @@ page {
   line-height: 1.5;
 }
 
+.subpage-back-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 72rpx;
+  height: 72rpx;
+  flex: none;
+  margin: 0 0 16rpx 0;
+  color: #fff;
+  background: rgba(255, 255, 255, 0.18);
+  border-radius: 50%;
+}
+
+.subpage-back-button text {
+  display: block;
+  font-size: 48rpx;
+  line-height: 72rpx;
+}
+
+.subpage-back-button--dark {
+  color: #18382e;
+  background: #e2f3ec;
+}
+
 .container {
   min-height: 100vh;
   background-color: #f5f5f5;
@@ -348,6 +373,19 @@ page {
 
 .object-cover {
   object-fit: cover;
+}
+
+.avatar-initial {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  color: #109c7a;
+  font-size: 32rpx;
+  font-weight: 700;
+  line-height: 1;
+  background: #e8faf4;
+  border: 2rpx solid #48d6ad;
 }
 
 .overflow-hidden {

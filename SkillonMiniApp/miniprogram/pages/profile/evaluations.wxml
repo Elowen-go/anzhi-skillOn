@@ -1,0 +1,16 @@
+<view class="simple-page">
+  <view class="simple-header" style="padding-top: {{headerTopPadding}}px;">
+    <view class="subpage-back-button" aria-label="返回" role="button" bindtap="goBack"><text>‹</text></view>
+    <text class="page-title">我的评价</text>
+    <text class="page-copy">回顾每一次技能连接</text>
+  </view>
+  <view wx:if="{{loading}}" class="state-card">正在加载…</view>
+  <view wx:elif="{{evaluations.length === 0}}" class="state-card">还没有评价记录</view>
+  <view wx:else class="simple-list">
+    <view wx:for="{{evaluations}}" wx:key="id" class="simple-card">
+      <view class="card-line"><text class="card-title">{{item.serviceTitle || item.skillTitle || '技能交换'}}</text><text class="card-rating">{{item.rating}} 星</text></view>
+      <text class="card-comment">{{item.comment}}</text>
+      <text class="card-meta">{{item.createTime}}</text>
+    </view>
+  </view>
+</view>

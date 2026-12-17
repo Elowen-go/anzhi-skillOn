@@ -24,7 +24,15 @@
           <h3>{{ hotActivities[0].name }}</h3>
           <p class="description">{{ hotActivities[0].description || '' }}</p>
           <div class="merchant-info">
-            <img :src="getImageUrl(hotActivities[0].merchantAvatar || '')" alt="" />
+            <img
+              v-if="hotActivities[0].merchantAvatar"
+              :src="getImageUrl(hotActivities[0].merchantAvatar)"
+              alt=""
+              @error="handleImageError"
+            />
+            <span v-else class="merchant-avatar-placeholder">
+              {{ getMerchantInitial(hotActivities[0].merchantName) }}
+            </span>
             <span>{{ hotActivities[0].merchantName || '未知商家' }}</span>
           </div>
           <div class="time-info">
@@ -67,7 +75,15 @@
             <h3>{{ activity.name }}</h3>
             <p class="description">{{ activity.description || '' }}</p>
             <div class="merchant-info">
-              <img :src="getImageUrl(activity.merchantAvatar || '')" alt="" />
+              <img
+                v-if="activity.merchantAvatar"
+                :src="getImageUrl(activity.merchantAvatar)"
+                alt=""
+                @error="handleImageError"
+              />
+              <span v-else class="merchant-avatar-placeholder">
+                {{ getMerchantInitial(activity.merchantName) }}
+              </span>
               <span>{{ activity.merchantName || '未知商家' }}</span>
             </div>
             <div class="time-info">
@@ -123,6 +139,17 @@ const getCoverImage = (activity: Activity) => {
     return getImageUrl(activity.coverImage)
   }
   return '/images/placeholder.svg'
+}
+
+const getMerchantInitial = (name?: string) => {
+  const value = (name || '商').trim()
+  return value.charAt(0)
+}
+
+const handleImageError = (event: Event) => {
+  const image = event.target as HTMLImageElement
+  image.onerror = null
+  image.src = '/images/placeholder.svg'
 }
 
 const formatDate = (dateString: string) => {
@@ -348,6 +375,24 @@ onMounted(() => {
   box-shadow: 2px 2px 4px #cdc7c0, -2px -2px 4px #ffffff;
 }
 
+.hot-card-content .merchant-info .merchant-avatar-placeholder,
+.card-content .merchant-info .merchant-avatar-placeholder {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  background: #d4a373;
+  color: #fff;
+  font-weight: 600;
+  box-shadow: 2px 2px 4px #cdc7c0, -2px -2px 4px #ffffff;
+}
+
+.hot-card-content .merchant-info .merchant-avatar-placeholder {
+  width: 36px;
+  height: 36px;
+}
+
 .hot-card-content .merchant-info span {
   font-size: 14px;
   color: #857F79;
@@ -467,6 +512,12 @@ onMounted(() => {
   border-radius: 50%;
   object-fit: cover;
   box-shadow: 2px 2px 4px #cdc7c0, -2px -2px 4px #ffffff;
+}
+
+.card-content .merchant-info .merchant-avatar-placeholder {
+  width: 28px;
+  height: 28px;
+  font-size: 12px;
 }
 
 .card-content .merchant-info span {

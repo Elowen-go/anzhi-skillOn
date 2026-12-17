@@ -27,6 +27,7 @@ page {
   display: flex;
   align-items: center;
   flex: 1;
+  min-width: 0;
   height: 78rpx;
   padding: 0 22rpx;
   box-sizing: border-box;
@@ -34,8 +35,23 @@ page {
   border-radius: 42rpx;
 }
 
-.search-icon {
+.search-box-hover {
+  background: #ffffff;
+  box-shadow: 0 8rpx 18rpx rgba(44, 116, 103, 0.08);
+  transform: scale(0.99);
+}
+
+.search-trigger {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 42rpx;
+  height: 78rpx;
   margin-right: 10rpx;
+}
+
+.search-icon {
   color: #30403d;
   font-size: 48rpx;
   line-height: 1;
@@ -54,29 +70,82 @@ page {
   color: #a1aeaa;
 }
 
-.location-pill {
+.search-clear {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 164rpx;
+  flex: none;
+  width: 40rpx;
+  height: 60rpx;
+  margin-left: 4rpx;
+  color: #84918d;
+  font-size: 34rpx;
+}
+
+.location-pill {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  flex: 0 0 174rpx;
+  width: 174rpx;
   height: 78rpx;
+  padding: 0 18rpx 0 20rpx;
   box-sizing: border-box;
-  color: #55635f;
+  color: #3f504b;
   font-size: 26rpx;
-  background: rgba(255, 255, 255, 0.84);
+  background: rgba(255, 255, 255, 0.9);
+  border: 1rpx solid rgba(255, 255, 255, 0.95);
   border-radius: 42rpx;
+  box-shadow: 0 8rpx 18rpx rgba(44, 116, 103, 0.08);
+  transition: background-color 120ms ease, transform 120ms ease;
 }
 
 .location-pin {
-  margin-right: 6rpx;
-  color: #8b9894;
-  font-size: 30rpx;
+  position: relative;
+  display: block;
+  flex: none;
+  width: 22rpx;
+  height: 22rpx;
+  margin-right: 12rpx;
+  box-sizing: border-box;
+  border: 3rpx solid #159b7e;
+  border-radius: 50% 50% 50% 0;
+  transform: rotate(-45deg);
+}
+
+.location-pin::after {
+  position: absolute;
+  top: 5rpx;
+  left: 5rpx;
+  width: 6rpx;
+  height: 6rpx;
+  content: '';
+  background: #159b7e;
+  border-radius: 50%;
+}
+
+.location-label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .location-arrow {
-  margin-left: 8rpx;
-  color: #a1aeaa;
-  font-size: 30rpx;
+  flex: none;
+  width: 12rpx;
+  height: 12rpx;
+  margin-left: 10rpx;
+  box-sizing: border-box;
+  border-right: 3rpx solid #78908a;
+  border-bottom: 3rpx solid #78908a;
+  transform: rotate(45deg) translateY(-3rpx);
+}
+
+.location-pill-hover {
+  background: rgba(244, 255, 251, 0.98);
+  transform: scale(0.97);
 }
 
 .more-button {
@@ -129,15 +198,27 @@ page {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 58rpx;
+  min-width: 88rpx;
   height: 58rpx;
+  padding: 0 14rpx;
+  box-sizing: border-box;
   color: #263432;
   background: rgba(255, 255, 255, 0.78);
   border-radius: 16rpx;
 }
 
 .filter-icon {
-  font-size: 30rpx;
+  margin-right: 5rpx;
+  font-size: 25rpx;
+}
+
+.filter-text {
+  font-size: 21rpx;
+}
+
+.filter-button-active {
+  color: #ffffff;
+  background: #159b7e;
 }
 
 .feed-content {
@@ -149,6 +230,16 @@ page {
   align-items: flex-end;
   justify-content: space-between;
   padding: 0 6rpx 20rpx;
+}
+
+.feed-heading-copy {
+  flex: 1;
+  min-width: 0;
+  margin-right: 16rpx;
+}
+
+.search-summary {
+  overflow-wrap: break-word;
 }
 
 .feed-title {
@@ -169,6 +260,7 @@ page {
   display: flex;
   align-items: center;
   justify-content: center;
+  flex: none;
   width: 58rpx;
   height: 58rpx;
   color: #159b7e;
@@ -351,21 +443,14 @@ page {
 .feed-stat-list {
   display: flex;
   align-items: center;
-  gap: 22rpx;
+  gap: 24rpx;
 }
 
 .feed-stat {
   display: flex;
   align-items: center;
   color: #87938f;
-  font-size: 22rpx;
-}
-
-.stat-icon {
-  margin-right: 6rpx;
-  color: #64736e;
-  font-size: 34rpx;
-  line-height: 1;
+  font-size: 21rpx;
 }
 
 .exchange-button,

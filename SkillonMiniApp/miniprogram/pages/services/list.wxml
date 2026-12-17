@@ -72,7 +72,7 @@
               <text class="merchant-name">{{item.merchantName || '认证服务商'}}</text>
               <text class="merchant-verified">✓</text>
             </view>
-            <text class="merchant-meta">{{item.city}} · {{item.rating || '5.0'}} 分 · 已服务 {{item.salesCount || 0}} 次</text>
+            <text class="merchant-meta">{{item.city}} · {{item.ratingText}} · 已服务 {{item.salesCount || 0}} 次</text>
           </view>
           <text class="service-category">{{item.categoryName}}</text>
         </view>
@@ -96,7 +96,7 @@
         <view class="service-footer">
           <view class="service-stats">
             <view class="service-stat"><text class="service-stat-icon">♡</text>{{item.viewCount || 0}}</view>
-            <view class="service-stat"><text class="service-stat-icon">☆</text>{{item.rating || '5.0'}}</view>
+            <view class="service-stat"><text class="service-stat-icon">☆</text>{{item.ratingText}}</view>
           </view>
           <view class="service-price">
             <text class="price-prefix">¥</text>

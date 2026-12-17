@@ -14,4 +14,8 @@ public class SkillExchangeMatchDTO {
     private boolean isSkillMatch;
     private boolean isLocationMatch;
     private boolean isCategoryMatch;
+    private Long sourceSkillExchangeId;
+    private String sourceSkillTitle;
+    private String sourceICan;
+    private String sourceIWant;
 }

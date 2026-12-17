@@ -11,9 +11,18 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import com.skillon.annotation.RateLimit;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.client.RestClientException;
+import org.springframework.web.client.RestTemplate;
+import org.springframework.web.util.UriComponentsBuilder;
 
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.UUID;
 
 /**
  * 认证控制器
@@ -26,11 +35,20 @@ public class AuthController {
     private final UserService userService;
     private final JwtUtils jwtUtils;
     private final TokenBlacklistService tokenBlacklistService;
+    private final RestTemplate restTemplate;
 
-    public AuthController(UserService userService, JwtUtils jwtUtils, TokenBlacklistService tokenBlacklistService) {
+    @Value("${wechat.mini-program.app-id:}")
+    private String wechatAppId;
+
+    @Value("${wechat.mini-program.app-secret:}")
+    private String wechatAppSecret;
+
+    public AuthController(UserService userService, JwtUtils jwtUtils, TokenBlacklistService tokenBlacklistService,
+                          RestTemplate restTemplate) {
         this.userService = userService;
         this.jwtUtils = jwtUtils;
         this.tokenBlacklistService = tokenBlacklistService;
+        this.restTemplate = restTemplate;
     }
 
     /**
@@ -50,12 +68,59 @@ public class AuthController {
         }
 
         // 确保role不为null，默认为0（普通用户）
-        Integer role = user.getRole() != null ? user.getRole() : 0;
-        String token = jwtUtils.generateToken(user.getUsername(), role);
-        Map<String, Object> response = new HashMap<>();
-        response.put("token", token);
-        response.put("user", user);
-        return Response.success(response);
+        return Response.success(createSession(user));
+    }
+
+    /**
+     * Exchange a WeChat mini-program login code for a local user session.
+     * The OpenID is represented by a deterministic internal username so no
+     * WeChat identifier is exposed to clients or added to the existing schema.
+     */
+    @PostMapping("/wechat")
+    @RateLimit(window = 60, limit = 20)
+    public Response<?> wechatLogin(@RequestBody Map<String, String> request) {
+        String code = request.get("code");
+        if (code == null || code.isBlank()) {
+            return Response.error(400, "微信登录凭证不能为空");
+        }
+        if (wechatAppId.isBlank() || wechatAppSecret.isBlank()) {
+            return Response.error(HttpStatus.SERVICE_UNAVAILABLE.value(), "微信登录尚未配置，请使用账号登录");
+        }
+
+        String url = UriComponentsBuilder
+                .fromHttpUrl("https://api.weixin.qq.com/sns/jscode2session")
+                .queryParam("appid", wechatAppId)
+                .queryParam("secret", wechatAppSecret)
+                .queryParam("js_code", code)
+                .queryParam("grant_type", "authorization_code")
+                .build()
+                .toUriString();
+
+        try {
+            @SuppressWarnings("unchecked")
+            Map<String, Object> wechatResponse = restTemplate.getForObject(url, Map.class);
+            if (wechatResponse == null || wechatResponse.get("openid") == null) {
+                Object message = wechatResponse == null ? null : wechatResponse.get("errmsg");
+                return Response.error(401, message == null ? "微信登录失败" : String.valueOf(message));
+            }
+
+            String openId = String.valueOf(wechatResponse.get("openid"));
+            String username = "wx_" + sha256(openId).substring(0, 24);
+            User user = userService.getByUsername(username);
+            if (user == null) {
+                user = new User();
+                user.setUsername(username);
+                user.setPassword(UUID.randomUUID().toString());
+                user.setNickname("微信用户");
+                user = userService.register(user);
+            }
+            if (Integer.valueOf(0).equals(user.getStatus())) {
+                return Response.error(403, "账号已被停用");
+            }
+            return Response.success(createSession(user));
+        } catch (RestClientException exception) {
+            return Response.error(502, "微信服务暂时不可用，请稍后重试");
+        }
     }
 
     /**
@@ -113,5 +178,28 @@ public class AuthController {
             }
         }
         return Response.success();
+    }
+
+    private Map<String, Object> createSession(User user) {
+        Integer role = user.getRole() != null ? user.getRole() : 0;
+        String token = jwtUtils.generateToken(user.getUsername(), role);
+        Map<String, Object> response = new HashMap<>();
+        response.put("token", token);
+        response.put("user", user);
+        return response;
+    }
+
+    private String sha256(String value) {
+        try {
+            byte[] digest = MessageDigest.getInstance("SHA-256")
+                    .digest(value.getBytes(StandardCharsets.UTF_8));
+            StringBuilder builder = new StringBuilder();
+            for (byte part : digest) {
+                builder.append(String.format("%02x", part));
+            }
+            return builder.toString();
+        } catch (NoSuchAlgorithmException exception) {
+            throw new IllegalStateException("SHA-256 is unavailable", exception);
+        }
     }
 }

@@ -42,12 +42,20 @@ export const getUserToken = (): string | null => {
 };
 
 export const setUserInfo = (userInfo: any): void => {
-  setStorage(STORAGE_KEYS.USER_INFO, JSON.stringify(userInfo));
+  setStorage(STORAGE_KEYS.USER_INFO, userInfo);
 };
 
 export const getUserInfo = (): any | null => {
   const userInfo = getStorage(STORAGE_KEYS.USER_INFO);
-  return userInfo ? JSON.parse(userInfo) : null;
+  if (!userInfo) return null;
+  if (typeof userInfo === 'string') {
+    try {
+      return JSON.parse(userInfo);
+    } catch (_error) {
+      return null;
+    }
+  }
+  return userInfo;
 };
 
 export const isLoggedIn = (): boolean => {
@@ -57,4 +65,9 @@ export const isLoggedIn = (): boolean => {
 export const logout = (): void => {
   removeStorage(STORAGE_KEYS.USER_TOKEN);
   removeStorage(STORAGE_KEYS.USER_INFO);
+};
+
+export const getCurrentUserId = (): string | null => {
+  const user = getUserInfo();
+  return user?.id ? String(user.id) : null;
 };

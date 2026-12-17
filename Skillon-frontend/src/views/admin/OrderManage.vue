@@ -66,14 +66,17 @@
           </template>
         </el-table-column>
         <el-table-column prop="createTime" label="创建时间" width="180"></el-table-column>
-        <el-table-column label="操作" width="160">
+        <el-table-column label="操作" width="225">
           <template #default="scope">
             <div class="action-buttons">
               <el-button type="primary" size="small" @click="handleView(scope.row)">
                 查看
               </el-button>
-              <el-button type="info" size="small" @click="handleRefund(scope.row)" :disabled="scope.row.status !== 6 && scope.row.status !== 7">
-                退款
+              <el-button type="success" size="small" @click="handleRefund(scope.row, 1)" :disabled="scope.row.status !== 7">
+                同意退款
+              </el-button>
+              <el-button type="danger" size="small" @click="handleRefund(scope.row, 2)" :disabled="scope.row.status !== 7">
+                驳回申请
               </el-button>
             </div>
           </template>
@@ -120,8 +123,11 @@
       <template #footer>
         <span class="dialog-footer">
           <el-button @click="detailDialogVisible = false">关闭</el-button>
-          <el-button type="info" @click="handleRefund(currentOrder)" v-if="currentOrder && (currentOrder.status === 6 || currentOrder.status === 7)">
-            退款
+          <el-button type="success" @click="handleRefund(currentOrder, 1)" v-if="currentOrder && currentOrder.status === 7">
+            同意退款
+          </el-button>
+          <el-button type="danger" @click="handleRefund(currentOrder, 2)" v-if="currentOrder && currentOrder.status === 7">
+            驳回申请
           </el-button>
         </span>
       </template>
@@ -254,31 +260,37 @@ const handleView = async (row: any) => {
 }
 
 // 退款
-const handleRefund = (row: any) => {
-  ElMessageBox.confirm('确定要退款这个订单吗？', '提示', {
-    confirmButtonText: '确定',
-    cancelButtonText: '取消',
-    type: 'warning'
-  }).then(async () => {
-    try {
-      // 更新订单状态为已退款
-      const { refundApi } = await import('../../api/refund')
-      const refundResponse = await refundApi.getByOrderId(row.id)
-      const refundId = refundResponse.data?.data?.id
-      if (!refundId) {
-        throw new Error('该订单没有待处理的退款申请')
-      }
-      await refundApi.processRefund(refundId, 1, '管理员审核通过')
-      ElMessage.success('退款成功')
-      detailDialogVisible.value = false
-      loadOrders()
-    } catch (error) {
-      ElMessage.error('退款失败')
+const handleRefund = async (row: any, decision: 1 | 2) => {
+  try {
+    const { refundApi } = await import('../../api/refund')
+    const response: any = await refundApi.getByOrderId(row.id)
+    const refund = response.data?.data || response.data
+    if (!refund?.id) throw new Error('该订单没有退款申请')
+
+    const merchantResponded = refund.merchantStatus !== null && refund.merchantStatus !== undefined && refund.merchantStatus !== 0
+    const createdAt = refund.createTime ? new Date(refund.createTime).getTime() : 0
+    const timedOut = createdAt > 0 && Date.now() - createdAt >= 24 * 60 * 60 * 1000
+    if (!merchantResponded && !timedOut) {
+      throw new Error('商家尚未反馈，需等待商家反馈或申请满24小时后再审核')
     }
-  }).catch(() => {
-    // 取消退款
-    ElMessage.info('已取消退款')
-  })
+
+    const merchantOpinion = refund.merchantStatus === 1 ? '商家意见：同意退款' : refund.merchantStatus === 2
+      ? `商家意见：提出异议。${refund.merchantNotes || ''}` : '商家24小时未反馈，可由平台介入处理。'
+    const message = `用户原因：${refund.reason || '未填写'}\n${merchantOpinion}\n\n确认${decision === 1 ? '同意退款申请' : '驳回退款申请'}？此操作仅更新平台业务状态，不会发起支付渠道退款。`
+    await ElMessageBox.confirm(message, decision === 1 ? '审核通过' : '驳回申请', {
+      confirmButtonText: decision === 1 ? '确认通过' : '确认驳回',
+      cancelButtonText: '取消',
+      type: decision === 1 ? 'warning' : 'info',
+      confirmButtonClass: decision === 2 ? 'el-button--danger' : undefined
+    })
+    await refundApi.processRefund(refund.id, decision, decision === 1 ? '管理员审核通过' : '管理员审核驳回')
+    ElMessage.success(decision === 1 ? '已通过退款申请，订单状态已更新' : '已驳回退款申请，订单状态已恢复')
+    detailDialogVisible.value = false
+    await loadOrders()
+  } catch (error: any) {
+    if (error === 'cancel' || error === 'close') return
+    ElMessage.error(error?.message || '退款审核失败，请稍后重试')
+  }
 }
 
 // 分页

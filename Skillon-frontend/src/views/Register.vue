@@ -247,7 +247,17 @@ const navigateToLogin = () => {
   justify-content: center;
   min-height: 100vh;
   padding: 20px;
-  background: #EBE5DF;
+  position: relative;
+  isolation: isolate;
+  background: url('/images/auth-bg.webp') center / cover no-repeat;
+}
+
+.register-container::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: rgba(250, 246, 238, 0.72);
 }
 
 .register-wrapper {
@@ -255,7 +265,7 @@ const navigateToLogin = () => {
   width: 100%;
   max-width: 1000px;
   min-height: 600px;
-  background: #EBE5DF;
+  background: rgba(235, 229, 223, 0.82);
   border-radius: 24px;
   box-shadow: 
     20px 20px 60px #c4bdb5,
@@ -266,7 +276,7 @@ const navigateToLogin = () => {
 /* 左侧面板 */
 .left-panel {
   flex: 1;
-  background: #EBE5DF;
+  background: rgba(235, 229, 223, 0.58);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -289,7 +299,7 @@ const navigateToLogin = () => {
   width: 100px;
   height: 100px;
   border-radius: 50%;
-  background: #EBE5DF;
+  background: rgba(235, 229, 223, 0.58);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -345,7 +355,7 @@ const navigateToLogin = () => {
   width: 56px;
   height: 56px;
   border-radius: 16px;
-  background: #EBE5DF;
+  background: rgba(235, 229, 223, 0.9);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -563,7 +573,7 @@ const navigateToLogin = () => {
 @media (max-width: 480px) {
   .register-container {
     padding: 10px;
-    background: #EBE5DF;
+    background-position: center;
   }
   
   .register-wrapper {

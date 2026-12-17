@@ -1,5 +1,5 @@
-import { post } from '../../utils/request';
-import { API_URLS } from '../../utils/config';
+import { applySkill } from '../../api/skill';
+import { requireLogin } from '../../utils/auth';
 
 Page({
   data: {
@@ -18,6 +18,18 @@ Page({
     if (options?.want) this.setData({ wantSkill: decodeURIComponent(options.want) });
   },
 
+  goBack() {
+    if (getCurrentPages().length > 1) {
+      wx.navigateBack();
+      return;
+    }
+
+    const { skillId } = this.data;
+    wx.redirectTo({
+      url: skillId ? `/pages/skill/detail?id=${skillId}` : '/pages/skill/list'
+    });
+  },
+
   onDescriptionInput(e: any) {
     this.setData({ applyDescription: e.detail.value });
   },
@@ -27,27 +39,21 @@ Page({
   },
 
   async submitApply() {
-    const { skillId, applyDescription, phone } = this.data;
+    const { skillId, applyDescription } = this.data;
     
     if (!applyDescription.trim()) {
       wx.showToast({ title: '请填写技能介绍', icon: 'none' });
       return;
     }
     
-    if (!phone || phone.length !== 11) {
-      wx.showToast({ title: '请填写正确的手机号', icon: 'none' });
-      return;
-    }
+    if (!requireLogin(`/pages/skill/apply?id=${skillId}`)) return;
     
     try {
-      const data = await post(API_URLS.skill.apply + skillId, {
-        applyDescription,
-        phone
-      });
+      await applySkill(skillId, applyDescription);
       
       wx.showToast({ title: '申请成功', icon: 'success' });
       setTimeout(() => {
-        wx.navigateBack();
+        this.goBack();
       }, 1500);
     } catch (error) {
       console.error('提交申请失败:', error);

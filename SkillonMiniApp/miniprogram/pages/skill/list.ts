@@ -1,6 +1,12 @@
-import { get } from '../../utils/request';
-import { API_URLS } from '../../utils/config';
-import type { SkillExchange } from '../../types';
+import { getMySkills, getSkillMatches, getSkills } from '../../api/skill';
+import type { SkillExchange, SkillExchangeMatch } from '../../types';
+import { requireLogin } from '../../utils/auth';
+import { getCurrentUserId } from '../../utils/storage';
+
+interface MatchCard extends SkillExchangeMatch {
+  key: string;
+  matchPercent: number;
+}
 
 Page({
   data: {
@@ -12,6 +18,12 @@ Page({
     size: 10,
     hasMore: true,
     loading: false,
+    loadError: false,
+    matchingMode: false,
+    matchList: [] as MatchCard[],
+    publishedSkillCount: 0,
+    matchEmptyReason: '' as '' | 'no-skill' | 'no-match',
+    headerTopPadding: 48,
     cityOptions: [
       { value: '', label: '全部' },
       { value: '北京', label: '北京' },
@@ -33,11 +45,53 @@ Page({
     ]
   },
 
-  onLoad() {
+  onLoad(options: Record<string, string>) {
+    const systemInfo = wx.getSystemInfoSync();
+    this.setData({ headerTopPadding: (systemInfo.statusBarHeight || 24) + 14 });
+
+    if (options.mode === 'match') {
+      this.setData({ matchingMode: true });
+      if (!requireLogin('/pages/skill/list?mode=match')) return;
+      this.loadMatches();
+      return;
+    }
     this.loadSkills();
   },
 
+  async loadMatches() {
+    const userId = getCurrentUserId();
+    if (!userId) {
+      requireLogin('/pages/skill/list?mode=match');
+      return;
+    }
+    this.setData({ loading: true, loadError: false, matchEmptyReason: '' });
+    try {
+      const [skills, matches] = await Promise.all([
+        getMySkills(userId),
+        getSkillMatches(userId)
+      ]);
+      const publishedSkillCount = skills.filter(item => item.status === 1).length;
+      const matchList = matches.map(item => ({
+        ...item,
+        key: String(item.skillExchange.id),
+        matchPercent: Math.max(1, Math.min(100, Math.round(item.matchScore * 100)))
+      }));
+      this.setData({
+        matchList,
+        publishedSkillCount,
+        matchEmptyReason: publishedSkillCount === 0 ? 'no-skill' : matchList.length === 0 ? 'no-match' : '',
+        loading: false,
+        hasMore: false,
+        loadError: false
+      });
+    } catch (error) {
+      console.error('加载技能匹配失败:', error);
+      this.setData({ matchList: [], loading: false, hasMore: false, loadError: true });
+    }
+  },
+
   onPullDownRefresh() {
+    if (this.data.matchingMode) { this.loadMatches().finally(() => wx.stopPullDownRefresh()); return; }
     this.setData({ page: 1, skillList: [], hasMore: true });
     this.loadSkills(() => {
       wx.stopPullDownRefresh();
@@ -61,14 +115,12 @@ Page({
         size
       };
       
-      if (searchKeyword) params.keyword = searchKeyword;
+      if (searchKeyword || selectedSkill) params.keyword = searchKeyword || selectedSkill;
       if (selectedCity) params.city = selectedCity;
-      if (selectedSkill) params.skill = selectedSkill;
       
-      const data = await get(API_URLS.skill.search, params, false);
-      
-      const skills = data.data || data;
-      const total = data.total || skills.length;
+      const data = await getSkills(params);
+      const skills = data.records;
+      const total = data.total;
       
       if (page === 1) {
         this.setData({ skillList: skills });
@@ -78,31 +130,15 @@ Page({
       
       this.setData({ 
         hasMore: this.data.skillList.length < total,
-        loading: false 
+        loading: false,
+        loadError: false
       });
       
       callback?.();
     } catch (error) {
       console.error('加载技能交换失败:', error);
-      this.setData({ loading: false });
-      this.loadMockData(page === 1);
+      this.setData({ loading: false, loadError: true, skillList: page === 1 ? [] : this.data.skillList });
       callback?.();
-    }
-  },
-
-  loadMockData(isRefresh: boolean) {
-    const mockSkills: SkillExchange[] = [
-      { id: 1, provideSkill: 'UI设计', wantSkill: '前端开发', city: '北京', description: '5年设计经验，擅长移动端界面设计，希望寻找前端开发工程师交换技能，互相学习', viewCount: 328, userNickname: '张明设计师', userAvatar: 'https://design.gemcoder.com/staticResource/echoAiSystemImages/3b377f1239031c2f1cc37226e12684a3.png' },
-      { id: 2, provideSkill: '商业摄影', wantSkill: '后期修图', city: '上海', description: '商业摄影师，擅长产品和人像摄影，寻找后期修图师交流学习', viewCount: 256, userNickname: '李摄影', userAvatar: 'https://design.gemcoder.com/staticResource/echoAiSystemImages/81f05abddd71a0167719f03239bc7d6d.png' },
-      { id: 3, provideSkill: 'Python开发', wantSkill: '数据分析', city: '深圳', description: '3年Python开发经验，希望学习数据分析技能，可教授Python编程', viewCount: 189, userNickname: '程序员小陈', userAvatar: 'https://design.gemcoder.com/staticResource/echoAiSystemImages/948a63b7023a6b5c3308b22193c75f03.png' },
-      { id: 4, provideSkill: '视频剪辑', wantSkill: '文案写作', city: '杭州', description: '短视频剪辑达人，希望学习文案写作技巧，可分享剪辑经验', viewCount: 412, userNickname: '剪辑师阿杰', userAvatar: 'https://design.gemcoder.com/staticResource/echoAiSystemImages/6099190596b86e2010f66b553a02b4c9.png' },
-      { id: 5, provideSkill: '英语口语', wantSkill: '吉他教学', city: '成都', description: '英语专业八级，可教英语口语，想学吉他弹唱', viewCount: 167, userNickname: '英语老师Lisa', userAvatar: 'https://design.gemcoder.com/staticResource/echoAiSystemImages/948a63b7023a6b5c3308b22193c75f03.png' }
-    ];
-    
-    if (isRefresh) {
-      this.setData({ skillList: mockSkills, hasMore: false });
-    } else {
-      this.setData({ skillList: [...this.data.skillList, ...mockSkills], hasMore: false });
     }
   },
 
@@ -143,7 +179,23 @@ Page({
   },
 
   goToPublish() {
-    wx.showToast({ title: '发布功能开发中', icon: 'none' });
+    wx.navigateTo({ url: '/pages/skill/create?mode=exchange' });
+  },
+
+  goBack() {
+    if (getCurrentPages().length > 1) {
+      wx.navigateBack();
+      return;
+    }
+    wx.switchTab({ url: '/pages/index/index' });
+  },
+
+  retryMatches() {
+    this.loadMatches();
+  },
+
+  goToMySkills() {
+    wx.navigateTo({ url: '/pages/skill/mine' });
   },
 
   goToDetail(e: any) {
@@ -151,5 +203,17 @@ Page({
     wx.navigateTo({
       url: `/pages/skill/detail?id=${skillId}`
     });
+  },
+
+  onAvatarError(e: WechatMiniprogram.ImageError) {
+    const index = Number(e.currentTarget.dataset.index);
+    if (!Number.isInteger(index) || !this.data.skillList[index]) return;
+    this.setData({ [`skillList[${index}].userAvatar`]: '' });
+  },
+
+  onMatchAvatarError(e: WechatMiniprogram.ImageError) {
+    const index = Number(e.currentTarget.dataset.index);
+    if (!Number.isInteger(index) || !this.data.matchList[index]) return;
+    this.setData({ [`matchList[${index}].skillExchange.userAvatar`]: '' });
   }
 });

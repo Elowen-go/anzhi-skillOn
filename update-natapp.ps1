@@ -96,7 +96,7 @@ Start-Process -FilePath $NatappExe -ArgumentList "-config=$ConfigPath" -WindowSt
 Write-Step "Waiting for NATAPP public URL..."
 $publicUrl = Get-NatappPublicUrl
 $notifyUrl = "$publicUrl/alipay/notify"
-$returnUrl = "http://localhost:$FrontendPort/user/orders"
+$returnUrl = "http://localhost:$FrontendPort/user/payment-result"
 
 Write-Host ""
 Write-Host "NATAPP public URL: $publicUrl" -ForegroundColor Green
@@ -116,7 +116,7 @@ $env:ALIPAY_RETURN_URL = $returnUrl
 
 Push-Location ".\Skillon-backend"
 try {
-    Start-Process -FilePath "mvn.cmd" -ArgumentList "spring-boot:run" -WindowStyle Normal | Out-Null
+    Start-Process -FilePath "mvn.cmd" -ArgumentList "spring-boot:run" -WindowStyle Hidden | Out-Null
 } finally {
     Pop-Location
 }

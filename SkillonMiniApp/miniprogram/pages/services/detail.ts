@@ -1,85 +1,31 @@
-import { get, post } from '../../utils/request';
-import { API_URLS } from '../../utils/config';
-import type { Service } from '../../types';
+import { getService, getServiceReviews } from '../../api/service';
+import { addCollection, checkCollection, removeCollection } from '../../api/collection';
+import { getCurrentUserId, isLoggedIn } from '../../utils/storage';
+import { requireLogin } from '../../utils/auth';
+import { normalizePage } from '../../utils/request';
+import type { Evaluation, Service } from '../../types';
+import { addBrowseHistory } from '../../utils/history';
 
 Page({
-  data: {
-    service: null as Service | null,
-    isCollected: false,
-    reviewList: [
-      { id: 1, username: '用户A', rating: 5, content: '服务非常好，设计师很专业，沟通顺畅，交付准时，非常满意！', createTime: '2024-01-15' },
-      { id: 2, username: '用户B', rating: 4, content: '整体满意，设计风格很符合我们的需求，推荐！', createTime: '2024-01-12' },
-      { id: 3, username: '用户C', rating: 5, content: '第三次合作了，一如既往的好，信赖！', createTime: '2024-01-10' }
-    ]
-  },
-
-  onLoad(options: any) {
-    const serviceId = options?.id;
-    if (serviceId) {
-      this.loadServiceDetail(serviceId);
-    }
-  },
-
-  async loadServiceDetail(serviceId: number) {
+  data: { service: null as Service | null, isCollected: false, loading: true, loadError: false, reviewList: [] as Evaluation[], ratingStars: '☆☆☆☆☆', merchantInitial: 'S' },
+  onLoad(options: Record<string, string>) { if (options.id) this.loadServiceDetail(options.id); else this.setData({ loading: false, loadError: true }); },
+  async loadServiceDetail(serviceId: string) {
+    this.setData({ loading: true, loadError: false });
     try {
-      const data = await get(API_URLS.service.detail + serviceId, {}, false);
-      this.setData({ service: data });
-    } catch (error) {
-      console.error('加载服务详情失败:', error);
-      this.loadMockDetail();
-    }
+      const service = await getService(serviceId);
+      addBrowseHistory({ type: 'service', id: String(service.id), title: service.title, image: service.coverImage });
+      this.setData({ service, loading: false, ratingStars: this.buildStars(service.rating || 0), merchantInitial: (service.merchantName || 'S').slice(0, 1) });
+      this.loadReviews(serviceId); this.loadCollectionStatus(serviceId);
+    } catch (_error) { this.setData({ service: null, loading: false, loadError: true }); }
   },
-
-  loadMockDetail() {
-    const mockService: Service = {
-      id: 1,
-      title: '专业UI界面设计 APP界面设计 网页设计',
-      description: '拥有5年UI设计经验，专注于移动端APP设计、网页设计、小程序设计，擅长简约现代风格设计，注重用户体验和交互设计。',
-      price: 299,
-      categoryId: 1,
-      merchantId: 1,
-      merchantName: '设计师小王',
-      images: 'https://design.gemcoder.com/staticResource/echoAiSystemImages/9ec7f15894c65340e3aa9947434505f4.png',
-      status: 1,
-      viewCount: 2300,
-      salesCount: 236,
-      rating: 4.8,
-      isLimited: false,
-      stock: 100
-    };
-    this.setData({ service: mockService });
-  },
-
-  toggleCollect() {
-    this.setData({ isCollected: !this.data.isCollected });
-    wx.showToast({
-      title: this.data.isCollected ? '已收藏' : '已取消收藏',
-      icon: 'none'
-    });
-  },
-
-  goToShare() {
-    wx.showShareMenu({
-      withShareTicket: true
-    });
-    wx.showToast({
-      title: '点击右上角分享',
-      icon: 'none'
-    });
-  },
-
-  goToChat() {
-    wx.navigateTo({
-      url: '/pages/chat/list'
-    });
-  },
-
-  buyNow() {
-    const service = this.data.service;
-    if (!service) return;
-    
-    wx.navigateTo({
-      url: `/pages/orders/create?serviceId=${service.id}&price=${service.price}&title=${encodeURIComponent(service.title)}`
-    });
-  }
+  buildStars(rating: number) { const filled = Math.max(0, Math.min(5, Math.round(rating))); return '★'.repeat(filled) + '☆'.repeat(5 - filled); },
+  async loadReviews(serviceId: string) { try { const response = await getServiceReviews(serviceId); this.setData({ reviewList: normalizePage<Evaluation>(response).records }); } catch (_error) { this.setData({ reviewList: [] }); } },
+  async loadCollectionStatus(serviceId: string) { const userId = getCurrentUserId(); if (!userId || !isLoggedIn()) return; try { this.setData({ isCollected: await checkCollection(userId, serviceId) }); } catch (_error) { } },
+  retry() { const id = this.data.service?.id; if (id) this.loadServiceDetail(String(id)); },
+  goBack() { wx.navigateBack(); },
+  async toggleCollect() { const service = this.data.service; const userId = getCurrentUserId(); if (!service || !requireLogin(`/pages/services/detail?id=${service.id}`) || !userId) return; try { if (this.data.isCollected) await removeCollection(userId, service.id); else await addCollection(userId, service.id); const isCollected = !this.data.isCollected; this.setData({ isCollected }); wx.showToast({ title: isCollected ? '已收藏' : '已取消收藏', icon: 'success' }); } catch (_error) { } },
+  goToShare() { wx.showShareMenu({ withShareTicket: true }); wx.showToast({ title: '可通过右上角分享', icon: 'none' }); },
+  goToChat() { const service = this.data.service; if (!service || !requireLogin(`/pages/services/detail?id=${service.id}`)) return; if (!service.merchantUserId) { wx.showToast({ title: '暂时无法联系该服务商', icon: 'none' }); return; } wx.navigateTo({ url: `/pages/chat/list?targetUserId=${service.merchantUserId}` }); },
+  buyNow() { const service = this.data.service; if (!service || !requireLogin(`/pages/services/detail?id=${service.id}`)) return; wx.navigateTo({ url: `/pages/orders/create?serviceId=${service.id}` }); },
+  onShareAppMessage() { const service = this.data.service; return { title: service?.title || 'Skillon 技能服务', path: `/pages/services/detail?id=${service?.id || ''}` }; }
 });

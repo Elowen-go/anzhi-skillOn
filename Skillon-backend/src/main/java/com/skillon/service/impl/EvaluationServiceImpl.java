@@ -183,6 +183,8 @@ public class EvaluationServiceImpl extends ServiceImpl<EvaluationMapper, Evaluat
     /**
      * 计算贝叶斯平均
      * 公式：(C * M + R * v) / (v + C)
+     * 最终评分 = (全局平均评分 × 最小评价数 + 实际平均分 × 实际评价数)
+     *          ÷ (最小评价数 + 实际评价数)
      * 其中：
      * - C: 全局平均评分
      * - M: 最小评价数

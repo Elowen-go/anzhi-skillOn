@@ -16,6 +16,11 @@ mybatis-plus:
 server:
   port: ${SERVER_PORT:8080}
 
+wechat:
+  mini-program:
+    app-id: ${WECHAT_APP_ID:}
+    app-secret: ${WECHAT_APP_SECRET:}
+
 cors:
   allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173,http://localhost:5174}
 
@@ -23,11 +28,11 @@ system:
   user-id: ${SYSTEM_USER_ID:1}
 
 alipay:
-  app-id: ${ALIPAY_APP_ID:}
+  app-id: ${ALIPAY_APP_ID:9021000165611804}
   private-key-file: ${ALIPAY_PRIVATE_KEY_FILE:classpath:cert/alipay_private_key.pem}
-  public-key: ${ALIPAY_PUBLIC_KEY:}
+  public-key: ${ALIPAY_PUBLIC_KEY:MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAnR7XrZbWsxXutBhBH+9p9YA32z9DZXfOq9fgoEDeXUCSyolams2QDfiTsDjTLN0SejhwPWytLe9YvDX+QCLGaxvLykOreFoBbz85NTNaTCk2hyZlX3MIPI1CzEx9VgRxw5FNX30ynJt/4+yFJsuUV/lUTcKyldTMsAttr3mpqIk5not2FEiHy9s/M6QG7a5iX8ZV18wRnv16/CD7+IfqeGVALXb58bVdXuKeKRT43Fb/nGUopV9OK7e/eatVSLPXDNYsX8TRuO0zqf8m51juHOSHloBfVkjNKdxVhxtfTGh1R6yUa2MjCQRRxhMj6DhiP5QZGpffzEva21qh9ZJLmQIDAQAB}
   gateway-url: ${ALIPAY_GATEWAY_URL:https://openapi-sandbox.dl.alipaydev.com/gateway.do}
-  return-url: ${ALIPAY_RETURN_URL:http://localhost:5173/user/orders}
+  return-url: ${ALIPAY_RETURN_URL:http://localhost:5173/user/payment-result}
   notify-url: ${ALIPAY_NOTIFY_URL:http://localhost:${SERVER_PORT:8080}/alipay/notify}
 
 logging:

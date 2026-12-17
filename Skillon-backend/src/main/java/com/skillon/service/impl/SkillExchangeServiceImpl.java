@@ -5,6 +5,7 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.skillon.entity.SkillExchange;
 import com.skillon.entity.SkillExchangeApply;
+import com.skillon.entity.Category;
 import com.skillon.mapper.SkillExchangeApplyMapper;
 import com.skillon.mapper.SkillExchangeMapper;
 import com.skillon.entity.Message;
@@ -12,11 +13,15 @@ import com.skillon.service.CreditService;
 import com.skillon.service.MessageService;
 import com.skillon.service.SkillExchangeEvaluationService;
 import com.skillon.service.SkillExchangeService;
+import com.skillon.service.CategoryService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import com.skillon.service.ViewCountService;
 
+import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 @Service
 public class SkillExchangeServiceImpl extends ServiceImpl<SkillExchangeMapper, SkillExchange> implements SkillExchangeService {
@@ -26,6 +31,7 @@ public class SkillExchangeServiceImpl extends ServiceImpl<SkillExchangeMapper, S
     private final SkillExchangeEvaluationService skillExchangeEvaluationService;
     private final MessageService messageService;
     private final ViewCountService viewCountService;
+    private final CategoryService categoryService;
 
     /**
      * 构造函数
@@ -35,12 +41,13 @@ public class SkillExchangeServiceImpl extends ServiceImpl<SkillExchangeMapper, S
      * @param messageService 消息服务
      * @param viewCountService 查看次数服务
      */
-    public SkillExchangeServiceImpl(SkillExchangeApplyMapper skillExchangeApplyMapper, CreditService creditService, SkillExchangeEvaluationService skillExchangeEvaluationService, MessageService messageService, ViewCountService viewCountService) {
+    public SkillExchangeServiceImpl(SkillExchangeApplyMapper skillExchangeApplyMapper, CreditService creditService, SkillExchangeEvaluationService skillExchangeEvaluationService, MessageService messageService, ViewCountService viewCountService, CategoryService categoryService) {
         this.skillExchangeApplyMapper = skillExchangeApplyMapper;
         this.creditService = creditService;
         this.skillExchangeEvaluationService = skillExchangeEvaluationService;
         this.messageService = messageService;
         this.viewCountService = viewCountService;
+        this.categoryService = categoryService;
     }
 
 
@@ -64,7 +71,7 @@ public class SkillExchangeServiceImpl extends ServiceImpl<SkillExchangeMapper, S
     }
 
     @Override
-    public Page<SkillExchange> searchSkillExchanges(String keyword, Long categoryId, String city, int page, int size) {
+    public Page<SkillExchange> searchSkillExchanges(String keyword, Long categoryId, String city, String sort, int page, int size) {
         page = Math.max(page, 1);
         size = Math.min(Math.max(size, 1), 100);
         LambdaQueryWrapper<SkillExchange> queryWrapper = new LambdaQueryWrapper<SkillExchange>();
@@ -74,19 +81,34 @@ public class SkillExchangeServiceImpl extends ServiceImpl<SkillExchangeMapper, S
         
         // 然后添加搜索条件，使用 and() 包裹，避免 or() 破坏查询逻辑
         if (keyword != null && !keyword.isEmpty()) {
-            queryWrapper.and(wrapper -> wrapper
-                .like(SkillExchange::getTitle, keyword)
-                .or()
-                .like(SkillExchange::getDescription, keyword)
-                .or()
-                .like(SkillExchange::getICan, keyword)
-                .or()
-                .like(SkillExchange::getIWant, keyword));
+            List<String> keywords = java.util.Arrays.stream(keyword.split("[,，]"))
+                    .map(String::trim)
+                    .filter(value -> !value.isEmpty())
+                    .distinct()
+                    .toList();
+            if (!keywords.isEmpty()) {
+                queryWrapper.and(wrapper -> {
+                    boolean first = true;
+                    for (String value : keywords) {
+                        if (!first) wrapper.or();
+                        wrapper.like(SkillExchange::getTitle, value)
+                                .or()
+                                .like(SkillExchange::getDescription, value)
+                                .or()
+                                .like(SkillExchange::getICan, value)
+                                .or()
+                                .like(SkillExchange::getIWant, value)
+                                .or()
+                                .like(SkillExchange::getTags, value);
+                        first = false;
+                    }
+                });
+            }
         }
         
         // 添加分类条件
         if (categoryId != null) {
-            queryWrapper.eq(SkillExchange::getCategoryId, categoryId);
+            queryWrapper.in(SkillExchange::getCategoryId, getCategoryAndChildrenIds(categoryId));
         }
         
         // 添加城市条件
@@ -94,13 +116,17 @@ public class SkillExchangeServiceImpl extends ServiceImpl<SkillExchangeMapper, S
             queryWrapper.eq(SkillExchange::getCity, city);
         }
         
-        // 排序：优先按创建时间倒序，然后按申请次数倒序
-        queryWrapper.orderByDesc(SkillExchange::getCreateTime)
-                .orderByDesc(SkillExchange::getApplyCount);
+        switch (sort == null ? "latest" : sort) {
+            case "views" -> queryWrapper.orderByDesc(SkillExchange::getViewCount)
+                    .orderByDesc(SkillExchange::getCreateTime);
+            case "applications" -> queryWrapper.orderByDesc(SkillExchange::getApplyCount)
+                    .orderByDesc(SkillExchange::getCreateTime);
+            default -> queryWrapper.orderByDesc(SkillExchange::getCreateTime)
+                    .orderByDesc(SkillExchange::getApplyCount);
+        }
                 
-        // 手动分页，不依赖分页插件
-        long total = count(queryWrapper);
-        return page(new Page<>(page, size, total), queryWrapper);
+        // PaginationInnerInterceptor applies LIMIT/OFFSET and fills the total count.
+        return page(new Page<>(page, size), queryWrapper);
     }
     
     /**
@@ -209,6 +235,40 @@ public class SkillExchangeServiceImpl extends ServiceImpl<SkillExchangeMapper, S
                 new LambdaQueryWrapper<SkillExchangeApply>()
                         .eq(SkillExchangeApply::getSkillExchangeId, skillExchangeId)
         );
+    }
+
+    @Override
+    public List<String> getAvailableCities() {
+        return list(new LambdaQueryWrapper<SkillExchange>()
+                .select(SkillExchange::getCity)
+                .eq(SkillExchange::getStatus, 1)
+                .isNotNull(SkillExchange::getCity)
+                .ne(SkillExchange::getCity, "")
+                .groupBy(SkillExchange::getCity)
+                .orderByAsc(SkillExchange::getCity))
+                .stream()
+                .map(SkillExchange::getCity)
+                .map(String::trim)
+                .filter(value -> !value.isEmpty())
+                .distinct()
+                .toList();
+    }
+
+    private List<Long> getCategoryAndChildrenIds(Long categoryId) {
+        Set<Long> result = new HashSet<>();
+        result.add(categoryId);
+        collectChildCategoryIds(categoryId, categoryService.list(), result);
+        return new ArrayList<>(result);
+    }
+
+    private void collectChildCategoryIds(Long parentId, List<Category> categories, Set<Long> result) {
+        for (Category category : categories) {
+            if (category.getParentId() != null
+                    && category.getParentId().equals(parentId)
+                    && result.add(category.getId())) {
+                collectChildCategoryIds(category.getId(), categories, result);
+            }
+        }
     }
 
     @Override

@@ -1,8 +1,14 @@
 package com.skillon.utils;
 
 import java.util.*;
+import java.text.Normalizer;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 public class TextSimilarityUtil {
+
+    private static final Pattern TEXT_TOKEN = Pattern.compile("[\\p{IsHan}]+|[a-z0-9]+", Pattern.CASE_INSENSITIVE);
+    private static final Pattern TAG_SEPARATOR = Pattern.compile("[,，、;；|/\\s]+");
 
     /**
      * 计算Jaccard相似度
@@ -11,22 +17,15 @@ public class TextSimilarityUtil {
      * @return Jaccard相似度
      */
     public static double calculateJaccardSimilarity(String str1, String str2) {
-        if (str1 == null || str2 == null) {
-            return 0.0;
-        }
-        
-        Set<String> set1 = new HashSet<>(Arrays.asList(str1.toLowerCase().split("\\s+")));
-        Set<String> set2 = new HashSet<>(Arrays.asList(str2.toLowerCase().split("\\s+")));
+        Set<String> set1 = tokenizeTags(str1);
+        Set<String> set2 = tokenizeTags(str2);
+        if (set1.isEmpty() || set2.isEmpty()) return 0.0;
         
         Set<String> intersection = new HashSet<>(set1);
         intersection.retainAll(set2);
         
         Set<String> union = new HashSet<>(set1);
         union.addAll(set2);
-        
-        if (union.isEmpty()) {
-            return 0.0;
-        }
         
         return (double) intersection.size() / union.size();
     }
@@ -60,20 +59,7 @@ public class TextSimilarityUtil {
      * @return 关键词列表
      */
     public static List<String> extractKeywords(String text) {
-        if (text == null || text.isEmpty()) {
-            return Collections.emptyList();
-        }
-        
-        List<String> words = Arrays.asList(text.split("\\s+"));
-        List<String> keywords = new ArrayList<>();
-        
-        for (String word : words) {
-            if (word.length() >= 2) {
-                keywords.add(word.toLowerCase());
-            }
-        }
-        
-        return keywords;
+        return new ArrayList<>(tokenizeText(text));
     }
 
     /**
@@ -83,10 +69,6 @@ public class TextSimilarityUtil {
      * @return 余弦相似度
      */
     public static double calculateCosineSimilarity(String str1, String str2) {
-        if (str1 == null || str2 == null) {
-            return 0.0;
-        }
-        
         List<String> words1 = extractKeywords(str1);
         List<String> words2 = extractKeywords(str2);
         
@@ -125,5 +107,42 @@ public class TextSimilarityUtil {
         }
         
         return dotProduct / (Math.sqrt(norm1) * Math.sqrt(norm2));
+    }
+
+    private static Set<String> tokenizeTags(String text) {
+        if (text == null || text.isBlank()) return Collections.emptySet();
+        Set<String> tokens = new HashSet<>();
+        for (String tag : TAG_SEPARATOR.split(normalize(text))) {
+            if (!tag.isBlank()) tokens.addAll(tokenizeText(tag));
+        }
+        return tokens;
+    }
+
+    private static Set<String> tokenizeText(String text) {
+        if (text == null || text.isBlank()) return Collections.emptySet();
+        String normalized = normalize(text);
+        Matcher matcher = TEXT_TOKEN.matcher(normalized);
+        Set<String> tokens = new LinkedHashSet<>();
+        while (matcher.find()) {
+            String token = matcher.group();
+            if (token.codePoints().allMatch(cp -> Character.UnicodeScript.of(cp) == Character.UnicodeScript.HAN)) {
+                int[] points = token.codePoints().toArray();
+                if (points.length == 1) {
+                    tokens.add(token);
+                } else {
+                    tokens.add(token);
+                    for (int i = 0; i < points.length - 1; i++) {
+                        tokens.add(new String(points, i, 2));
+                    }
+                }
+            } else if (token.length() > 1) {
+                tokens.add(token);
+            }
+        }
+        return tokens;
+    }
+
+    private static String normalize(String text) {
+        return Normalizer.normalize(text, Normalizer.Form.NFKC).toLowerCase(Locale.ROOT).trim();
     }
 }

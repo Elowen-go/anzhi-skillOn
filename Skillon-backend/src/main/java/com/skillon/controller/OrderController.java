@@ -196,6 +196,31 @@ public class OrderController {
     }
 
     /**
+     * 根据订单号获取订单详情，供订单通知跳转使用。
+     */
+    @GetMapping("/no/{orderNo}")
+    @PreAuthorize("isAuthenticated()")
+    public Response<OrderDTO> getOrderByNo(@PathVariable String orderNo, @AuthenticationPrincipal User currentUser) {
+        Order order = orderService.getByOrderNo(orderNo);
+        if (order == null) {
+            return Response.error(404, "订单不存在");
+        }
+        if (!isOrderParticipant(order, currentUser)) {
+            return Response.error(403, "无权访问该订单");
+        }
+        OrderDTO orderDTO = OrderDTO.fromOrder(order);
+        ServiceEntity service = serviceService.getServiceById(order.getServiceId());
+        if (service != null) {
+            orderDTO.setServiceName(service.getTitle());
+        }
+        User user = userService.getById(order.getUserId());
+        if (user != null) {
+            orderDTO.setUserName(user.getUsername() != null ? user.getUsername() : user.getNickname());
+        }
+        return Response.success(orderDTO);
+    }
+
+    /**
      * 更新订单状态
      * @param orderId 订单ID或错误信息
      * @param status 订单状态或错误信息

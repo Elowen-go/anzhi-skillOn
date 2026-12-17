@@ -24,6 +24,14 @@ export const refundApi = {
     })
   },
 
+  getMerchantRefunds: () => request({ url: '/refunds/merchant', method: 'get' }),
+
+  respondAsMerchant: (id: Id, merchantStatus: number, merchantNotes: string) => request({
+    url: `/refunds/${id}/merchant-response`,
+    method: 'put',
+    params: { merchantStatus, merchantNotes }
+  }),
+
   getById: (id: Id) => {
     return request({
       url: `/refunds/${id}`,

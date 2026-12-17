@@ -1,9 +1,8 @@
-import { get } from '../../utils/request';
-import { API_URLS } from '../../utils/config';
+import { getServices } from '../../api/service';
 import type { Service } from '../../types';
 
 interface ServiceCard {
-  id: number;
+  id: string | number;
   title: string;
   description: string;
   price: number;
@@ -11,6 +10,7 @@ interface ServiceCard {
   merchantInitial: string;
   coverImage: string;
   rating: number;
+  ratingText: string;
   viewCount: number;
   salesCount: number;
   city: string;
@@ -32,11 +32,12 @@ Page({
     currentTab: 'recommend',
     headerTopPadding: 56,
     menuRightSpace: 96,
-    unreadCount: 3,
+    unreadCount: 0,
     page: 1,
     size: 10,
     hasMore: true,
     loading: false,
+    loadError: false,
     marketTabs: [
       { id: 'recommend', name: '推荐' },
       { id: 'latest', name: '最新' },
@@ -57,7 +58,7 @@ Page({
       { value: '0-100', label: '100元以内' },
       { value: '100-500', label: '100-500元' },
       { value: '500-1000', label: '500-1000元' },
-      { value: '1000+', label: '1000元以上' }
+      { value: '1000-999999', label: '1000元以上' }
     ]
   },
 
@@ -102,7 +103,7 @@ Page({
     });
   },
 
-  normalizeService(service: Service, index: number): ServiceCard {
+  normalizeService(service: Service): ServiceCard {
     const source = service as Service & {
       coverImage?: string;
       city?: string;
@@ -112,7 +113,7 @@ Page({
     const category = this.data.categoryOptions.find(item => item.value === String(source.categoryId));
     const coverImage = source.coverImage || (source.images ? source.images.split(',')[0] : '');
     const merchantName = source.merchantName || '认证服务商';
-    const fallbackTags = [category?.label || '技能服务', index % 2 === 0 ? '支持定制' : '快速响应'];
+    const fallbackTags = [category?.label || '技能服务'];
 
     return {
       id: source.id,
@@ -122,13 +123,14 @@ Page({
       merchantName,
       merchantInitial: merchantName.slice(0, 1),
       coverImage,
-      rating: source.rating || 5,
+      rating: source.rating || 0,
+      ratingText: source.rating ? `${Number(source.rating).toFixed(1)} 分` : '暂无评分',
       viewCount: source.viewCount || 0,
       salesCount: source.salesCount || 0,
-      city: source.city || ['上海', '北京', '杭州', '深圳'][index % 4],
+      city: source.city || '位置未填写',
       categoryName: source.categoryName || category?.label || '技能服务',
-      badge: index === 0 ? '平台推荐' : '有技能',
-      online: true,
+      badge: '技能服务',
+      online: false,
       tags: source.tags ? source.tags.split(',').filter(Boolean).slice(0, 3) : fallbackTags
     };
   },
@@ -142,43 +144,24 @@ Page({
       if (searchKeyword) params.keyword = searchKeyword;
       if (selectedCategory) params.category = selectedCategory;
       if (selectedSort) params.sort = selectedSort;
-      if (selectedPrice) {
-        const [minPrice, maxPrice] = selectedPrice.split('-');
-        if (minPrice) params.minPrice = minPrice;
-        if (maxPrice) params.maxPrice = maxPrice;
-      }
+      if (selectedPrice) params.priceRange = selectedPrice;
 
-      const data = await get(API_URLS.service.search, params, false);
-      const services = (data?.data || data || []) as Service[];
-      const normalized = services.map((item, index) => this.normalizeService(item, index));
+      const data = await getServices(params);
+      const normalized = data.records.map(item => this.normalizeService(item));
       const nextList = page === 1 ? normalized : [...this.data.serviceList, ...normalized];
-      const total = data?.total || normalized.length;
+      const total = data.total;
       this.setData({
         serviceList: nextList,
         hasMore: nextList.length < total,
-        loading: false
+        loading: false,
+        loadError: false
       });
     } catch (error) {
       console.error('加载服务失败:', error);
-      this.loadMockData(page === 1);
-      this.setData({ loading: false });
+      this.setData({ loading: false, loadError: true, serviceList: page === 1 ? [] : this.data.serviceList });
     } finally {
       callback?.();
     }
-  },
-
-  loadMockData(isRefresh: boolean) {
-    const raw = [
-      { id: 1, title: '品牌视觉与 Logo 设计，提供三套方案并支持修改', description: '适合个人品牌、工作室和初创团队。', price: 199, merchantName: '青禾设计', images: 'https://design.gemcoder.com/staticResource/echoAiSystemImages/e87a24a200013de3fdbe032df8edebf2.png', rating: 4.9, viewCount: 1500, salesCount: 86, categoryId: 1 },
-      { id: 2, title: '前端页面开发与响应式适配，可按设计稿还原', description: 'Vue、微信小程序和企业展示站均可沟通。', price: 599, merchantName: '代码工坊', images: 'https://design.gemcoder.com/staticResource/echoAiSystemImages/a2cf960960aaaecd957b75a96c871849.png', rating: 5, viewCount: 980, salesCount: 42, categoryId: 2 },
-      { id: 3, title: '商业人像与产品摄影，含基础精修和交付', description: '支持同城预约，成片风格可提前确认。', price: 299, merchantName: '光影摄影', images: 'https://design.gemcoder.com/staticResource/echoAiSystemImages/81f05abddd71a0167719f03239bc7d6d.png', rating: 4.8, viewCount: 768, salesCount: 35, categoryId: 6 },
-      { id: 4, title: '商务 PPT 设计与内容排版，让表达更清楚', description: '路演、汇报、答辩均可，支持加急。', price: 159, merchantName: '简报研究所', images: 'https://design.gemcoder.com/staticResource/echoAiSystemImages/9ec7f15894c65340e3aa9947434505f4.png', rating: 4.7, viewCount: 2000, salesCount: 121, categoryId: 1 }
-    ] as Service[];
-    const mockServices = raw.map((item, index) => this.normalizeService(item, index));
-    this.setData({
-      serviceList: isRefresh ? mockServices : [...this.data.serviceList, ...mockServices],
-      hasMore: false
-    });
   },
 
   resetAndLoad(callback?: () => void) {

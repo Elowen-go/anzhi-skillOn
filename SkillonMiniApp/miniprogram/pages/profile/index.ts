@@ -1,96 +1,64 @@
-import { getUserInfo, isLoggedIn } from '../../utils/storage';
+import { getOrders } from '../../api/order';
+import { getUser } from '../../api/user';
+import { getUserCoupons } from '../../api/coupon';
+import { getMessages } from '../../api/message';
+import { getCurrentUserId, getUserInfo, isLoggedIn, logout } from '../../utils/storage';
+import { requireLogin } from '../../utils/auth';
+import { resolveAssetUrl } from '../../utils/url';
+import type { User } from '../../types';
+
+const getDisplayName = (user?: Partial<User> | null): string => String(user?.nickname || user?.username || '技能用户').trim() || '技能用户';
+const getAvatarUrl = (avatar?: string | null): string => {
+  const value = String(avatar || '').trim();
+  return value ? resolveAssetUrl(value) : '';
+};
+const getAvatarInitial = (name: string): string => name.trim().slice(0, 1) || 'S';
 
 Page({
   data: {
-    userInfo: {} as Record<string, any>,
-    isLoggedIn: false,
-    headerTopPadding: 78,
-    avatarUrl: 'https://mmbiz.qpic.cn/mmbiz/icTdbqWNOwNRna42FI242Lcia07jQodd2FJGIYQfG0LAJGFxM4FbnQP6yfMxBgJ0F3YRqJCJ1aPAK2dQagdusBZg/0',
-    displayName: '安之',
-    creditScore: 100,
-    followingCount: 0,
-    followerCount: 0,
-    couponCount: 3,
-    orderCount: 0,
-    unreadCount: 3,
-    skillTags: ['编程', '摄影'],
-    shortcutList: [
-      { action: 'liked', icon: '♥', label: '我喜欢的', color: 'pink' },
-      { action: 'favorites', icon: '★', label: '我的收藏', color: 'yellow' },
-      { action: 'history', icon: '●', label: '浏览足迹', color: 'green' },
-      { action: 'matching', icon: '⌁', label: '技能匹配', color: 'blue' }
-    ]
+    userInfo: null as User | null, isLoggedIn: false, headerTopPadding: 78, avatarUrl: '', avatarInitial: 'S', displayName: '点击登录', creditScore: 0,
+    followingCount: 0, followerCount: 0, couponCount: 0, orderCount: 0, unreadCount: 0, skillTags: [] as string[],
+    shortcutList: [{ action: 'liked', icon: '♥', label: '我喜欢的', color: 'pink' }, { action: 'favorites', icon: '★', label: '我的收藏', color: 'yellow' }, { action: 'history', icon: '●', label: '浏览足迹', color: 'green' }, { action: 'matching', icon: '⌁', label: '技能匹配', color: 'blue' }]
   },
-
-  onLoad() {
-    this.setSafeArea();
-    this.checkLogin();
-  },
-
-  onShow() {
-    wx.hideTabBar({ animation: false });
-    this.checkLogin();
-  },
-
-  setSafeArea() {
-    const systemInfo = wx.getSystemInfoSync();
-    const menuButton = wx.getMenuButtonBoundingClientRect();
-    const statusBarHeight = systemInfo.statusBarHeight || 24;
-    this.setData({
-      headerTopPadding: Math.max(statusBarHeight + 52, menuButton.bottom + 18)
-    });
-  },
-
-  checkLogin() {
+  onLoad() { this.setSafeArea(); this.checkLogin(); },
+  onShow() { wx.hideTabBar({ animation: false }); this.checkLogin(); },
+  setSafeArea() { const systemInfo = wx.getSystemInfoSync(); const menuButton = wx.getMenuButtonBoundingClientRect(); this.setData({ headerTopPadding: Math.max((systemInfo.statusBarHeight || 24) + 52, menuButton.bottom + 18) }); },
+  async checkLogin() {
     const loggedIn = isLoggedIn();
-    const user = getUserInfo() || {};
+    const cached = getUserInfo() || {};
+    if (!loggedIn) { this.setData({ isLoggedIn: false, userInfo: null, avatarUrl: '', avatarInitial: 'S', displayName: '点击登录', creditScore: 0, couponCount: 0, orderCount: 0, unreadCount: 0 }); return; }
+    try { const user = await getUser(String(cached.id)); const displayName = getDisplayName(user); this.setData({ isLoggedIn: true, userInfo: user, avatarUrl: getAvatarUrl(user.avatar), avatarInitial: getAvatarInitial(displayName), displayName, creditScore: user.creditScore || 0, skillTags: user.city ? [user.city] : [] }); }
+    catch (_error) { const displayName = getDisplayName(cached); this.setData({ isLoggedIn: true, userInfo: cached, avatarUrl: getAvatarUrl(cached.avatar), avatarInitial: getAvatarInitial(displayName), displayName, creditScore: Number(cached.creditScore || 0) }); }
+    const userId = getCurrentUserId();
+    if (!userId) return;
+    const [orders, coupons, messages] = await Promise.allSettled([getOrders(userId, { page: 1, size: 1 }), getUserCoupons(userId), getMessages(userId)]);
     this.setData({
-      isLoggedIn: loggedIn,
-      userInfo: user,
-      avatarUrl: user.avatar || this.data.avatarUrl,
-      displayName: loggedIn ? (user.nickname || user.username || '技能用户') : '点击登录',
-      creditScore: user.creditScore || 100
+      orderCount: orders.status === 'fulfilled' ? orders.value.total : 0,
+      couponCount: coupons.status === 'fulfilled' ? coupons.value.filter(item => item.status === 0).length : 0,
+      unreadCount: messages.status === 'fulfilled' ? messages.value.records.filter(item => item.isRead === 0).length : 0
     });
   },
-
-  editProfile() {
-    wx.showToast({
-      title: this.data.isLoggedIn ? '资料编辑页待接入' : '登录功能待接入',
-      icon: 'none'
-    });
+  editProfile() { if (requireLogin('/pages/profile/edit')) wx.navigateTo({ url: '/pages/profile/edit' }); },
+  shareProfile() { wx.showShareMenu({ withShareTicket: true }); wx.showToast({ title: '可通过右上角分享', icon: 'none' }); },
+  onAvatarError() { this.setData({ avatarUrl: '' }); },
+  openSkillPublisher(e: WechatMiniprogram.TouchEvent) {
+    if (!requireLogin('/pages/profile/index')) return;
+    const mode = e.currentTarget.dataset.mode === 'demand' ? 'demand' : 'exchange';
+    wx.navigateTo({ url: `/pages/skill/create?mode=${mode}` });
   },
-
-  shareProfile() {
-    wx.showShareMenu({ withShareTicket: true });
-    wx.showToast({ title: '可通过右上角分享', icon: 'none' });
-  },
-
-  enableNotifications() {
-    wx.showToast({ title: '已开启站内消息提醒', icon: 'success' });
-  },
-
-  handleAction(e: any) {
-    const action = e.currentTarget.dataset.action as string;
-    const routes: Record<string, string> = {
-      wallet: '/pages/coupons/list',
-      orders: '/pages/orders/list',
-      skills: '/pages/skill/create?mode=exchange',
-      matching: '/pages/skill/list'
-    };
-
-    if (routes[action]) {
-      wx.navigateTo({ url: routes[action] });
-      return;
+  openMessages() {
+    if (requireLogin('/pages/messages/index')) {
+      wx.switchTab({ url: '/pages/messages/index' });
     }
-
-    const messages: Record<string, string> = {
-      liked: '喜欢列表待接入',
-      favorites: '收藏列表待接入',
-      history: '浏览足迹待接入',
-      evaluation: '评价页面待接入',
-      service: '客服功能待接入',
-      settings: '设置页面待接入'
-    };
-    wx.showToast({ title: messages[action] || '功能开发中', icon: 'none' });
+  },
+  logout() { wx.showModal({ title: '退出登录', content: '退出后需要重新登录才能使用订单和交换功能', success: ({ confirm }) => { if (confirm) { logout(); this.checkLogin(); } } }); },
+  handleAction(e: WechatMiniprogram.TouchEvent) {
+    const action = e.currentTarget.dataset.action as string;
+    if (!isLoggedIn() && action !== 'history') { requireLogin('/pages/profile/index'); return; }
+    const routes: Record<string, string> = { wallet: '/pages/coupons/list', orders: '/pages/orders/list', matching: '/pages/skill/list?mode=match', favorites: '/pages/profile/collections', liked: '/pages/profile/collections', evaluation: '/pages/profile/evaluations', history: '/pages/profile/history' };
+    if (routes[action]) { wx.navigateTo({ url: routes[action] }); return; }
+    if (action === 'service') { wx.showModal({ title: '客服入口', content: '请通过消息中心联系服务方；平台客服能力将在微信后台配置后开放。', showCancel: false }); return; }
+    if (action === 'settings') { wx.navigateTo({ url: '/pages/profile/settings' }); return; }
+    wx.showToast({ title: '该功能正在完善', icon: 'none' });
   }
 });

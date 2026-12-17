@@ -131,7 +131,7 @@
               </div>
               <div class="service-footer">
                 <div class="service-merchant">
-                  <img :src="service.avatar ? getImageUrl(service.avatar) : '/api/placeholder/40'" :alt="service.merchantName" class="merchant-avatar" />
+                  <NameAvatar :src="service.avatar" :name="service.merchantName" fallback-name="商家" />
                   <span>{{ service.merchantName }}</span>
                 </div>
                 <button class="service-view-btn">查看</button>
@@ -162,8 +162,7 @@
             <div class="skill-info">
               <h4 class="skill-title">{{ skill.title }}</h4>
               <div class="match-author">
-                <img v-if="skill.userAvatar" :src="getImageUrl(skill.userAvatar)" class="match-avatar" />
-                <span class="match-avatar-placeholder" v-else>{{ skill.username?.charAt(0) || '?' }}</span>
+                <NameAvatar :src="skill.userAvatar" :name="skill.username" fallback-name="未知用户" :size="24" />
                 <span>{{ skill.username || '未知用户' }}</span>
                 <span v-if="skill.city && !/^\d+$/.test(skill.city)" class="match-city">{{ skill.city }}</span>
               </div>
@@ -196,6 +195,7 @@ import { categoryApi, type Category } from '../../api/category'
 import { getImageUrl } from '../../utils/url'
 import type { Id } from '../../types'
 import heroImage from '../../assets/skill-exchange-hero.png'
+import NameAvatar from '../../components/NameAvatar.vue'
 
 // 服务类型定义
 interface Service {
@@ -1007,16 +1007,9 @@ const getLearnType = (learnType: number | string): string => {
 .service-merchant {
   display: flex;
   align-items: center;
+  gap: 8px;
   font-size: 14px;
   color: #857F79;
-}
-
-.merchant-avatar {
-  width: 32px;
-  height: 32px;
-  border-radius: 50%;
-  margin-right: 8px;
-  object-fit: cover;
 }
 
 .service-view-btn {
@@ -1128,26 +1121,6 @@ const getLearnType = (learnType: number | string): string => {
   font-size: 13px;
   color: #857F79;
   margin-bottom: 10px;
-}
-
-.match-avatar {
-  width: 24px;
-  height: 24px;
-  border-radius: 50%;
-  object-fit: cover;
-}
-
-.match-avatar-placeholder {
-  width: 24px;
-  height: 24px;
-  border-radius: 50%;
-  background: #D4A373;
-  color: #fff;
-  font-size: 12px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
 }
 
 .match-city {

@@ -55,21 +55,25 @@ public class SkillExchangeMatchServiceImpl implements SkillExchangeMatchService 
             return new ArrayList<>();
         }
 
-        // 使用 Map 去重，保留最高分
+        // Keep the strongest source-skill pair for each candidate skill, not each user.
         java.util.Map<Long, SkillExchangeMatchDTO> matchMap = new java.util.HashMap<>();
         for (SkillExchange target : userSkillExchanges) {
-            List<SkillExchangeMatchDTO> matches = findMatchesForSkillExchange(target.getId(), limit);
+            List<SkillExchangeMatchDTO> matches = findMatchesForSkillExchange(target.getId(), Integer.MAX_VALUE);
             for (SkillExchangeMatchDTO match : matches) {
-                Long candidateId = match.getSkillExchange().getId();
-                if (!matchMap.containsKey(candidateId) || 
-                    match.getMatchScore() > matchMap.get(candidateId).getMatchScore()) {
-                    matchMap.put(candidateId, match);
+                match.setSourceSkillExchangeId(target.getId());
+                match.setSourceSkillTitle(target.getTitle());
+                match.setSourceICan(target.getICan());
+                match.setSourceIWant(target.getIWant());
+                Long candidateSkillId = match.getSkillExchange().getId();
+                if (!matchMap.containsKey(candidateSkillId) ||
+                    match.getMatchScore() > matchMap.get(candidateSkillId).getMatchScore()) {
+                    matchMap.put(candidateSkillId, match);
                 }
             }
         }
 
         List<SkillExchangeMatchDTO> allMatches = new ArrayList<>(matchMap.values());
-        allMatches.sort(Comparator.comparingDouble(SkillExchangeMatchDTO::getMatchScore).reversed());
+        sortMatches(allMatches);
         
         List<SkillExchangeMatchDTO> result = allMatches.stream()
             .limit(limit)
@@ -109,8 +113,7 @@ public class SkillExchangeMatchServiceImpl implements SkillExchangeMatchService 
             }
         }
 
-        matches.sort(Comparator.comparingDouble(SkillExchangeMatchDTO::getMatchScore).reversed());
-        
+        sortMatches(matches);
         return matches.stream()
             .limit(limit)
             .toList();
@@ -147,51 +150,38 @@ public class SkillExchangeMatchServiceImpl implements SkillExchangeMatchService 
         match.setSkillExchange(dto);
 
         double score = 0.0;
-        StringBuilder reasonBuilder = new StringBuilder();
-
-        double skillMatch = calculateSkillMatchScore(target, candidate);
+        double wantToProvide = TextSimilarityUtil.calculateCosineSimilarity(target.getIWant(), candidate.getICan());
+        double provideToWant = TextSimilarityUtil.calculateCosineSimilarity(target.getICan(), candidate.getIWant());
+        double skillMatch = (wantToProvide + provideToWant) / 2;
         if (skillMatch > 0) {
-            score += skillMatch * 0.6;
+            score += skillMatch * 0.8;
             match.setSkillMatch(true);
-            match.setSkillMatchReason(generateSkillMatchReason(skillMatch));
+            match.setSkillMatchReason(generateSkillMatchReason(skillMatch, wantToProvide, provideToWant));
         }
 
         boolean cityMatch = target.getCity() != null && target.getCity().equals(candidate.getCity());
         if (cityMatch) {
-            score += 0.15;
+            score += 0.04;
             match.setLocationMatch(true);
             match.setLocationMatchReason("同城市: " + target.getCity());
         }
 
         boolean categoryMatch = target.getCategoryId() != null && target.getCategoryId().equals(candidate.getCategoryId());
         if (categoryMatch) {
-            score += 0.15;
+            score += 0.04;
             match.setCategoryMatch(true);
             match.setCategoryMatchReason("同类技能");
         }
 
         double tagMatch = calculateTagMatchScore(target, candidate);
         if (tagMatch > 0) {
-            score += tagMatch * 0.1;
+            score += tagMatch * 0.12;
         }
 
         match.setMatchScore(Math.min(1.0, score));
         match.setMatchReason(generateOverallReason(match, score));
 
         return match;
-    }
-    
-    /**
-     * 计算服务交换技能匹配分数
-     * @param target 目标服务交换
-     * @param candidate 候选服务交换
-     * @return 匀能匹配分数
-     */
-    private double calculateSkillMatchScore(SkillExchange target, SkillExchange candidate) {
-        double score1 = TextSimilarityUtil.calculateCosineSimilarity(target.getIWant(), candidate.getICan());
-        double score2 = TextSimilarityUtil.calculateCosineSimilarity(target.getICan(), candidate.getIWant());
-        
-        return (score1 + score2) / 2;
     }
     
     /**
@@ -212,14 +202,12 @@ public class SkillExchangeMatchServiceImpl implements SkillExchangeMatchService 
      * @param score 值能匹配分数
      * @return 匹配描述
      */
-    private String generateSkillMatchReason(double score) {
-        if (score >= 0.6) {
-            return "完美匹配！技能高度互补";
-        } else if (score >= 0.3) {
-            return "技能比较匹配";
-        } else {
-            return "有一定匹配度";
-        }
+    private String generateSkillMatchReason(double score, double wantToProvide, double provideToWant) {
+        if (score >= 0.6) return "双方技能需求高度互补";
+        if (wantToProvide > 0 && provideToWant > 0) return "双方技能方向可以互补";
+        if (wantToProvide > 0) return "对方能提供你想学习的技能";
+        if (provideToWant > 0) return "对方想学习你能提供的技能";
+        return "技能方向有一定关联";
     }
     
     /**
@@ -245,5 +233,10 @@ public class SkillExchangeMatchServiceImpl implements SkillExchangeMatchService 
             return "推荐给你";
         }
         return String.join("，", reasons);
+    }
+
+    private void sortMatches(List<SkillExchangeMatchDTO> matches) {
+        matches.sort(Comparator.comparingDouble(SkillExchangeMatchDTO::getMatchScore).reversed()
+            .thenComparing(match -> match.getSkillExchange().getId()));
     }
 }

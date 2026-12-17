@@ -124,7 +124,7 @@ public class SecurityConfig {
 
                 // 公开API - 支付宝支付接口
                 .requestMatchers("/api/alipay/notify", "/alipay/notify", "/api/alipay/return", "/alipay/return").permitAll()
-                .requestMatchers("/api/alipay/pay/**", "/alipay/pay/**").authenticated()
+                .requestMatchers("/api/alipay/pay/**", "/alipay/pay/**", "/api/alipay/sync/**", "/alipay/sync/**").authenticated()
 
                 // 公开API - 其他
                 .requestMatchers("/auth/**").permitAll()

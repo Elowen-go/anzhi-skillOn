@@ -39,6 +39,22 @@ public class RefundController {
         return result ? Response.success(true) : Response.error(400, "订单当前状态不允许申请退款");
     }
 
+    @GetMapping("/merchant")
+    @PreAuthorize("hasRole('MERCHANT')")
+    public Response<List<Refund>> getMerchantRefunds(@AuthenticationPrincipal User user) {
+        return Response.success(refundService.getByMerchantUserId(user.getId()));
+    }
+
+    @PutMapping("/{id}/merchant-response")
+    @PreAuthorize("hasRole('MERCHANT')")
+    public Response<Boolean> respondToRefund(@PathVariable Long id,
+                                             @RequestParam Integer merchantStatus,
+                                             @RequestParam(required = false) String merchantNotes,
+                                             @AuthenticationPrincipal User user) {
+        boolean result = refundService.respondToRefund(id, user.getId(), merchantStatus, merchantNotes);
+        return result ? Response.success(true) : Response.error(400, "退款申请已处理或不属于当前商家");
+    }
+
     /**
      * 获取订单退款
      * @param orderId 订单ID或错误信息

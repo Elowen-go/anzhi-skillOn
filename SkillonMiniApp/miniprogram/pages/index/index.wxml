@@ -1,22 +1,25 @@
 <view class="home-page">
   <view class="home-header" style="padding-top: {{headerTopPadding}}px;">
     <view class="top-row" style="padding-right: {{menuRightSpace}}px;">
-      <view class="search-box" bindtap="focusSearch">
-        <text class="search-icon">⌕</text>
+      <view class="search-box" hover-class="search-box-hover" hover-stay-time="80" bindtap="focusSearch" aria-label="搜索技能交换">
+        <view class="search-trigger" catchtap="onSearch" role="button" aria-label="搜索"><text class="search-icon">⌕</text></view>
         <input
           class="search-input"
+          focus="{{searchFocused}}"
           value="{{searchKeyword}}"
-          placeholder="可以搜索技能或服务"
+          placeholder="搜索技能"
           placeholder-class="search-placeholder"
           confirm-type="search"
           bindinput="onSearchInput"
           bindconfirm="onSearch"
+          bindblur="onSearchBlur"
         />
+        <view wx:if="{{searchKeyword.length > 0}}" class="search-clear" catchtap="clearSearch" role="button" aria-label="清空搜索">×</view>
       </view>
-      <view class="location-pill" bindtap="chooseLocation">
-        <text class="location-pin">⌖</text>
-        <text>{{location}}</text>
-        <text class="location-arrow">⌄</text>
+      <view class="location-pill" hover-class="location-pill-hover" hover-stay-time="80" bindtap="chooseLocation" aria-label="选择城市">
+        <text class="location-pin" aria-hidden="true"></text>
+        <text class="location-label">{{location}}</text>
+        <text class="location-arrow" aria-hidden="true"></text>
       </view>
     </view>
 
@@ -32,8 +35,9 @@
           <text wx:if="{{item.icon}}" class="topic-icon">{{item.icon}}</text>
           <text>{{item.name}}</text>
         </view>
-        <view class="filter-button" bindtap="showFeedFilter">
-          <text class="filter-icon">⌘</text>
+        <view class="filter-button {{sortMode !== 'latest' ? 'filter-button-active' : ''}}" bindtap="showFeedFilter">
+          <text class="filter-icon">⇅</text>
+          <text class="filter-text">{{sortLabel}}</text>
         </view>
       </view>
     </scroll-view>
@@ -41,9 +45,10 @@
 
   <view class="feed-content">
     <view class="feed-heading">
-      <view>
-        <text class="feed-title">{{currentTopicName}}</text>
-        <text class="feed-subtitle">发现附近正在发生的技能交换</text>
+      <view class="feed-heading-copy">
+        <text class="feed-title">{{activeSearchKeyword ? '搜索结果' : currentTopicName}}</text>
+        <text wx:if="{{activeSearchKeyword}}" class="feed-subtitle search-summary">关键词：{{activeSearchKeyword}} · {{currentTopicName}}</text>
+        <text class="feed-subtitle">{{location === '全国' ? '发现各地正在发生的技能交换' : '只看' + location + '的技能交换'}} · {{sortLabel}}排序</text>
       </view>
       <view class="refresh-button" bindtap="refreshFeed">
         <text>↻</text>
@@ -71,13 +76,17 @@
       >
         <view class="feed-user-row">
           <image
+            wx:if="{{item.userAvatar}}"
             class="feed-avatar"
-            src="{{item.userAvatar || defaultAvatar}}"
+            src="{{item.userAvatar}}"
             mode="aspectFill"
+            data-index="{{index}}"
+            binderror="onAvatarError"
           />
+          <view wx:else class="feed-avatar avatar-initial">{{item.userInitial || '技'}}</view>
           <view class="feed-user-info">
             <view class="feed-user-name-row">
-              <text class="feed-user-name">{{item.userNickname || item.username || '技能伙伴'}}</text>
+              <text class="feed-user-name">{{item.userDisplayName}}</text>
               <text wx:if="{{item.userId}}" class="verified-mark">✓</text>
             </view>
             <text class="feed-user-meta">{{item.city || location}} · {{item.learnType === 1 ? '线下交流' : '线上交流'}}</text>
@@ -106,17 +115,11 @@
 
         <view class="feed-footer">
           <view class="feed-stat-list">
-            <view class="feed-stat" catchtap="stopCardTap">
-              <text class="stat-icon">♡</text>
-              <text>{{item.likeCount || 0}}</text>
+            <view class="feed-stat">
+              <text>申请 {{item.applyCount || 0}}</text>
             </view>
-            <view class="feed-stat" catchtap="stopCardTap">
-              <text class="stat-icon">☆</text>
-              <text>{{item.favoriteCount || 0}}</text>
-            </view>
-            <view class="feed-stat" catchtap="stopCardTap">
-              <text class="stat-icon">◌</text>
-              <text>{{item.viewCount || 0}}</text>
+            <view class="feed-stat">
+              <text>浏览 {{item.viewCount || 0}}</text>
             </view>
           </view>
           <button class="exchange-button" catchtap="applySkill" data-id="{{item.id}}">申请交换</button>
@@ -126,9 +129,9 @@
 
     <view wx:else class="empty-state">
       <view class="empty-icon">✦</view>
-      <text class="empty-title">还没有找到相关交换</text>
-      <text class="empty-description">换个主题，或者发布你的技能吧</text>
-      <button class="empty-action" bindtap="openPublish">发布技能</button>
+      <text class="empty-title">{{loadError ? '加载失败' : '还没有找到相关交换'}}</text>
+      <text class="empty-description">{{loadError ? '请检查网络后重新加载' : (activeSearchKeyword ? '试试其他关键词，或调整当前分类、城市筛选' : '换个主题，或者发布你的技能吧')}}</text>
+      <button class="empty-action" bindtap="handleEmptyAction">{{loadError ? '重新加载' : (activeSearchKeyword ? '清空搜索' : '发布技能')}}</button>
     </view>
   </view>
 

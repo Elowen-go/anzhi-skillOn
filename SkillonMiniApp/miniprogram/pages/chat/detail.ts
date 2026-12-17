@@ -1,0 +1,19 @@
+import { getChatMessages, markChatRead, sendChatMessage } from '../../api/chat';
+import { API_URLS, STORAGE_KEYS } from '../../utils/config';
+import { getCurrentUserId, getUserInfo } from '../../utils/storage';
+import { resolveAssetUrl } from '../../utils/url';
+import type { ChatMessage } from '../../types';
+import { goBackOrSwitchTab } from '../../utils/subpage-navigation';
+interface ChatMessageCard extends ChatMessage { mine: boolean; }
+
+Page({
+  data: { conversationId: '', title: '聊天', messages: [] as ChatMessageCard[], inputValue: '', loading: true, sending: false, uploading: false, headerTopPadding: 52 },
+  onLoad(options: Record<string, string>) { const system = wx.getSystemInfoSync(); this.setData({ conversationId: options.id || '', title: options.name ? decodeURIComponent(options.name) : '聊天', headerTopPadding: (system.statusBarHeight || 24) + 8 }); if (options.id) this.loadMessages(options.id); },
+  async loadMessages(id: string) { try { const messages = await getChatMessages(id); const currentUserId = getCurrentUserId(); const normalizedMessages = messages.map(item => ({ ...item, type: Number(item.type || 1), content: Number(item.type || 1) === 2 ? resolveAssetUrl(item.content) : item.content, mine: String(item.senderId) === currentUserId })); this.setData({ messages: normalizedMessages, loading: false }); messages.filter(item => (item.isRead ?? 0) === 0 && String(item.senderId) !== currentUserId).forEach(item => { void markChatRead(item.id); }); } catch (_error) { this.setData({ loading: false }); } },
+  goBack() { goBackOrSwitchTab('/pages/messages/index'); },
+  onInput(e: WechatMiniprogram.Input) { this.setData({ inputValue: e.detail.value }); },
+  async send() { const content = this.data.inputValue.trim(); const userId = getCurrentUserId(); if (!content || this.data.sending) return; if (!userId) { wx.showToast({ title: '请先登录后再发送', icon: 'none' }); return; } if (!this.data.conversationId) { wx.showToast({ title: '聊天会话无效，请返回重试', icon: 'none' }); return; } this.setData({ sending: true }); try { await sendChatMessage({ conversationId: this.data.conversationId, content, senderId: userId, type: 1 }); this.setData({ inputValue: '' }); await this.loadMessages(this.data.conversationId); } catch (_error) { } finally { this.setData({ sending: false }); } },
+  chooseImage() { if (this.data.sending || this.data.uploading) return; if (!getCurrentUserId()) { wx.showToast({ title: '请先登录后再发送图片', icon: 'none' }); return; } if (!this.data.conversationId) { wx.showToast({ title: '聊天会话无效，请返回重试', icon: 'none' }); return; } wx.chooseMedia({ count: 1, mediaType: ['image'], sourceType: ['album', 'camera'], sizeType: ['compressed'], success: (res) => { const filePath = res.tempFiles[0]?.tempFilePath; if (filePath) this.uploadAndSendImage(filePath); } }); },
+  uploadAndSendImage(filePath: string) { const token = wx.getStorageSync(STORAGE_KEYS.USER_TOKEN) as string; const userId = getCurrentUserId(); if (!token || !userId) { wx.showToast({ title: '登录状态已失效，请重新登录', icon: 'none' }); return; } this.setData({ uploading: true }); wx.uploadFile({ url: API_URLS.file.upload, filePath, name: 'file', header: { Authorization: `Bearer ${token}` }, success: async (res) => { try { const response = JSON.parse(res.data) as { code?: number; data?: string; message?: string }; if (!response.data || (response.code !== 0 && response.code !== 200)) { wx.showToast({ title: response.message || '图片上传失败', icon: 'none' }); return; } await sendChatMessage({ conversationId: this.data.conversationId, content: response.data, senderId: userId, type: 2 }); await this.loadMessages(this.data.conversationId); } catch (_error) { wx.showToast({ title: '图片发送失败，请重试', icon: 'none' }); } finally { this.setData({ uploading: false }); } }, fail: () => { this.setData({ uploading: false }); wx.showToast({ title: '图片上传失败，请重试', icon: 'none' }); } }); },
+  getAvatar() { const user = getUserInfo(); return user?.avatar || ''; }
+});

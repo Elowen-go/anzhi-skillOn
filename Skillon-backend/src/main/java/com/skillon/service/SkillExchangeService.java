@@ -10,8 +10,9 @@ import java.util.List;
 public interface SkillExchangeService extends IService<SkillExchange> {
     SkillExchange createSkillExchange(SkillExchange skillExchange);
     List<SkillExchange> getSkillExchangesByUserId(Long userId);
-    Page<SkillExchange> searchSkillExchanges(String keyword, Long categoryId, String city, int page, int size);
+    Page<SkillExchange> searchSkillExchanges(String keyword, Long categoryId, String city, String sort, int page, int size);
     List<SkillExchange> getSkillExchangesByCity(String city);
+    List<String> getAvailableCities();
     SkillExchange applySkillExchange(Long skillExchangeId, Long applicantId, String applyDescription);
     List<SkillExchangeApply> getApplicationsBySkillExchangeId(Long skillExchangeId);
     SkillExchangeApply getApplicationById(Long applicationId);

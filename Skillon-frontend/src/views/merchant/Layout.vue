@@ -23,6 +23,10 @@
           <el-icon><Ticket /></el-icon>
           <template #title>订单管理</template>
         </el-menu-item>
+        <el-menu-item index="/merchant/refund-manage">
+          <el-icon><Warning /></el-icon>
+          <template #title>售后管理</template>
+        </el-menu-item>
         <el-menu-item index="/merchant/evaluation-manage">
           <el-icon><Star /></el-icon>
           <template #title>评价管理</template>
@@ -364,6 +368,8 @@ const updateBreadcrumb = () => {
     breadcrumbArr.push({ title: '服务管理', path: '/merchant/service-manage' })
   } else if (path.includes('/order-manage')) {
     breadcrumbArr.push({ title: '订单管理', path: '/merchant/order-manage' })
+  } else if (path.includes('/refund-manage')) {
+    breadcrumbArr.push({ title: '售后管理', path: '/merchant/refund-manage' })
   } else if (path.includes('/evaluation-manage')) {
     breadcrumbArr.push({ title: '评价管理', path: '/merchant/evaluation-manage' })
   } else if (path.includes('/complaint-manage')) {

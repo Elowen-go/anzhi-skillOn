@@ -95,6 +95,8 @@ import { ElMessage } from 'element-plus'
 import { CreditCard, Wallet, Shop } from '@element-plus/icons-vue'
 import { orderApi } from '../../api/order'
 import { paymentMethodApi } from '../../api/payment'
+import { alipayApi } from '../../api/alipay'
+import { getPendingPayments, rememberPendingPayment, rememberPaymentWindow, paymentResultLocation } from '../../utils/pendingPayment'
 
 const router = useRouter()
 const route = useRoute()
@@ -189,6 +191,11 @@ const loadOrderDetail = async () => {
       router.push('/user/orders')
       return
     }
+
+    if (getPendingPayments().includes(orderId)) {
+      await router.replace(paymentResultLocation(orderId))
+      return
+    }
     
     const orderData = await orderApi.getOrderDetail(orderId) as any
     
@@ -201,6 +208,11 @@ const loadOrderDetail = async () => {
     let actualOrderData = orderData.data
     if (actualOrderData?.data) {
       actualOrderData = actualOrderData.data
+    }
+
+    if (actualOrderData.status !== 0) {
+      await router.replace(`/user/order/${orderId}`)
+      return
     }
     
     order.value = {
@@ -277,6 +289,7 @@ const handlePay = async () => {
   }
   
   loading.value = true
+  let cashier: Window | null = null
   try {
     const orderId = route.query.orderId as string
     if (!orderId) {
@@ -287,40 +300,26 @@ const handlePay = async () => {
     
     // 如果是支付宝支付，调用支付宝接口
     if (paymentMethod.value === '2') {
-      const response = await fetch(`/api/alipay/pay/${orderId}`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${localStorage.getItem('token') || ''}`
-        }
-      })
-      
-      if (!response.ok) {
-        ElMessage.error(`网络错误: ${response.status}`)
+      if (getPendingPayments().includes(orderId)) {
+        await router.replace(paymentResultLocation(orderId))
         return
       }
-      
-      const result = await response.json()
-      console.log('Alipay response:', result)
-      
-      if (result.code === 200) {
-        if (result.data && result.data.length > 0) {
-          // 创建表单并自动提交到支付宝
-          const div = document.createElement('div')
-          div.innerHTML = result.data
-          document.body.appendChild(div)
-          const form = div.querySelector('form')
-          if (form) {
-            console.log('Submitting form to Alipay...')
-            form.submit()
-          } else {
-            ElMessage.error('支付表单解析失败')
-          }
-        } else {
-          ElMessage.error('支付表单为空')
-        }
-      } else {
-        ElMessage.error(result.message || '支付创建失败')
+      // Open synchronously during the click so popup blockers can allow the cashier.
+      const target = `skillon-alipay-${orderId}-${Date.now()}`
+      cashier = window.open('', target)
+      const { data } = await alipayApi.createPayment(orderId)
+      const container = document.createElement('div')
+      container.innerHTML = data
+      const form = container.querySelector('form')
+      if (!form) throw new Error('支付表单解析失败')
+      rememberPendingPayment(orderId)
+      form.target = cashier && !cashier.closed ? target : '_self'
+      document.body.appendChild(container)
+      form.submit()
+      container.remove()
+      if (cashier && !cashier.closed) {
+        rememberPaymentWindow(orderId, cashier)
+        await router.replace(paymentResultLocation(orderId))
       }
     } else {
       // 其他支付方式，调用普通支付API
@@ -343,6 +342,7 @@ const handlePay = async () => {
       }
     }
   } catch (error) {
+    cashier?.close()
     ElMessage.error('支付失败，请稍后重试')
   } finally {
     loading.value = false
@@ -357,10 +357,21 @@ const handleCancel = () => {
 onMounted(() => {
   loadOrderDetail()
   startCountdown()
+  window.addEventListener('pageshow', recoverPayment)
+  window.addEventListener('focus', recoverPayment)
 })
+
+const recoverPayment = () => {
+  const orderId = route.query.orderId as string
+  if (orderId && getPendingPayments().includes(orderId)) {
+    void router.replace(paymentResultLocation(orderId))
+  }
+}
 
 onUnmounted(() => {
   stopCountdown()
+  window.removeEventListener('pageshow', recoverPayment)
+  window.removeEventListener('focus', recoverPayment)
 })
 </script>
 

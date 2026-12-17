@@ -69,16 +69,23 @@
         </el-form-item>
         <el-form-item label="封面图片">
           <el-upload
+            v-loading="uploadingCover"
             class="cover-image-uploader"
             :show-file-list="false"
+            :disabled="uploadingCover || loading"
+            accept="image/jpeg,image/png,image/webp,image/gif"
+            :http-request="uploadCoverImage"
             :on-success="handleCoverImageSuccess"
+            :on-error="handleCoverImageError"
             :before-upload="beforeCoverImageUpload"
-            action="/api/files/upload"
           >
-            <img v-if="skillForm.coverImage" :src="getImageUrl(skillForm.coverImage)" class="cover-image" />
+            <img v-if="skillForm.coverImage && !coverPreviewFailed" :src="getImageUrl(skillForm.coverImage)" class="cover-image" @error="coverPreviewFailed = true" />
+            <span v-else-if="coverPreviewFailed" class="cover-preview-error">预览加载失败，点击重新上传</span>
             <el-icon v-else class="cover-image-uploader-icon"><Plus /></el-icon>
           </el-upload>
-          <div class="cover-image-tip">建议上传 400x300 像素的图片</div>
+          <div class="cover-image-tip" :class="{ 'upload-error': coverUploadError }" role="status">
+            {{ uploadingCover ? '正在上传图片…' : coverUploadError || '支持 JPG、PNG、WebP、GIF，不超过 2MB，建议尺寸 400×300' }}
+          </div>
         </el-form-item>
         <el-form-item label="技能标签">
           <el-input
@@ -98,10 +105,10 @@
           </div>
         </el-form-item>
         <el-form-item>
-          <el-button type="primary" @click="submitForm" :loading="loading">
+          <el-button type="primary" @click="submitForm" :loading="loading" :disabled="uploadingCover">
             {{ isEditMode ? '编辑技能' : '发布技能' }}
           </el-button>
-          <el-button @click="resetForm">重置</el-button>
+          <el-button @click="resetForm" :disabled="uploadingCover || loading">重置</el-button>
           <el-button @click="navigateBack">返回</el-button>
         </el-form-item>
       </el-form>
@@ -112,12 +119,13 @@
 <script lang="ts" setup>
 import { ref, onMounted } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
-import { ElMessage } from 'element-plus'
+import { ElMessage, type UploadRequestOptions } from 'element-plus'
 import { Plus } from '@element-plus/icons-vue'
 import { skillExchangeApi } from '../../api/skillexchange'
 import { categoryApi } from '../../api/category'
 import { aiApi } from '../../api/ai'
 import { getImageUrl } from '../../utils/url'
+import { fileApi } from '../../api/file'
 
 const router = useRouter()
 const route = useRoute()
@@ -180,6 +188,9 @@ const tagInput = ref('')
 
 // 加载状态
 const loading = ref(false)
+const uploadingCover = ref(false)
+const coverUploadError = ref('')
+const coverPreviewFailed = ref(false)
 
 // 编辑模式
 const isEditMode = ref(false)
@@ -247,35 +258,55 @@ const removeTag = (index: number) => {
 
 // 封面图片上传前检查
 const beforeCoverImageUpload = (file: File) => {
-  const isJPG = file.type === 'image/jpeg'
-  const isPNG = file.type === 'image/png'
-  const isLt2M = file.size / 1024 / 1024 < 2
+  if (uploadingCover.value || loading.value) return false
+  coverUploadError.value = ''
+  const isImage = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'].includes(file.type)
 
-  if (!isJPG && !isPNG) {
-    ElMessage.error('上传封面图片只能是 JPG/PNG 格式!')
+  if (!isImage) {
+    coverUploadError.value = '请选择 JPG、PNG、WebP 或 GIF 图片'
+    ElMessage.error(coverUploadError.value)
     return false
   }
-  if (!isLt2M) {
-    ElMessage.error('上传封面图片大小不能超过 2MB!')
+  if (file.size === 0 || file.size > 2 * 1024 * 1024) {
+    coverUploadError.value = '图片不能为空，且大小不能超过 2MB'
+    ElMessage.error(coverUploadError.value)
     return false
   }
   return true
 }
 
-// 封面图片上传成功
-const handleCoverImageSuccess = (response: any) => {
-  if (response.code === 200) {
-    skillForm.value.coverImage = response.data
-    ElMessage.success('封面图片上传成功')
-  } else {
-    ElMessage.error(response.message || '封面图片上传失败')
+const uploadCoverImage = async ({ file }: UploadRequestOptions) => {
+  uploadingCover.value = true
+  coverUploadError.value = ''
+  try {
+    const response = await fileApi.uploadImage(file)
+    if (typeof response.data !== 'string' || !response.data.trim()) {
+      throw new Error('上传结果缺少图片地址，请重新上传')
+    }
+    return response
+  } finally {
+    uploadingCover.value = false
   }
 }
 
+// 封面图片上传成功
+const handleCoverImageSuccess = (response: { data: string }) => {
+  skillForm.value.coverImage = response.data
+  coverPreviewFailed.value = false
+  coverUploadError.value = ''
+  ElMessage.success('封面图片上传成功')
+}
 
+const handleCoverImageError = (error: Error) => {
+  coverUploadError.value = `${error.message || '封面图片上传失败'}，点击上传区域重试`
+}
 
 // 提交表单
 const submitForm = async () => {
+  if (uploadingCover.value) {
+    ElMessage.warning('图片正在上传，请稍候再发布')
+    return
+  }
   // 检查用户是否登录
   if (!localStorage.getItem('userId')) {
     ElMessage.error('请先登录后再发布技能')
@@ -345,6 +376,9 @@ const submitForm = async () => {
 
 // 重置表单
 const resetForm = () => {
+  if (uploadingCover.value || loading.value) return
+  coverUploadError.value = ''
+  coverPreviewFailed.value = false
   skillForm.value = {
     id: '',
     title: '',
@@ -587,6 +621,23 @@ const navigateBack = () => {
   font-size: 12px;
   color: #a69b8d;
   margin-top: 8px;
+}
+
+.cover-image-tip.upload-error {
+  color: #c45656;
+}
+
+.cover-preview-error {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 178px;
+  height: 178px;
+  padding: 16px;
+  box-sizing: border-box;
+  color: #857f79;
+  font-size: 13px;
+  text-align: center;
 }
 
 .tags-container {

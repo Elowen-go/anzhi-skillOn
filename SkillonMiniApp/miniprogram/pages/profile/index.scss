@@ -18,8 +18,8 @@ page {
   box-sizing: border-box;
   color: #ffffff;
   background:
-    radial-gradient(circle at 18% 15%, rgba(33, 71, 62, 0.45), transparent 30%),
-    linear-gradient(150deg, #282c2b 0%, #171a19 60%, #070a09 100%);
+    radial-gradient(circle at 18% 15%, rgba(77, 197, 165, 0.34), transparent 34%),
+    linear-gradient(150deg, #21483f 0%, #183a35 58%, #112b28 100%);
   border-radius: 0 0 42rpx 42rpx;
 }
 
@@ -39,6 +39,15 @@ page {
   background: linear-gradient(145deg, #c8fbeb, #43dfa9);
   border: 4rpx solid rgba(255, 255, 255, 0.78);
   border-radius: 50%;
+}
+
+.profile-avatar-placeholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #0b9271;
+  font-size: 48rpx;
+  font-weight: 700;
 }
 
 .profile-avatar-edit {
@@ -180,7 +189,8 @@ page {
   width: 48rpx;
   height: 48rpx;
   color: #ffffff;
-  font-size: 20rpx;
+  font-size: 19rpx;
+  font-weight: 700;
   background: #48b4f4;
   border-radius: 50%;
 }
@@ -354,9 +364,10 @@ page {
   margin-top: 22rpx;
 }
 
-.skill-card-tags text {
+.skill-card-tags view {
   flex: 1;
   padding: 12rpx 9rpx;
+  box-sizing: border-box;
   color: #9fbbb4;
   font-size: 19rpx;
   text-align: center;

@@ -1,7 +1,7 @@
 import { post, get } from '../../utils/request';
 import { API_URLS, STORAGE_KEYS } from '../../utils/config';
 import { isLoggedIn } from '../../utils/storage';
-import type { Category } from '../../types';
+import type { Category, SkillExchange } from '../../types';
 
 interface CategoryOption {
   id: string;
@@ -33,15 +33,7 @@ Page({
     tagInput: '',
     coverPreview: '',
     categoryName: '请选择技能分类',
-    categories: [
-      { id: '1', name: '设计' },
-      { id: '2', name: '编程' },
-      { id: '3', name: '视频' },
-      { id: '4', name: '音频' },
-      { id: '5', name: '写作' },
-      { id: '6', name: '摄影' },
-      { id: '7', name: '营销' }
-    ] as CategoryOption[],
+    categories: [] as CategoryOption[],
     form: {
       title: '',
       iCan: '',
@@ -100,6 +92,7 @@ Page({
       }
     } catch (error) {
       console.error('加载技能分类失败:', error);
+      wx.showToast({ title: '技能分类加载失败', icon: 'none' });
     }
   },
 
@@ -115,6 +108,10 @@ Page({
   },
 
   chooseCategory() {
+    if (this.data.categories.length === 0) {
+      wx.showToast({ title: '暂无可用技能分类', icon: 'none' });
+      return;
+    }
     wx.showActionSheet({
       itemList: this.data.categories.map(item => item.name),
       success: (res) => {
@@ -259,7 +256,7 @@ Page({
 
     this.setData({ submitting: true });
     try {
-      const created = await post(API_URLS.skill.create, payload);
+      const created = await post<SkillExchange>(API_URLS.skill.create, payload);
       wx.showToast({
         title: mode === 'demand' ? '需求发布成功' : '技能发布成功',
         icon: 'success',

@@ -1,30 +1,41 @@
-import { get } from '../../utils/request';
-import { API_URLS } from '../../utils/config';
+import { getCategoryTree } from '../../api/category';
+import { getSkillCities, getSkills } from '../../api/skill';
 import type { SkillExchange } from '../../types';
+import { getUserInfo } from '../../utils/storage';
+
+interface HomeTopic {
+  id: string;
+  name: string;
+  icon: string;
+  categoryId?: number;
+}
 
 Page({
   data: {
     searchKeyword: '',
+    searchFocused: false,
+    activeSearchKeyword: '',
     // Fallback values keep the first paint below the status bar while the
     // device metrics are being read. They are replaced in onLoad.
     headerTopPadding: 58,
     menuRightSpace: 98,
-    location: '安庆',
+    location: '全国',
+    locationValue: '',
     currentTopic: 'recommend',
     currentTopicName: '推荐',
-    unreadCount: 3,
-    defaultAvatar: 'https://mmbiz.qpic.cn/mmbiz/icTdbqWNOwNRna42FI242Lcia07jQodd2FJGIYQfG0LAJGFxM4FbnQP6yfMxBgJ0F3YRqJCJ1aPAK2dQagdusBZg/0',
-    topicList: [
-      { id: 'recommend', name: '推荐', icon: '' },
-      { id: 'following', name: '关注', icon: '' },
-      { id: 'design', name: '设计', icon: '✿' },
-      { id: 'photo', name: '相机', icon: '▣' },
-      { id: 'language', name: '语言', icon: '▮' },
-      { id: 'coding', name: '编程', icon: '⌘' }
-    ],
+    sortMode: 'latest',
+    sortLabel: '最新',
+    unreadCount: 0,
+    topicList: [{ id: 'recommend', name: '推荐', icon: '' }] as HomeTopic[],
+    cityOptions: ['全国'],
     hotSkills: [] as SkillExchange[],
-    loading: false
+    loading: false,
+    loadError: false
   },
+
+  searchTimer: undefined as ReturnType<typeof setTimeout> | undefined,
+  feedRequestId: 0,
+  unloaded: false,
 
   onLoad() {
     const systemInfo = wx.getSystemInfoSync();
@@ -37,11 +48,14 @@ Page({
     const horizontalPadding = 28 * windowWidth / 750;
     const topPadding = statusBarHeight + horizontalPadding;
 
+    const userCity = String(getUserInfo()?.city || '').trim();
     this.setData({
       headerTopPadding: topPadding,
-      menuRightSpace
+      menuRightSpace,
+      location: userCity || '全国',
+      locationValue: userCity
     });
-    this.loadHotSkills();
+    this.initializeFilters();
   },
 
   onShow() {
@@ -55,50 +69,112 @@ Page({
   },
 
   onUnload() {
-    // Non-tab pages do not render the native tab bar.
+    this.unloaded = true;
+    this.cancelSearchTimer();
+    this.feedRequestId += 1;
   },
 
-  async loadHotSkills() {
-    this.setData({ loading: true });
+  async loadFeed() {
+    if (this.unloaded) return;
+    this.cancelSearchTimer();
+    const requestId = ++this.feedRequestId;
+    const keyword = this.data.searchKeyword.trim();
+    this.setData({ loading: true, loadError: false, activeSearchKeyword: keyword });
     try {
-      const data = await get(API_URLS.skill.hot, { topN: 8 }, false);
-      this.setData({ hotSkills: Array.isArray(data) ? data : [], loading: false });
+      const topic = this.data.topicList.find(item => item.id === this.data.currentTopic);
+      const params: Record<string, string | number> = {
+        page: 1,
+        size: 8,
+        sort: this.data.sortMode
+      };
+      if (keyword) params.keyword = keyword;
+      if (this.data.locationValue) params.city = this.data.locationValue;
+      if (topic?.categoryId) params.categoryId = topic.categoryId;
+
+      const data = await getSkills(params);
+      if (this.unloaded || requestId !== this.feedRequestId) return;
+      this.setData({ hotSkills: data.records, loading: false, loadError: false });
     } catch (error) {
-      console.error('加载热门技能失败:', error);
-      this.setData({
-        loading: false,
-        hotSkills: [
-          { id: 1, provideSkill: '编程', wantSkill: '摄影', city: '安庆', description: '我来自安庆，希望找到喜欢摄影的伙伴，一起分享编程入门和创作经验。', viewCount: 328, userNickname: '安之', userAvatar: 'https://design.gemcoder.com/staticResource/echoAiSystemImages/3b377f1239031c2f1cc37226e12684a3.png', title: '初来乍到，请多关照！', userId: 1, status: 1, createTime: '', updateTime: '' },
-          { id: 2, provideSkill: '程序设计', wantSkill: '摄影技能', city: '上海', description: '程序员、摄影爱好者，也喜欢研究 AIGC。想深入学习摄影、日语和 UI 设计。', viewCount: 256, userNickname: 'time', userAvatar: 'https://design.gemcoder.com/staticResource/echoAiSystemImages/81f05abddd71a0167719f03239bc7d6d.png', title: '寻找长期技能交换伙伴', userId: 2, status: 1, createTime: '', updateTime: '' },
-          { id: 3, provideSkill: 'UI设计', wantSkill: '前端开发', city: '北京', description: '5年设计经验，擅长移动端界面设计，希望寻找前端开发工程师长期交流。', viewCount: 189, userNickname: '张明设计师', userAvatar: 'https://design.gemcoder.com/staticResource/echoAiSystemImages/948a63b7023a6b5c3308b22193c75f03.png', title: '设计师的技能交换', userId: 3, status: 1, createTime: '', updateTime: '' }
-        ]
-      });
+      if (this.unloaded || requestId !== this.feedRequestId) return;
+      console.error('加载首页技能失败:', error);
+      this.setData({ loading: false, hotSkills: [], loadError: true });
     }
   },
 
-  onSearchInput(e: any) {
+  async initializeFilters() {
+    try {
+      const [categories, cities] = await Promise.all([getCategoryTree(), getSkillCities()]);
+      const topicList: HomeTopic[] = [
+        { id: 'recommend', name: '推荐', icon: '' },
+        ...categories.map(category => ({
+          id: `category-${category.id}`,
+          name: category.name,
+          icon: '',
+          categoryId: category.id
+        }))
+      ];
+      const cityOptions = Array.from(new Set([
+        '全国',
+        this.data.locationValue,
+        ...cities.map(city => city.trim()).filter(Boolean)
+      ].filter(Boolean)));
+      if (!this.unloaded) this.setData({ topicList, cityOptions });
+    } catch (error) {
+      console.error('加载首页筛选项失败:', error);
+    } finally {
+      this.loadFeed();
+    }
+  },
+
+  cancelSearchTimer() {
+    if (this.searchTimer !== undefined) {
+      clearTimeout(this.searchTimer);
+      this.searchTimer = undefined;
+    }
+  },
+
+  onSearchInput(e: WechatMiniprogram.CustomEvent<{ value: string }>) {
     this.setData({ searchKeyword: e.detail.value });
+    this.cancelSearchTimer();
+    // Invalidate in-flight results as soon as the query changes.
+    this.feedRequestId += 1;
+    this.searchTimer = setTimeout(() => {
+      this.searchTimer = undefined;
+      this.loadFeed();
+    }, 600);
   },
 
   onSearch() {
-    const { searchKeyword } = this.data;
-    if (searchKeyword.trim()) {
-      wx.navigateTo({
-        url: `/pages/services/list?keyword=${encodeURIComponent(searchKeyword)}`
-      });
-    }
+    const searchKeyword = this.data.searchKeyword.trim();
+    this.setData({ searchKeyword, searchFocused: false }, () => this.loadFeed());
+  },
+
+  clearSearch() {
+    this.setData({ searchKeyword: '', searchFocused: true }, () => this.loadFeed());
   },
 
   focusSearch() {
-    // Tapping the shell is enough to focus the native input on the next frame.
+    this.setData({ searchFocused: true });
+  },
+
+  onSearchBlur() {
+    this.setData({ searchFocused: false });
   },
 
   chooseLocation() {
-    const cities = ['安庆', '北京', '上海', '广州', '深圳', '杭州'];
+    const cities = this.data.cityOptions;
+    if (cities.length <= 1) {
+      wx.showToast({ title: '暂无可选城市', icon: 'none' });
+      return;
+    }
     wx.showActionSheet({
       itemList: cities,
       success: (res) => {
-        this.setData({ location: cities[res.tapIndex] });
+        const location = cities[res.tapIndex];
+        this.setData({
+          location,
+          locationValue: location === '全国' ? '' : location
+        }, () => this.loadFeed());
       }
     });
   },
@@ -121,33 +197,43 @@ Page({
   selectTopic(e: any) {
     const topicId = e.currentTarget.dataset.id as string;
     const topic = this.data.topicList.find(item => item.id === topicId);
-    this.setData({ currentTopic: topicId, currentTopicName: topic?.name || '推荐' });
+    if (!topic || topicId === this.data.currentTopic) return;
+    this.setData({ currentTopic: topicId, currentTopicName: topic.name }, () => this.loadFeed());
   },
 
   showFeedFilter() {
+    const filters = [
+      { mode: 'latest', label: '最新' },
+      { mode: 'views', label: '浏览最多' },
+      { mode: 'applications', label: '申请最多' }
+    ];
     wx.showActionSheet({
-      itemList: ['最新发布', '浏览最多', '距离最近'],
-      success: () => {
-        wx.showToast({ title: '筛选已更新', icon: 'success' });
+      itemList: filters.map(item => item.label),
+      success: (res) => {
+        const selected = filters[res.tapIndex];
+        this.setData({ sortMode: selected.mode, sortLabel: selected.label }, () => this.loadFeed());
       }
     });
   },
 
   refreshFeed() {
-    this.loadHotSkills();
+    this.loadFeed();
+  },
+
+  handleEmptyAction() {
+    if (this.data.loadError) {
+      this.refreshFeed();
+      return;
+    }
+    if (this.data.activeSearchKeyword) {
+      this.clearSearch();
+      return;
+    }
+    this.openPublish();
   },
 
   openPublish() {
-    wx.showActionSheet({
-      itemList: ['发布技能交换', '发布学习需求'],
-      success: (res) => {
-        if (res.tapIndex === 0) {
-          wx.showToast({ title: '发布页面开发中', icon: 'none' });
-        } else {
-          wx.showToast({ title: '需求发布开发中', icon: 'none' });
-        }
-      }
-    });
+    wx.navigateTo({ url: '/pages/skill/create?mode=exchange' });
   },
 
   applySkill(e: any) {
@@ -157,6 +243,12 @@ Page({
 
   stopCardTap() {
     // Intentionally empty; catchtap keeps stat controls from opening details.
+  },
+
+  onAvatarError(e: WechatMiniprogram.ImageError) {
+    const index = Number(e.currentTarget.dataset.index);
+    if (!Number.isInteger(index) || !this.data.hotSkills[index]) return;
+    this.setData({ [`hotSkills[${index}].userAvatar`]: '' });
   },
 
   goHome() {},

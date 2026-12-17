@@ -1,3 +1,5 @@
+import { requireLogin } from '../../utils/auth';
+
 Component({
   properties: {
     active: {
@@ -53,7 +55,10 @@ Component({
       }
 
       if (action === 'match') {
-        wx.navigateTo({ url: '/pages/skill/list' });
+        const target = '/pages/skill/list?mode=match';
+        if (requireLogin(target)) {
+          wx.navigateTo({ url: target });
+        }
         return;
       }
 

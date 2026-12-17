@@ -6,6 +6,7 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.core.io.ClassPathResource;
 
 import java.io.IOException;
+import java.util.List;
 
 @Data
 @Configuration
@@ -18,6 +19,9 @@ public class AlipayConfig {
     private String gatewayUrl = "https://openapi.alipaydev.com/gateway.do";
     private String returnUrl;
     private String notifyUrl;
+    private List<String> localReturnOrigins = List.of(
+            "http://localhost:5173", "http://127.0.0.1:5173",
+            "http://localhost:5174", "http://127.0.0.1:5174");
 
     public String getPrivateKey() {
         if (privateKey != null && !privateKey.isEmpty()) {

@@ -158,6 +158,7 @@ public class ServiceController {
                 if (merchant != null) {
                     dto.setMerchantName(merchant.getMerchantName());
                     dto.setMerchantAvatar(merchant.getLogo());
+                    dto.setMerchantUserId(merchant.getUserId());
                 }
             }
             return dto;
@@ -177,11 +178,21 @@ public class ServiceController {
      * @return 服务实体或错误信息
      */
     @GetMapping("/{id}")
-    public Response<ServiceEntity> getServiceById(@PathVariable String id) {
+    public Response<ServiceDTO> getServiceById(@PathVariable String id) {
         Long serviceId = Long.parseLong(id);
         try {
             ServiceEntity service = serviceService.getServiceById(serviceId);
-            return Response.success(service);
+            if (service == null) return Response.error(404, "服务不存在");
+            ServiceDTO dto = new ServiceDTO(service);
+            if (service.getMerchantId() != null) {
+                Merchant merchant = merchantService.getById(service.getMerchantId());
+                if (merchant != null) {
+                    dto.setMerchantName(merchant.getMerchantName());
+                    dto.setMerchantAvatar(merchant.getLogo());
+                    dto.setMerchantUserId(merchant.getUserId());
+                }
+            }
+            return Response.success(dto);
         } catch (Exception e) {
             log.error("服务详情查询失败 id={}: ", id, e);
             return Response.error(500, "服务详情查询失败: " + e.getClass().getSimpleName() + ": " + e.getMessage());

@@ -17,6 +17,11 @@
         </div>
       </div>
     </div>
+
+    <el-alert v-if="pendingPayments.length" type="warning" :closable="false" show-icon>
+      <template #title>有 {{ pendingPayments.length }} 笔支付宝订单待核对，请勿重复支付</template>
+      <el-button link type="primary" @click="router.push(paymentResultLocation(pendingPayments[0]))">查询支付结果</el-button>
+    </el-alert>
     
     <!-- 订单列表 -->
     <div class="order-list">
@@ -62,10 +67,13 @@
             <el-button size="small" v-if="order.status === 0" @click="handleCancel(order.id)">
               取消订单
             </el-button>
+            <el-button size="small" v-if="order.status === 0" @click="router.push(paymentResultLocation(String(order.id)))">
+              查询支付宝支付结果
+            </el-button>
             <el-button type="success" size="small" v-if="order.status === ORDER_STATUS.WAITING_CONFIRMATION" @click="handleConfirmComplete(order.id)">
               确认完成
             </el-button>
-            <el-button type="primary" size="small" v-if="(order.status === 2 || order.status === 6) && !order.isEvaluated" @click="handleEvaluate(order.id)">
+            <el-button type="primary" size="small" v-if="canEvaluateOrder(order)" @click="handleEvaluate(order.id)">
               评价
             </el-button>
             <el-button size="small" @click="handleContact(order.id)">
@@ -153,20 +161,23 @@
 
 <script setup lang="ts">
 import { ref, onMounted, onUnmounted, watch } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRouter, useRoute } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { InfoFilled, Plus } from '@element-plus/icons-vue'
 import { orderApi } from '../../api/order'
-import { ORDER_STATUS, ORDER_STATUS_TEXT, ORDER_STATUS_TYPE } from '../../constants/orderStatus'
+import { canEvaluateOrder, ORDER_STATUS, ORDER_STATUS_TEXT, ORDER_STATUS_TYPE } from '../../constants/orderStatus'
 import { evaluationApi } from '../../api/evaluation'
 import { serviceApi } from '../../api/service'
 import { useUserStore } from '../../stores/user'
 import { getImageUrl } from '../../utils/url'
+import { getPendingPayments, paymentResultLocation } from '../../utils/pendingPayment'
 
 // 倒计时定时器
 const countdownTimer = ref<number | null>(null)
 
 const router = useRouter()
+const route = useRoute()
+const pendingPayments = ref(getPendingPayments())
 const userStore = useUserStore()
 
 // 活跃标签
@@ -428,15 +439,22 @@ const handleCancel = async (orderId: string) => {
 // 评价
 const handleEvaluate = (orderId: string) => {
   const order = orderList.value.find(o => o.id === orderId)
-  if (order) {
-    currentEvaluateOrder.value = order
-    resetEvaluateForm()
-    evaluateDialogVisible.value = true
+  if (!order) return
+  if (!canEvaluateOrder(order)) {
+    ElMessage.warning('仅已完成且未评价的订单可以评价')
+    return
   }
+  currentEvaluateOrder.value = order
+  resetEvaluateForm()
+  evaluateDialogVisible.value = true
 }
 
 // 提交评价
 const handleSubmitEvaluate = async () => {
+  if (!canEvaluateOrder(currentEvaluateOrder.value)) {
+    ElMessage.warning('仅已完成且未评价的订单可以评价')
+    return
+  }
   if (!evaluateContent.value.trim()) {
     ElMessage.warning('请输入评价内容')
     return
@@ -560,16 +578,30 @@ const handleCurrentChange = (current: number) => {
   loadOrders()
 }
 
+const refreshAfterPayment = () => {
+  pendingPayments.value = getPendingPayments()
+  void loadOrders()
+}
+
 onMounted(() => {
+  const returningOrderId = route.query.alipayOrderId
+  if (typeof returningOrderId === 'string' && /^\d+$/.test(returningOrderId)) {
+    void router.replace(paymentResultLocation(returningOrderId))
+    return
+  }
   // 从localStorage恢复用户状态
   userStore.restoreState()
   // 加载订单数据
   loadOrders()
   // 启动倒计时更新
   countdownTimer.value = window.setInterval(updateCountdowns, 1000)
+  window.addEventListener('focus', refreshAfterPayment)
+  window.addEventListener('pageshow', refreshAfterPayment)
 })
 
 onUnmounted(() => {
+  window.removeEventListener('focus', refreshAfterPayment)
+  window.removeEventListener('pageshow', refreshAfterPayment)
   // 清理倒计时定时器
   if (countdownTimer.value) {
     clearInterval(countdownTimer.value)

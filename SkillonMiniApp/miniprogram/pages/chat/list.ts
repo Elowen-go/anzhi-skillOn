@@ -1,59 +1,125 @@
-import { get } from '../../utils/request';
-import { API_URLS } from '../../utils/config';
+import { createConversation, getConversations } from '../../api/chat';
+import { getUser } from '../../api/user';
+import { getCurrentUserId } from '../../utils/storage';
+import type { ChatConversation, User } from '../../types';
+import { getSubpageHeaderTopPadding, goBackOrSwitchTab } from '../../utils/subpage-navigation';
+import { resolveAssetUrl } from '../../utils/url';
 
-interface Conversation {
-  id: number;
-  name: string;
-  avatar: string;
-  lastMessage: string;
-  time: string;
-  unreadCount: number;
-}
+interface ConversationCard extends ChatConversation { otherUserId: string; name: string; initial: string; avatar: string; lastMessage: string; time: string; }
+
+const getDisplayName = (user?: User): string => {
+  const nickname = String(user?.nickname || '').trim();
+  const username = String(user?.username || '').trim();
+  if (nickname) return nickname;
+  if (username && !/^wx_[a-f0-9]{24}$/i.test(username)) return username;
+  return '技能伙伴';
+};
+
+const getAvatarUrl = (user?: User): string => {
+  const avatar = String(user?.avatar || '').trim();
+  if (!avatar || /(?:placeholder|default[-_]?avatar)/i.test(avatar)) return '';
+  return resolveAssetUrl(avatar);
+};
+
+const toConversationCard = (conversation: ChatConversation, currentUserId: string, user?: User): ConversationCard => {
+  const otherUserId = String(conversation.userId1) === currentUserId
+    ? String(conversation.userId2)
+    : String(conversation.userId1);
+  const name = getDisplayName(user);
+  return {
+    ...conversation,
+    otherUserId,
+    name,
+    initial: name.slice(0, 1),
+    avatar: getAvatarUrl(user),
+    lastMessage: conversation.lastMessage || '开始聊天吧',
+    time: conversation.updateTime || conversation.createTime || ''
+  };
+};
 
 Page({
-  data: {
-    conversationList: [] as Conversation[],
-    searchKeyword: ''
-  },
-
-  onLoad() {
-    this.loadConversations();
-  },
-
-  onShow() {
-    this.loadConversations();
-  },
-
+  pageActive: true,
+  loadingConversations: false,
+  openingChat: false,
+  data: { conversationList: [] as ConversationCard[], visibleConversations: [] as ConversationCard[], searchKeyword: '', loading: true, loadError: false, targetUserId: '', loadedOnce: false, headerTopPadding: 52 },
+  onLoad(options: Record<string, string>) { this.setData({ targetUserId: options.targetUserId || '', headerTopPadding: getSubpageHeaderTopPadding() }); this.loadConversations(); },
+  goBack() { this.pageActive = false; goBackOrSwitchTab('/pages/messages/index'); },
+  onShow() { this.pageActive = true; if (this.data.loadedOnce && getCurrentUserId()) this.loadConversations(); },
+  onHide() { this.pageActive = false; },
+  onUnload() { this.pageActive = false; },
   async loadConversations() {
+    if (this.loadingConversations) return;
+    const userId = getCurrentUserId();
+    if (!userId) { this.setData({ loading: false }); return; }
+    this.loadingConversations = true;
+    this.setData({ loading: true, loadError: false });
     try {
-      const data = await get(API_URLS.chat.conversations, {}, false);
-      const conversations = data.data || data;
-      this.setData({ conversationList: conversations });
-    } catch (error) {
-      console.error('加载聊天列表失败:', error);
-      this.loadMockConversations();
+      const conversations = await getConversations(userId);
+      const otherUserIds = Array.from(new Set(conversations.map(item =>
+        String(item.userId1) === userId ? String(item.userId2) : String(item.userId1)
+      )));
+      const profileResults = await Promise.allSettled(otherUserIds.map(id => getUser(id)));
+      const profiles = new Map<string, User>();
+      profileResults.forEach((result, index) => {
+        if (result.status === 'fulfilled') profiles.set(otherUserIds[index], result.value);
+      });
+      if (!this.pageActive) return;
+      const cards = conversations.map(item => {
+        const otherUserId = String(item.userId1) === userId ? String(item.userId2) : String(item.userId1);
+        return toConversationCard(item, userId, profiles.get(otherUserId));
+      });
+      const targetUserId = this.data.targetUserId;
+      const keyword = this.data.searchKeyword;
+      this.setData({ conversationList: cards, visibleConversations: cards.filter(item => !keyword || item.name.includes(keyword)), loading: false, loadedOnce: true, targetUserId: '' });
+      if (targetUserId) await this.openTargetConversation(targetUserId);
+    } catch (_error) {
+      if (this.pageActive) this.setData({ conversationList: [], visibleConversations: [], loading: false, loadError: true });
+    } finally { this.loadingConversations = false; }
+  },
+  retry() { this.loadConversations(); },
+  onSearchInput(e: WechatMiniprogram.Input) { const searchKeyword = e.detail.value; this.setData({ searchKeyword, visibleConversations: this.data.conversationList.filter(item => !searchKeyword || item.name.includes(searchKeyword)) }); },
+  async openTargetConversation(targetUserId: string) {
+    const currentUserId = getCurrentUserId();
+    if (!this.pageActive || !currentUserId || !targetUserId || currentUserId === targetUserId) return;
+    const existing = this.data.conversationList.find(item => String(item.userId1) === targetUserId || String(item.userId2) === targetUserId);
+    if (existing) { this.openChat(existing, true); return; }
+    try {
+      const [conversation, profile] = await Promise.all([
+        createConversation(currentUserId, targetUserId),
+        getUser(targetUserId).catch(() => undefined)
+      ]);
+      this.openChat(toConversationCard(conversation, currentUserId, profile), true);
+    }
+    catch (_error) {
+      if (this.pageActive) this.setData({ targetUserId, loadError: true });
     }
   },
-
-  loadMockConversations() {
-    const mockConversations: Conversation[] = [
-      { id: 1, name: '设计师小王', avatar: 'https://mmbiz.qpic.cn/mmbiz/icTdbqWNOwNRna42FI242Lcia07jQodd2FJGIYQfG0LAJGFxM4FbnQP6yfMxBgJ0F3YRqJCJ1aPAK2dQagdusBZg/0', lastMessage: '好的，我已经收到您的需求，明天给您出初稿...', time: '5分钟前', unreadCount: 2 },
-      { id: 2, name: '张明设计师', avatar: 'https://design.gemcoder.com/staticResource/echoAiSystemImages/3b377f1239031c2f1cc37226e12684a3.png', lastMessage: '关于技能交换，我们什么时候方便聊聊？', time: '30分钟前', unreadCount: 1 },
-      { id: 3, name: '李摄影', avatar: 'https://design.gemcoder.com/staticResource/echoAiSystemImages/81f05abddd71a0167719f03239bc7d6d.png', lastMessage: '好的，没问题，周末可以约拍', time: '2小时前', unreadCount: 0 },
-      { id: 4, name: '客服中心', avatar: 'https://mmbiz.qpic.cn/mmbiz/icTdbqWNOwNRna42FI242Lcia07jQodd2FJGIYQfG0LAJGFxM4FbnQP6yfMxBgJ0F3YRqJCJ1aPAK2dQagdusBZg/0', lastMessage: '您好，请问有什么可以帮助您的？', time: '昨天', unreadCount: 0 }
-    ];
-    this.setData({ conversationList: mockConversations });
+  openChat(e: WechatMiniprogram.TouchEvent | ConversationCard, replaceList = false) {
+    if (!this.pageActive || this.openingChat) return;
+    const conversation = 'currentTarget' in e ? this.data.conversationList.find(item => String(item.id) === String(e.currentTarget.dataset.id)) : e;
+    if (!conversation) return;
+    this.openingChat = true;
+    const options = {
+      url: `/pages/chat/detail?id=${conversation.id}&name=${encodeURIComponent(conversation.name)}`,
+      fail: () => {
+        if (!this.pageActive) return;
+        if (replaceList) this.setData({ targetUserId: conversation.otherUserId, loadError: true });
+        wx.showToast({ title: '无法打开聊天，请重试', icon: 'none' });
+      },
+      complete: () => { this.openingChat = false; }
+    };
+    // 定向联系时替换中转页，使返回直接回到商品或技能详情。
+    if (replaceList) wx.redirectTo(options);
+    else wx.navigateTo(options);
   },
-
-  onSearchInput(e: any) {
-    this.setData({ searchKeyword: e.detail.value });
+  goToChatDetail(e: WechatMiniprogram.TouchEvent) { this.openChat(e); },
+  onAvatarError(e: WechatMiniprogram.ImageError) {
+    const index = Number(e.currentTarget.dataset.index);
+    if (!Number.isInteger(index) || !this.data.visibleConversations[index]) return;
+    const id = this.data.visibleConversations[index].id;
+    const visibleConversations = this.data.visibleConversations.map(item => item.id === id ? { ...item, avatar: '' } : item);
+    const conversationList = this.data.conversationList.map(item => item.id === id ? { ...item, avatar: '' } : item);
+    this.setData({ visibleConversations, conversationList });
   },
-
-  goToChatDetail(e: any) {
-    const id = e.currentTarget.dataset.id;
-    const name = e.currentTarget.dataset.name;
-    wx.navigateTo({
-      url: `/pages/chat/detail?id=${id}&name=${encodeURIComponent(name)}`
-    });
-  }
+  noop() { }
 });

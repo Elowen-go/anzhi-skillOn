@@ -1,0 +1,32 @@
+<view class="login-page">
+  <view class="login-header" style="padding-top: {{headerTopPadding}}px;">
+    <view class="back-button" bindtap="goBack">‹</view>
+    <view class="brand-mark">S</view>
+    <text class="brand-name">Skillon</text>
+    <text class="brand-copy">连接你的技能，也连接新的可能</text>
+  </view>
+
+  <view class="login-panel">
+    <view class="mode-switch">
+      <view class="mode-option {{mode === 'wechat' ? 'mode-option-active' : ''}}" data-mode="wechat" bindtap="switchMode">微信登录</view>
+      <view class="mode-option {{mode === 'account' ? 'mode-option-active' : ''}}" data-mode="account" bindtap="switchMode">账号登录</view>
+    </view>
+
+    <view wx:if="{{mode === 'wechat'}}" class="wechat-login">
+      <view class="wechat-icon">微</view>
+      <text class="panel-title">使用微信身份登录</text>
+      <text class="panel-desc">首次登录会自动创建普通用户账号</text>
+      <button class="primary-button" loading="{{submitting}}" bindtap="loginWithWechat">微信一键登录</button>
+    </view>
+
+    <view wx:else class="account-login">
+      <text class="panel-title">账号密码登录</text>
+      <text class="panel-desc">用于已有账号和本地开发联调</text>
+      <input class="login-input" value="{{username}}" placeholder="用户名" bindinput="onUsernameInput" />
+      <input class="login-input" value="{{password}}" password placeholder="密码" bindinput="onPasswordInput" bindconfirm="loginWithAccount" />
+      <button class="primary-button" loading="{{submitting}}" bindtap="loginWithAccount">登录</button>
+    </view>
+
+    <text class="privacy-copy">登录即表示你同意平台服务条款与隐私政策</text>
+  </view>
+</view>

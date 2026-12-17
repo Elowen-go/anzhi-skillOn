@@ -174,7 +174,7 @@
           </div>
           <div class="service-footer">
             <div class="service-merchant">
-              <img :src="service.avatar ? getImageUrl(service.avatar) : '/api/placeholder/40'" :alt="service.merchantName" class="merchant-avatar" />
+              <NameAvatar :src="service.avatar" :name="service.merchantName" fallback-name="商家" />
               <span>{{ service.merchantName }}</span>
             </div>
             <button class="service-view-btn">查看</button>
@@ -207,6 +207,7 @@ import { categoryApi, type Category } from '../../api/category'
 import { getImageUrl } from '../../utils/url'
 import type { Id } from '../../types'
 import { Loading, Service as ServiceIcon, WarningFilled } from '@element-plus/icons-vue'
+import NameAvatar from '../../components/NameAvatar.vue'
 
 // 服务类型定义
 interface Service {
@@ -1049,13 +1050,6 @@ onMounted(async () => {
   gap: 8px;
   font-size: 14px;
   color: #857F79;
-}
-
-.merchant-avatar {
-  width: 32px;
-  height: 32px;
-  border-radius: 50%;
-  object-fit: cover;
 }
 
 .service-view-btn {

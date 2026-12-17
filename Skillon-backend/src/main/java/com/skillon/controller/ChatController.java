@@ -88,6 +88,10 @@ public class ChatController {
         }
         message.setSenderId(currentUser.getId());
         message.setReceiverId(getOtherUserId(conversation, currentUser.getId()));
+        // Text is the default chat message type for clients that do not send it explicitly.
+        if (message.getType() == null) {
+            message.setType(1);
+        }
         boolean result = messageService.sendMessage(message);
         return Response.success(result);
     }

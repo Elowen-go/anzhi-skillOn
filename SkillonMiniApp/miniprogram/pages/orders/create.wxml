@@ -1,0 +1,31 @@
+<view class="order-create-page">
+  <view class="order-create-header" style="padding-top: {{headerTopPadding}}px;">
+    <view class="back-button" bindtap="goBack">‹</view>
+    <text class="header-title">确认服务订单</text>
+    <text class="header-subtitle">填写信息后提交，商家会尽快与你确认</text>
+  </view>
+
+  <view wx:if="{{service}}" class="order-create-content">
+    <view class="summary-card">
+      <image class="summary-image" src="{{service.coverImage || service.images}}" mode="aspectFill" />
+      <view class="summary-info">
+        <text class="summary-title">{{service.title}}</text>
+        <text class="summary-merchant">{{service.merchantName || '认证服务商'}}</text>
+        <text class="summary-price">¥{{service.price}}</text>
+      </view>
+    </view>
+
+    <view class="form-card">
+      <view class="section-title">服务信息</view>
+      <view class="form-field"><text class="field-label">联系人</text><input value="{{contactName}}" data-field="contactName" bindinput="onInput" placeholder="请输入联系人" /></view>
+      <view class="form-field"><text class="field-label">联系电话</text><input value="{{contactPhone}}" data-field="contactPhone" bindinput="onInput" type="number" placeholder="请输入联系电话" /></view>
+      <view class="form-field"><text class="field-label">服务时间</text><picker class="field-select" mode="multiSelector" range="{{serviceTimePickerRange}}" value="{{serviceTimePickerValue}}" bindchange="onServiceTimeChange"><view class="picker-value {{serviceTime ? 'picker-value-selected' : ''}}">{{serviceTime || '选择预约时间'}}<text>›</text></view></picker></view>
+      <view class="form-field"><text class="field-label">服务地址</text><input value="{{serviceAddress}}" data-field="serviceAddress" bindinput="onInput" placeholder="线上服务可填写“线上”" /></view>
+      <view class="form-field"><text class="field-label">优惠券</text><view class="field-select" bindtap="chooseCoupon">{{couponLabel}}<text>›</text></view></view>
+      <view class="form-field"><text class="field-label">备注</text><textarea value="{{remark}}" data-field="remark" bindinput="onInput" maxlength="200" placeholder="补充需求或交付说明（选填）" /></view>
+    </view>
+  </view>
+
+  <view wx:else class="empty-state"><text class="empty-title">服务信息加载中</text></view>
+  <view class="submit-bar"><view><text class="submit-label">订单金额</text><text class="submit-price">¥{{service.price || '0.00'}}</text></view><button class="submit-button" loading="{{submitting}}" bindtap="submit">提交订单</button></view>
+</view>

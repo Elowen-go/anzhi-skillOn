@@ -1,8 +1,11 @@
-export const BASE_URL = 'http://localhost:8080';
+import { getApiBaseUrl } from './env';
+
+export const BASE_URL = getApiBaseUrl();
 
 export const API_URLS = {
   auth: {
     login: `${BASE_URL}/auth/login`,
+    wechat: `${BASE_URL}/auth/wechat`,
     register: `${BASE_URL}/auth/register`,
     logout: `${BASE_URL}/auth/logout`
   },
@@ -17,12 +20,14 @@ export const API_URLS = {
     detail: `${BASE_URL}/skill-exchange/`,
     apply: `${BASE_URL}/skill-exchange/apply/`,
     hot: `${BASE_URL}/skill-exchange/hot`,
+    cities: `${BASE_URL}/skill-exchange/cities`,
     myApplications: `${BASE_URL}/skill-exchange/my-applications/`
   },
   order: {
     create: `${BASE_URL}/order`,
     list: `${BASE_URL}/order/user/`,
     detail: `${BASE_URL}/order/`,
+    byNo: `${BASE_URL}/order/no/`,
     cancel: `${BASE_URL}/order/cancel/`,
     pay: `${BASE_URL}/order/pay/`,
     complete: `${BASE_URL}/order/complete/`
@@ -56,11 +61,12 @@ export const API_URLS = {
     check: `${BASE_URL}/collections/check`
   },
   evaluation: {
-    create: `${BASE_URL}/api/evaluations`,
-    user: `${BASE_URL}/api/evaluations/user/`
+    create: `${BASE_URL}/evaluations`,
+    user: `${BASE_URL}/evaluations/user/`
   },
   category: {
-    list: `${BASE_URL}/category/all`
+    list: `${BASE_URL}/categories`,
+    tree: `${BASE_URL}/categories/tree`
   },
   file: {
     upload: `${BASE_URL}/files/upload`
@@ -70,24 +76,33 @@ export const API_URLS = {
 export const STORAGE_KEYS = {
   USER_TOKEN: 'skillon_user_token',
   USER_INFO: 'skillon_user_info',
-  LOGIN_STATE: 'skillon_login_state'
+  LOGIN_STATE: 'skillon_login_state',
+  PENDING_ROUTE: 'skillon_pending_route'
 };
 
 export const ORDER_STATUS_MAP: Record<number, string> = {
   0: '待支付',
-  1: '待接单',
+  1: '已支付',
   2: '待接单',
-  3: '进行中',
-  4: '已完成',
+  3: '待服务',
+  4: '服务中',
+  5: '待确认',
+  6: '已完成',
+  7: '售后中',
+  8: '已退款',
   9: '已取消'
 };
 
 export const ORDER_STATUS_COLOR: Record<number, string> = {
   0: '#ff7d00',
-  1: '#1677ff',
+  1: '#13b98e',
   2: '#1677ff',
-  3: '#e6a23c',
-  4: '#52c41a',
+  3: '#1677ff',
+  4: '#e6a23c',
+  5: '#ff7d00',
+  6: '#52c41a',
+  7: '#f56c6c',
+  8: '#909399',
   9: '#999999'
 };
 

@@ -1,17 +1,28 @@
 {
   "pages": [
     "pages/index/index",
+    "pages/auth/login",
     "pages/services/list",
     "pages/services/detail",
+    "pages/orders/create",
     "pages/skill/list",
     "pages/skill/create",
     "pages/skill/detail",
     "pages/skill/apply",
     "pages/orders/list",
     "pages/orders/detail",
+    "pages/evaluations/create",
     "pages/messages/index",
     "pages/profile/index",
+    "pages/profile/edit",
+    "pages/profile/collections",
+    "pages/profile/evaluations",
+    "pages/profile/history",
+    "pages/profile/settings",
+    "pages/complaints/create",
+    "pages/skill/mine",
     "pages/chat/list",
+    "pages/chat/detail",
     "pages/coupons/list"
   ],
   "window": {

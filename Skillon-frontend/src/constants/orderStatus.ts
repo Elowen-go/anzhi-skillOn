@@ -13,6 +13,10 @@ export const ORDER_STATUS = {
 
 export type OrderStatusCode = typeof ORDER_STATUS[keyof typeof ORDER_STATUS]
 
+export const canEvaluateOrder = (
+  order: { status: number; isEvaluated?: number | boolean } | null | undefined
+): boolean => order?.status === ORDER_STATUS.COMPLETED && !order.isEvaluated
+
 export const ORDER_STATUS_TEXT: Record<number, string> = {
   [ORDER_STATUS.UNPAID]: '待支付',
   [ORDER_STATUS.PAID]: '已支付',

@@ -1,134 +1,63 @@
-import { get, post } from '../../utils/request';
-import { API_URLS, ORDER_STATUS_MAP, ORDER_STATUS_COLOR } from '../../utils/config';
+import { cancelOrder, completeOrder, getOrders } from '../../api/order';
+import { getCurrentUserId } from '../../utils/storage';
+import { requireLogin } from '../../utils/auth';
 import type { Order } from '../../types';
+import { getSubpageHeaderTopPadding, goBackOrSwitchTab } from '../../utils/subpage-navigation';
+interface OrderCard extends Order { statusText: string; }
+
+const STATUS_LABELS: Record<string, string> = {
+  '': '全部', '0': '待支付', '1': '已支付', '2': '待接单', '3': '待服务',
+  '4': '服务中', '5': '待确认', '6': '已完成', '7': '售后中', '8': '已退款', '9': '已取消'
+};
 
 Page({
   data: {
-    orderList: [] as Order[],
-    currentStatus: '',
-    orderStatusOptions: [
-      { value: '', label: '全部' },
-      { value: '0', label: '待支付' },
-      { value: '1', label: '待接单' },
-      { value: '2', label: '待接单' },
-      { value: '3', label: '进行中' },
-      { value: '4', label: '已完成' },
-      { value: '9', label: '已取消' }
-    ],
-    currentStatusLabel: '全部'
+    orderList: [] as OrderCard[], currentStatus: '', currentStatusLabel: '全部', loading: true, loadError: false, headerTopPadding: 52,
+    orderStatusOptions: Object.entries(STATUS_LABELS).map(([value, label]) => ({ value, label }))
   },
 
-  onLoad() {
-    this.loadOrders();
-  },
-
-  onShow() {
-    this.loadOrders();
-  },
+  onLoad() { this.setData({ headerTopPadding: getSubpageHeaderTopPadding() }); this.loadOrders(); },
+  goBack() { goBackOrSwitchTab('/pages/profile/index'); },
+  onShow() { if (getCurrentUserId()) this.loadOrders(); },
 
   async loadOrders() {
-    const { currentStatus } = this.data;
-    
+    const userId = getCurrentUserId();
+    if (!userId) { this.setData({ loading: false }); return; }
+    this.setData({ loading: true, loadError: false });
     try {
-      const params: Record<string, any> = {};
-      if (currentStatus) params.status = currentStatus;
-      
-      const data = await get(API_URLS.order.list + '1', params, false);
-      const orders = data.data || data;
-      this.setData({ orderList: orders });
-    } catch (error) {
-      console.error('加载订单失败:', error);
-      this.loadMockOrders();
+      const page = await getOrders(userId, this.data.currentStatus ? { status: this.data.currentStatus, page: 1, size: 30 } : { page: 1, size: 30 });
+      this.setData({ orderList: page.records.map(item => ({ ...item, statusText: STATUS_LABELS[String(item.status)] || '未知' })), loading: false });
+    } catch (_error) {
+      this.setData({ orderList: [], loading: false, loadError: true });
     }
   },
 
-  loadMockOrders() {
-    const mockOrders: Order[] = [
-      { id: 1, orderNo: 'SKL20240115001', serviceName: '专业UI界面设计 APP界面设计', price: 299, status: 0, createTime: '2024-01-15 14:30:00' },
-      { id: 2, orderNo: 'SKL20240114002', serviceName: '品牌Logo设计 企业商标设计', price: 199, status: 2, createTime: '2024-01-14 10:20:00' },
-      { id: 3, orderNo: 'SKL20240113003', serviceName: '专业PPT设计 商务演示文稿', price: 159, status: 3, createTime: '2024-01-13 16:45:00' },
-      { id: 4, orderNo: 'SKL20240112004', serviceName: '原创插画设计 人物插画', price: 399, status: 4, createTime: '2024-01-12 09:15:00' },
-      { id: 5, orderNo: 'SKL20240110005', serviceName: '网站SEO优化 搜索引擎排名', price: 899, status: 9, createTime: '2024-01-10 11:30:00' }
-    ];
-    
-    const filteredOrders = this.data.currentStatus 
-      ? mockOrders.filter(order => order.status.toString() === this.data.currentStatus)
-      : mockOrders;
-    
-    this.setData({ orderList: filteredOrders });
-  },
-
-  switchStatus(e: any) {
-    const value = e.currentTarget.dataset.value;
-    const option = this.data.orderStatusOptions.find(opt => opt.value === value);
-    this.setData({ 
-      currentStatus: value, 
-      currentStatusLabel: option?.label || '全部' 
-    });
+  retry() { this.loadOrders(); },
+  switchStatus(e: WechatMiniprogram.TouchEvent) {
+    const value = String(e.currentTarget.dataset.value || '');
+    this.setData({ currentStatus: value, currentStatusLabel: STATUS_LABELS[value] || '全部' });
     this.loadOrders();
   },
+  getStatusText(status: number) { return STATUS_LABELS[String(status)] || '未知'; },
+  getStatusColor(status: number) { return status === 0 ? '#e37c5d' : status === 6 ? '#13a981' : '#72807a'; },
+  noop() { },
 
-  getStatusText(status: number) {
-    return ORDER_STATUS_MAP[status] || '未知';
+  openDetail(e: WechatMiniprogram.TouchEvent) { wx.navigateTo({ url: `/pages/orders/detail?id=${e.currentTarget.dataset.id}` }); },
+  cancelOrder(e: WechatMiniprogram.TouchEvent) {
+    const id = e.currentTarget.dataset.id as string;
+    wx.showModal({ title: '取消订单', content: '确定要取消该订单吗？', success: async ({ confirm }) => {
+      if (!confirm) return;
+      try { await cancelOrder(id); wx.showToast({ title: '已取消', icon: 'success' }); this.loadOrders(); } catch (_error) { }
+    } });
   },
-
-  getStatusColor(status: number) {
-    return ORDER_STATUS_COLOR[status] || '#999999';
+  payOrder(e: WechatMiniprogram.TouchEvent) { wx.navigateTo({ url: `/pages/orders/detail?id=${e.currentTarget.dataset.id}` }); },
+  confirmOrder(e: WechatMiniprogram.TouchEvent) {
+    const id = e.currentTarget.dataset.id as string;
+    wx.showModal({ title: '确认完成', content: '确认服务已完成？', success: async ({ confirm }) => {
+      if (!confirm) return;
+      try { await completeOrder(id); wx.showToast({ title: '已完成', icon: 'success' }); this.loadOrders(); } catch (_error) { }
+    } });
   },
-
-  cancelOrder(e: any) {
-    const orderId = e.currentTarget.dataset.id;
-    wx.showModal({
-      title: '取消订单',
-      content: '确定要取消该订单吗？',
-      success: async (res) => {
-        if (res.confirm) {
-          try {
-            await post(API_URLS.order.cancel + orderId, {});
-            wx.showToast({ title: '取消成功', icon: 'success' });
-            this.loadOrders();
-          } catch (error) {
-            wx.showToast({ title: '取消失败', icon: 'none' });
-          }
-        }
-      }
-    });
-  },
-
-  payOrder(e: any) {
-    const orderId = e.currentTarget.dataset.id;
-    wx.navigateTo({
-      url: `/pages/orders/detail?id=${orderId}`
-    });
-  },
-
-  confirmOrder(e: any) {
-    const orderId = e.currentTarget.dataset.id;
-    wx.showModal({
-      title: '确认完成',
-      content: '确认服务已完成？',
-      success: async (res) => {
-        if (res.confirm) {
-          try {
-            await post(API_URLS.order.complete + orderId, {});
-            wx.showToast({ title: '确认成功', icon: 'success' });
-            this.loadOrders();
-          } catch (error) {
-            wx.showToast({ title: '确认失败', icon: 'none' });
-          }
-        }
-      }
-    });
-  },
-
-  goToEvaluate(e: any) {
-    const orderId = e.currentTarget.dataset.id;
-    wx.showToast({ title: '评价功能开发中', icon: 'none' });
-  },
-
-  goToChat() {
-    wx.navigateTo({
-      url: '/pages/chat/list'
-    });
-  }
+  goToEvaluate(e: WechatMiniprogram.TouchEvent) { wx.navigateTo({ url: `/pages/evaluations/create?orderId=${e.currentTarget.dataset.id}` }); },
+  goToChat() { if (requireLogin('/pages/chat/list')) wx.navigateTo({ url: '/pages/chat/list' }); }
 });

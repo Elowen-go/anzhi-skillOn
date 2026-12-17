@@ -30,6 +30,7 @@ public class ServiceDTO {
     // 关联的商家信息
     private String merchantName;
     private String merchantAvatar;
+    private Long merchantUserId;
     
     public ServiceDTO() {}
     

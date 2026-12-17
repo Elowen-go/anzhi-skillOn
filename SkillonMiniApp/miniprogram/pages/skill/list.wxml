@@ -1,12 +1,103 @@
-<view class="container">
-  <view class="bg-white sticky top-0 z-10">
+<view wx:if="{{matchingMode}}" class="match-page">
+  <view class="match-header" style="padding-top: {{headerTopPadding}}px;">
+    <view class="match-nav">
+      <view class="match-icon-button" bindtap="goBack">‹</view>
+      <text class="match-nav-title">智能技能匹配</text>
+      <view class="match-icon-button match-refresh" bindtap="retryMatches">↻</view>
+    </view>
+    <text class="match-title">为你找到更合适的交换伙伴</text>
+    <text class="match-subtitle">根据你已发布的技能、学习目标和所在城市综合推荐</text>
+  </view>
+
+  <view class="match-content">
+    <view wx:if="{{loading}}" class="match-loading">
+      <view wx:for="{{[1, 2, 3]}}" wx:key="*this" class="match-skeleton"></view>
+    </view>
+
+    <view wx:elif="{{loadError}}" class="match-state">
+      <view class="state-symbol">!</view>
+      <text class="state-title">匹配结果加载失败</text>
+      <text class="state-copy">请检查网络和登录状态后重试</text>
+      <button class="state-primary" bindtap="retryMatches">重新匹配</button>
+    </view>
+
+    <view wx:elif="{{matchEmptyReason === 'no-skill'}}" class="match-state">
+      <view class="state-symbol">＋</view>
+      <text class="state-title">先发布一条技能</text>
+      <text class="state-copy">填写你能提供和想学习的技能后，系统才能找到互补伙伴</text>
+      <button class="state-primary" bindtap="goToPublish">发布技能交换</button>
+    </view>
+
+    <view wx:elif="{{matchEmptyReason === 'no-match'}}" class="match-state">
+      <view class="state-symbol">⌕</view>
+      <text class="state-title">暂时没有合适的匹配</text>
+      <text class="state-copy">完善技能名称、描述和城市信息，可以提高匹配准确度</text>
+      <view class="state-actions">
+        <button class="state-secondary" bindtap="goToMySkills">管理我的技能</button>
+        <button class="state-primary" bindtap="retryMatches">重新匹配</button>
+      </view>
+    </view>
+
+    <block wx:else>
+      <view class="match-summary">
+        <view>
+          <text class="summary-count">{{matchList.length}} 个推荐</text>
+          <text class="summary-copy">已按匹配度从高到低排列</text>
+        </view>
+        <text class="summary-source">基于 {{publishedSkillCount}} 条技能</text>
+      </view>
+
+      <view class="match-list">
+        <view wx:for="{{matchList}}" wx:key="key" class="match-card" bindtap="goToDetail" data-id="{{item.skillExchange.id}}">
+          <view class="match-user-row">
+            <image wx:if="{{item.skillExchange.userAvatar}}" class="match-avatar" src="{{item.skillExchange.userAvatar}}" mode="aspectFill" data-index="{{index}}" binderror="onMatchAvatarError" />
+            <view wx:else class="match-avatar avatar-initial">{{item.skillExchange.userInitial || '技'}}</view>
+            <view class="match-user-copy">
+              <text class="match-user-name">{{item.skillExchange.userDisplayName}}</text>
+              <text class="match-user-meta">{{item.skillExchange.city || '不限城市'}} · {{item.skillExchange.learnType === 1 ? '线下交流' : '线上交流'}}</text>
+            </view>
+            <view class="score-badge">
+              <text class="score-value">{{item.matchPercent}}%</text>
+              <text class="score-label">匹配度</text>
+            </view>
+          </view>
+
+          <view class="match-reason">
+            <text class="reason-label">推荐理由</text>
+            <text class="reason-text">{{item.matchReason || '技能方向与你较为契合'}}</text>
+          </view>
+
+          <view class="match-skill-pair">
+            <view class="match-skill-part">
+              <text class="match-skill-label">对方能提供</text>
+              <text class="match-skill-value provide-value">{{item.skillExchange.iCan || '待补充'}}</text>
+            </view>
+            <text class="match-arrow">⇄</text>
+            <view class="match-skill-part">
+              <text class="match-skill-label">对方想学习</text>
+              <text class="match-skill-value want-value">{{item.skillExchange.iWant || '待补充'}}</text>
+            </view>
+          </view>
+
+          <view class="match-card-footer">
+            <text class="source-skill">基于我的「{{item.sourceSkillTitle || item.sourceICan || '已发布技能'}}」</text>
+            <button class="match-action" catchtap="goToDetail" data-id="{{item.skillExchange.id}}">查看并申请</button>
+          </view>
+        </view>
+      </view>
+    </block>
+  </view>
+</view>
+
+<view wx:else class="container">
+  <view class="bg-white sticky top-0 z-10 normal-toolbar" style="padding-top: {{headerTopPadding}}px;">
     <view class="p-4">
       <view class="flex flex-wrap gap-2 mb-3">
-        <view class="flex items-center border rounded-full px-4 py-2" :class="selectedCity === '' ? 'bg-primary text-white' : 'text-gray-600'" bindtap="showCityPicker">
+        <view class="flex items-center border rounded-full px-4 py-2 {{selectedCity === '' ? 'bg-primary text-white' : 'text-gray-600'}}" bindtap="showCityPicker">
           <text class="text-sm">{{selectedCity === '' ? '城市：全部' : '城市：' + selectedCity}}</text>
           <text class="ml-1 text-xs">▼</text>
         </view>
-        <view class="flex items-center border rounded-full px-4 py-2" :class="selectedSkill === '' ? 'bg-primary text-white' : 'text-gray-600'" bindtap="showSkillPicker">
+        <view class="flex items-center border rounded-full px-4 py-2 {{selectedSkill === '' ? 'bg-primary text-white' : 'text-gray-600'}}" bindtap="showSkillPicker">
           <text class="text-sm">{{selectedSkill === '' ? '技能：全部' : '技能：' + selectedSkill}}</text>
           <text class="ml-1 text-xs">▼</text>
         </view>
@@ -34,18 +125,19 @@
     <view class="space-y-3">
       <view wx:for="{{skillList}}" wx:key="id" class="bg-white rounded-xl p-4 card-shadow">
         <view class="flex">
-          <image class="w-14 h-14 rounded-full object-cover flex-shrink-0 mr-3" src="{{item.userAvatar || 'https://mmbiz.qpic.cn/mmbiz/icTdbqWNOwNRna42FI242Lcia07jQodd2FJGIYQfG0LAJGFxM4FbnQP6yfMxBgJ0F3YRqJCJ1aPAK2dQagdusBZg/0'}}" />
+          <image wx:if="{{item.userAvatar}}" class="w-14 h-14 rounded-full object-cover flex-shrink-0 mr-3" src="{{item.userAvatar}}" mode="aspectFill" data-index="{{index}}" binderror="onAvatarError" />
+          <view wx:else class="w-14 h-14 rounded-full flex-shrink-0 mr-3 avatar-initial">{{item.userInitial || '技'}}</view>
           <view class="flex-1">
             <view class="flex justify-between items-start">
               <view>
-                <text class="font-semibold text-sm text-gray-800">{{item.userNickname || item.username || '用户'}}</text>
+                <text class="font-semibold text-sm text-gray-800">{{item.userDisplayName}}</text>
                 <text class="text-xs text-gray-500 ml-2">{{item.city}}</text>
               </view>
             </view>
             <view class="mt-2">
               <view class="flex flex-wrap gap-2 mb-1">
-                <text class="bg-primary-10 text-primary px-2 py-0-5 rounded text-xs">我提供：{{item.provideSkill}}</text>
-                <text class="bg-secondary-10 text-secondary px-2 py-0-5 rounded text-xs">我想要：{{item.wantSkill}}</text>
+                <text class="bg-primary-10 text-primary px-2 py-0-5 rounded text-xs">我提供：{{item.iCan}}</text>
+                <text class="bg-secondary-10 text-secondary px-2 py-0-5 rounded text-xs">我想要：{{item.iWant}}</text>
               </view>
               <text class="text-xs text-gray-500 line-clamp-1">{{item.description}}</text>
             </view>

@@ -186,7 +186,17 @@ const navigateToRegister = () => {
   align-items: center;
   justify-content: center;
   padding: 20px;
-  background: #EBE5DF;
+  position: relative;
+  isolation: isolate;
+  background: url('/images/auth-bg.webp') center / cover no-repeat;
+}
+
+.login-container::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: rgba(250, 246, 238, 0.72);
 }
 
 .login-wrapper {
@@ -194,7 +204,7 @@ const navigateToRegister = () => {
   width: 100%;
   max-width: 1000px;
   min-height: 600px;
-  background: #EBE5DF;
+  background: rgba(235, 229, 223, 0.82);
   border-radius: 24px;
   box-shadow: 
     20px 20px 60px #c4bdb5,
@@ -205,7 +215,7 @@ const navigateToRegister = () => {
 /* 左侧面板 */
 .left-panel {
   flex: 1;
-  background: #EBE5DF;
+  background: rgba(235, 229, 223, 0.58);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -227,7 +237,7 @@ const navigateToRegister = () => {
   width: 100px;
   height: 100px;
   border-radius: 50%;
-  background: #EBE5DF;
+  background: rgba(235, 229, 223, 0.58);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -283,7 +293,7 @@ const navigateToRegister = () => {
   width: 56px;
   height: 56px;
   border-radius: 16px;
-  background: #EBE5DF;
+  background: rgba(235, 229, 223, 0.9);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -493,7 +503,7 @@ const navigateToRegister = () => {
 @media (max-width: 480px) {
   .login-container {
     padding: 10px;
-    background: #EBE5DF;
+    background-position: center;
   }
   
   .login-wrapper {

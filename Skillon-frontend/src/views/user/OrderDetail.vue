@@ -51,6 +51,19 @@
       </div>
     </div>
 
+    <div v-if="order.status === ORDER_STATUS.AFTER_SALE && refundRecord" class="neumorphic-card refund-progress-card">
+      <div class="card-header">
+        <span class="card-title">退款申请进度</span>
+        <el-tag :type="refundProgressType">{{ refundProgressText }}</el-tag>
+      </div>
+      <div class="refund-progress-content">
+        <div><strong>申请原因</strong><span>{{ refundRecord.reason || '未填写' }}</span></div>
+        <div><strong>商家反馈</strong><span>{{ merchantFeedbackText }}</span></div>
+        <div v-if="refundRecord.processingNotes"><strong>平台处理</strong><span>{{ refundRecord.processingNotes }}</span></div>
+        <small>退款申请由平台审核。此流程更新的是平台订单状态，不会自动发起支付渠道退款。</small>
+      </div>
+    </div>
+
     <div class="neumorphic-card service-card">
       <div class="card-header">
         <span class="card-title">服务信息</span>
@@ -117,8 +130,9 @@
     <div class="action-buttons">
       <button class="neumorphic-btn" @click="handleBack">返回</button>
       <button class="neumorphic-btn primary" v-if="order.status === 0" @click="handlePay">立即支付</button>
-      <button class="neumorphic-btn primary" v-if="order.status === 6 && !order.isEvaluated" @click="handleEvaluate">评价</button>
-      <button class="neumorphic-btn disabled" v-else-if="order.status === 6 && order.isEvaluated" disabled>已评价</button>
+      <button class="neumorphic-btn" v-if="order.status === 0" @click="router.push(paymentResultLocation(String(order.id)))">查询支付宝支付结果</button>
+      <button class="neumorphic-btn primary" v-if="canEvaluateOrder(order)" @click="handleEvaluate">评价</button>
+      <button class="neumorphic-btn disabled" v-else-if="order.status === ORDER_STATUS.COMPLETED && order.isEvaluated" disabled>已评价</button>
       <button class="neumorphic-btn warning" v-if="order.status === ORDER_STATUS.COMPLETED" @click="showRefundDialog">申请退款</button>
       <button class="neumorphic-btn danger" v-if="[1, 2, 3, 4, 5, 6].includes(order.status)" @click="showComplaintDialog">投诉</button>
     </div>
@@ -273,12 +287,12 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted, watch, onUnmounted } from 'vue'
+import { ref, computed, onMounted, watch, onUnmounted } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { Plus } from '@element-plus/icons-vue'
 import { orderApi } from '../../api/order'
-import { ORDER_STATUS, ORDER_STATUS_TEXT, ORDER_STATUS_TYPE } from '../../constants/orderStatus'
+import { canEvaluateOrder, ORDER_STATUS, ORDER_STATUS_TEXT, ORDER_STATUS_TYPE } from '../../constants/orderStatus'
 import { serviceApi } from '../../api/service'
 import { complaintApi } from '../../api/complaint'
 import { refundApi } from '../../api/refund'
@@ -286,6 +300,7 @@ import { evaluationApi } from '../../api/evaluation'
 import request from '../../api/request'
 import { useUserStore } from '../../stores/user'
 import { getImageUrl } from '../../utils/url'
+import { paymentResultLocation } from '../../utils/pendingPayment'
 
 const router = useRouter()
 const route = useRoute()
@@ -331,6 +346,22 @@ const refundForm = ref({
   reason: ''
 })
 const refundSubmitting = ref(false)
+const refundRecord = ref<any>(null)
+const refundProgressText = computed(() => {
+  if (!refundRecord.value) return '加载中'
+  if (refundRecord.value.status === 1) return '平台已通过'
+  if (refundRecord.value.status === 2) return '平台已驳回'
+  if (refundRecord.value.merchantStatus === 1) return '商家已同意，待平台审核'
+  if (refundRecord.value.merchantStatus === 2) return '商家有异议，待平台审核'
+  return '待商家反馈'
+})
+const refundProgressType = computed(() => refundRecord.value?.status === 1 ? 'success' : refundRecord.value?.status === 2 ? 'info' : 'warning')
+const merchantFeedbackText = computed(() => {
+  if (!refundRecord.value || refundRecord.value.merchantStatus === 0) return '等待商家反馈'
+  if (refundRecord.value.merchantStatus === 1) return '商家同意退款'
+  if (refundRecord.value.merchantStatus === 2) return `商家提出异议：${refundRecord.value.merchantNotes || '未填写说明'}`
+  return '暂无反馈'
+})
 
 // 评价相关
 const evaluateDialogVisible = ref(false)
@@ -482,6 +513,16 @@ const loadOrderDetail = async () => {
       applyCompleteTime: orderInfoData.applyCompleteTime || ''
     }
 
+    refundRecord.value = null
+    if (order.value.status === ORDER_STATUS.AFTER_SALE) {
+      try {
+        const refundResponse: any = await refundApi.getByOrderId(order.value.id)
+        refundRecord.value = refundResponse.data?.data || refundResponse.data || null
+      } catch {
+        refundRecord.value = null
+      }
+    }
+
     if (orderInfoData.serviceId) {
       try {
         const serviceData = await serviceApi.getServiceDetail(orderInfoData.serviceId.toString()) as any
@@ -551,12 +592,20 @@ const resetEvaluateForm = () => {
 }
 
 const handleEvaluate = () => {
+  if (!canEvaluateOrder(order.value)) {
+    ElMessage.warning('仅已完成且未评价的订单可以评价')
+    return
+  }
   resetEvaluateForm()
   evaluateDialogVisible.value = true
 }
 
 // 提交评价
 const handleSubmitEvaluate = async () => {
+  if (!canEvaluateOrder(order.value)) {
+    ElMessage.warning('仅已完成且未评价的订单可以评价')
+    return
+  }
   if (!evaluateContent.value.trim()) {
     ElMessage.warning('请输入评价内容')
     return
@@ -752,9 +801,13 @@ const handleImageUpload = async (options: any) => {
 onMounted(() => {
   userStore.restoreState()
   loadOrderDetail()
+  window.addEventListener('focus', loadOrderDetail)
+  window.addEventListener('pageshow', loadOrderDetail)
 })
 
 onUnmounted(() => {
+  window.removeEventListener('focus', loadOrderDetail)
+  window.removeEventListener('pageshow', loadOrderDetail)
   if (countdownTimer.value) {
     clearInterval(countdownTimer.value)
   }
@@ -788,6 +841,13 @@ watch(
 </script>
 
 <style scoped>
+.refund-progress-content { display: grid; gap: 12px; color: #5d554b; }
+.refund-progress-content > div { display: grid; grid-template-columns: 100px minmax(0, 1fr); gap: 12px; line-height: 1.6; }
+.refund-progress-content strong { color: #8a735b; font-weight: 600; }
+.refund-progress-content small { color: #8c8379; line-height: 1.6; }
+@media (max-width: 600px) {
+  .refund-progress-content > div { grid-template-columns: 1fr; gap: 3px; }
+}
 .order-detail {
   padding: 20px;
   background: #EBE5DF;

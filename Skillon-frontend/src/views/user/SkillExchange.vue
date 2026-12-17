@@ -11,10 +11,12 @@
             <path d="M512 224c-45.9 0-83.3 37.4-83.3 83.3s37.4 83.3 83.3 83.3 83.3-37.4 83.3-83.3-37.4-83.3-83.3-83.3zm0 128c-24.6 0-44.7-20.1-44.7-44.7s20.1-44.7 44.7-44.7 44.7 20.1 44.7 44.7-20.1 44.7-44.7 44.7z"></path>
             <path d="M512 448c-79.6 0-144 64.4-144 144v224c0 13.3 10.7 24 24 24s24-10.7 24-24V640c0-44.2 35.8-80 80-80s80 35.8 80 80v192c0 13.3 10.7 24 24 24s24-10.7 24-24V592c0-79.6-64.4-144-144-144zm0 208c-35.3 0-64-28.7-64-64s28.7-64 64-64 64 28.7 64 64-28.7 64-64 64z"></path>
           </svg>
-          <h3>AI智能匹配</h3>
+          <h3>技能互补推荐</h3>
         </div>
-        <p class="ai-match-subtitle">基于你的技能标签，为你推荐最匹配的技能交换伙伴</p>
-        <button class="rematch-btn" @click="loadAIMatches">重新匹配</button>
+        <p class="ai-match-subtitle">优先匹配双方能提供与想学习的技能，并参考标签、分类和城市</p>
+        <button class="rematch-btn" :disabled="matchingLoading" @click="loadAIMatches">
+          {{ matchingLoading ? '计算中…' : '重新计算' }}
+        </button>
       </div>
       <div class="ai-match-list">
         <div
@@ -29,9 +31,8 @@
           <div class="match-info">
             <h4 class="match-title">{{ match.skillExchange.title }}</h4>
             <div class="match-author">
-              <img v-if="match.skillExchange.userAvatar" :src="getImageUrl(match.skillExchange.userAvatar)" class="match-avatar" />
-              <span class="match-avatar-placeholder" v-else>{{ match.skillExchange.username?.charAt(0) || '?' }}</span>
-              <span>{{ match.skillExchange.username || '未知用户' }}</span>
+              <NameAvatar :src="match.skillExchange.userAvatar" :name="match.skillExchange.userNickname || match.skillExchange.username" fallback-name="技能伙伴" :size="24" />
+              <span>{{ match.skillExchange.userNickname || match.skillExchange.username || '技能伙伴' }}</span>
               <span v-if="match.skillExchange.city && !/^\d+$/.test(match.skillExchange.city)" class="match-city">{{ match.skillExchange.city }}</span>
             </div>
             <div class="match-provide">
@@ -42,6 +43,7 @@
               <span class="match-label">想要：</span>
               <span class="match-tag want">{{ match.skillExchange.iWant || match.skillExchange.category }}</span>
             </div>
+            <p v-if="match.matchReason" class="match-reason">{{ match.matchReason }}</p>
             <button class="exchange-btn" style="margin-top: 20px;" @click="viewSkillDetail(match.skillExchange.id)">立即查看</button>
           </div>
         </div>
@@ -172,9 +174,8 @@
           <div class="skill-info">
             <h4 class="skill-title">{{ skill.title }}</h4>
             <div class="match-author">
-              <img v-if="skill.userAvatar" :src="getImageUrl(skill.userAvatar)" class="match-avatar" />
-              <span class="match-avatar-placeholder" v-else>{{ skill.username?.charAt(0) || '?' }}</span>
-              <span>{{ skill.username || '未知用户' }}</span>
+              <NameAvatar :src="skill.userAvatar" :name="skill.userNickname || skill.username" fallback-name="技能伙伴" :size="24" />
+              <span>{{ skill.userNickname || skill.username || '技能伙伴' }}</span>
               <span v-if="skill.city && !/^\d+$/.test(skill.city)" class="match-city">{{ skill.city }}</span>
             </div>
             <div class="match-provide">
@@ -225,6 +226,7 @@ import { categoryApi } from '../../api/category'
 import { skillExchangeMatchApi } from '../../api/skillExchangeMatch'
 import { promptLogin } from '../../utils/loginPrompt'
 import { getImageUrl } from '../../utils/url'
+import NameAvatar from '../../components/NameAvatar.vue'
 import type { Id } from '../../types'
 
 // 下拉菜单状态
@@ -297,6 +299,7 @@ interface Skill {
   tags: string[]
   image: string
   username: string
+  userNickname?: string
   userId: Id
   city: string
   learnType: string
@@ -316,12 +319,16 @@ interface MatchDTO {
   isSkillMatch: boolean
   isLocationMatch: boolean
   isCategoryMatch: boolean
+  sourceSkillTitle?: string
+  sourceICan?: string
+  sourceIWant?: string
 }
 
 const router = useRouter()
 const userStore = useUserStore()
 
 const recommendedMatches = ref<MatchDTO[]>([])
+const matchingLoading = ref(false)
 
 // 当前登录用户ID
 const currentUserId = computed(() => (userStore.userId ? String(userStore.userId) : ''))
@@ -454,7 +461,8 @@ const loadSkills = async () => {
         category: getCategoryName(skill.categoryId),
         tags: skill.tags ? skill.tags.split(',') : [],
         image: skill.coverImage || '/images/placeholder.svg',
-        username: skill.userName || skill.username || '未知用户',
+        username: skill.userName || skill.username || '',
+        userNickname: skill.userNickname || skill.nickname || '',
         userAvatar: skill.userAvatar || '',
         userId: skill.userId || 0,
         city: skill.city || '未知城市',
@@ -480,26 +488,28 @@ const loadSkills = async () => {
         
         const userResponses = await Promise.all(userPromises)
         
-        // 创建用户ID到用户名的映射
-        const userMap = new Map()
+        // Keep the display name and account name separate for consistent fallback behavior.
+        const userMap = new Map<string, { username: string; nickname: string }>()
         userResponses.forEach(response => {
           if (response) {
             let userData = response.data ? response.data : response
             if (userData?.data) {
               userData = userData.data
             }
-            if (userData.id && userData.username) {
-              userMap.set(String(userData.id), userData.username)
+            if (userData.id) {
+              userMap.set(String(userData.id), {
+                username: userData.username || '',
+                nickname: userData.nickname || userData.userNickname || ''
+              })
             }
           }
         })
         
-        // 更新技能列表中的用户名
+        // Apply the latest profile names while preserving names already returned with the skill.
         skills.value.forEach(skill => {
-          const username = userMap.get(String(skill.userId))
-          if (username) {
-            skill.username = username
-          }
+          const profile = userMap.get(String(skill.userId))
+          if (profile?.username) skill.username = profile.username
+          if (profile?.nickname) skill.userNickname = profile.nickname
         })
       } catch (err) {
     
@@ -641,13 +651,15 @@ const navigateToCreateSkill = () => {
 
 // 加载AI智能推荐
 const loadAIMatches = async () => {
+  if (matchingLoading.value) return
+  matchingLoading.value = true
   try {
     const userId = userStore.userId ? String(userStore.userId) : ''
     if (!userId) {
       return
     }
     
-    const response = await skillExchangeMatchApi.getMatchesForUser(userId, 5)
+    const response = await skillExchangeMatchApi.getMatchesForUser(userId, 3)
     let data = response.data?.data || response.data
     
     if (Array.isArray(data)) {
@@ -661,7 +673,8 @@ const loadAIMatches = async () => {
           tags: match.skillExchange.tags ? match.skillExchange.tags.split(',') : [],
           image: match.skillExchange.coverImage || 
             '/images/placeholder.svg',
-          username: match.skillExchange.username || match.skillExchange.userName || '未知用户',
+          username: match.skillExchange.username || match.skillExchange.userName || '',
+          userNickname: match.skillExchange.userNickname || match.skillExchange.nickname || '',
           userId: match.skillExchange.userId || 0,
           city: match.skillExchange.city || '未知城市',
           learnType: getLearnType(match.skillExchange.learnType || 1),
@@ -673,6 +686,9 @@ const loadAIMatches = async () => {
       }))
     }
   } catch (err) {
+    ElMessage.error('匹配结果加载失败，请稍后重试')
+  } finally {
+    matchingLoading.value = false
   }
 }
 
@@ -1037,26 +1053,6 @@ onUnmounted(() => {
   padding: 2px 8px;
   background: rgba(133, 127, 121, 0.15);
   border-radius: 8px;
-}
-
-.match-avatar {
-  width: 24px;
-  height: 24px;
-  border-radius: 50%;
-  object-fit: cover;
-}
-
-.match-avatar-placeholder {
-  width: 24px;
-  height: 24px;
-  border-radius: 50%;
-  background: #D4A373;
-  color: #fff;
-  font-size: 12px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
 }
 
 .match-provide,
